@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="{{ page.lang | default: site.lang | default: 'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
+  <link rel="icon" href="{{ '/assets/favicon.svg' | relative_url }}" type="image/svg+xml">
+  {% seo %}
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="site-title" href="{{ '/' | relative_url }}">
+        <span class="site-mark" aria-hidden="true">¶</span>{{ site.title }}
+      </a>
+      <nav aria-label="Main">
+        <ul>
+          {% assign nav = "/sessions/|Sessions,/readings/|Readings,/about/|About" | split: "," %}
+          {% for item in nav %}
+            {% assign parts = item | split: "|" %}
+            {% assign here = false %}
+            {% if page.url == parts[0] %}{% assign here = "page" %}
+            {% elsif parts[0] == "/sessions/" and page.collection == "sessions" %}{% assign here = "true" %}{% endif %}
+            <li><a href="{{ parts[0] | relative_url }}"{% if here %} aria-current="{{ here }}"{% endif %}>{{ parts[1] }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    {{ content }}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>
+        <a href="{{ '/calendar.ics' | relative_url }}">Calendar feed</a>
+        {% if site.contact_email != "" %} · <a href="mailto:{{ site.contact_email }}">Contact</a>{% endif %}
+        {% if page.path and site.repository %} · <a href="https://github.com/{{ site.repository }}/edit/{{ site.branch | default: 'main' }}/{{ page.path }}">Edit this page</a>{% endif %}
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

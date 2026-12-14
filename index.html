@@ -1,0 +1,45 @@
+---
+title: Home
+---
+{% assign today = site.time | date: "%Y-%m-%d" %}
+{% assign sorted = site.sessions | sort: "date" %}
+{% assign upcoming = "" | split: "" %}
+{% for s in sorted %}
+  {% assign d = s.date | date: "%Y-%m-%d" %}
+  {% if d >= today %}{% assign upcoming = upcoming | push: s %}{% endif %}
+{% endfor %}
+{% assign next = nil %}
+{% for s in upcoming %}{% unless s.cancelled %}{% assign next = s %}{% break %}{% endunless %}{% endfor %}
+
+<section class="intro">
+  <h1>{{ site.title }}</h1>
+  <p class="lede">{{ site.description }}</p>
+  <p class="small">{{ site.meeting.when }} · {{ site.meeting.where }}. Everyone in the lab is welcome, no background needed.</p>
+</section>
+
+<section aria-labelledby="next-heading" class="next">
+  <h2 id="next-heading">Next session</h2>
+  {% if next %}
+    <div class="card">
+      <h3><a href="{{ next.url | relative_url }}">{{ next.title }}</a></h3>
+      {% include session-meta.html session=next %}
+      {% if next.readings and next.readings.size > 0 %}
+        <h4>Reading</h4>
+        {% include reading-list.html readings=next.readings %}
+      {% endif %}
+    </div>
+  {% else %}
+    <p>Nothing scheduled yet. Check back soon, or <a href="{{ '/about/' | relative_url }}">get in touch</a> to propose a topic.</p>
+  {% endif %}
+</section>
+
+{% if upcoming.size > 1 %}
+<section aria-labelledby="later-heading">
+  <h2 id="later-heading">Later</h2>
+  <ul class="session-list">
+    {% for s in upcoming %}{% unless s.url == next.url %}{% include session-item.html session=s %}{% endunless %}{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<p><a href="{{ '/sessions/' | relative_url }}">All sessions →</a></p>

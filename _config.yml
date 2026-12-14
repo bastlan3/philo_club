@@ -1,0 +1,71 @@
+# ------------------------------------------------------------------
+#  Site settings — editors can safely change anything in this block.
+# ------------------------------------------------------------------
+title: Philosophy Club
+tagline: Reading groups and discussions for the lab
+description: >-
+  An informal philosophy club for members of the lab: we read a short
+  text, meet for an hour and a half, and argue about it.
+lang: en
+
+# Default meeting details, shown on the home page and used when a
+# session does not specify its own.
+meeting:
+  when: Every other Thursday, 17:00–18:30
+  where: Seminar room (ask an organiser if you can't find it)
+  length_minutes: 90
+
+# How people reach the organisers. Leave empty ("") to hide.
+contact_email: ""
+mailing_list_url: ""
+
+# ------------------------------------------------------------------
+#  Technical settings — change only if you know why.
+# ------------------------------------------------------------------
+# GitHub repository, used for the "Edit this page" links.
+repository: bastlan3/philo_club
+branch: main
+
+# The site is served at https://bastlan3.github.io/philo_club/
+url: https://bastlan3.github.io
+baseurl: /philo_club
+
+# Uncomment to fix the time zone used for session dates and the
+# calendar feed (otherwise the build server's zone, UTC, is used).
+# timezone: Europe/Paris
+
+# Publish sessions dated in the future (Jekyll hides them by default).
+future: true
+
+collections:
+  sessions:
+    output: true
+    permalink: /sessions/:year/:title/
+
+defaults:
+  - scope:
+      path: ""
+      type: sessions
+    values:
+      layout: session
+  - scope:
+      path: ""
+    values:
+      layout: default
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  auto_ids: true
+
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+exclude:
+  - README.md
+  - EDITING.md
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - node_modules

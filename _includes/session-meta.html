@@ -1,0 +1,17 @@
+{% assign s = include.session %}
+<dl class="meta">
+  <div>
+    <dt>When</dt>
+    <dd><time datetime="{{ s.date | date: '%Y-%m-%dT%H:%M' }}">{{ s.date | date: "%A %-d %B %Y, %H:%M" }}</time></dd>
+  </div>
+  <div>
+    <dt>Where</dt>
+    <dd>{{ s.location | default: site.meeting.where }}</dd>
+  </div>
+  {% if s.lead %}
+  <div>
+    <dt>Led by</dt>
+    <dd>{{ s.lead }}</dd>
+  </div>
+  {% endif %}
+</dl>

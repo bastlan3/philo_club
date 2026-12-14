@@ -1,0 +1,10 @@
+{% assign s = include.session %}
+<li class="session-item{% if s.cancelled %} is-cancelled{% endif %}">
+  <time datetime="{{ s.date | date: '%Y-%m-%d' }}">{{ s.date | date: "%-d %b %Y" }}</time>
+  <div>
+    <a href="{{ s.url | relative_url }}">{{ s.title }}</a>{% if s.cancelled %} <strong class="tag tag-cancelled">Cancelled</strong>{% endif %}
+    {% if s.readings and s.readings.size > 0 %}
+      <span class="session-item-reading">{{ s.readings[0].author }}, <cite>{{ s.readings[0].title }}</cite>{% if s.readings.size > 1 %} + {{ s.readings.size | minus: 1 }} more{% endif %}</span>
+    {% endif %}
+  </div>
+</li>
