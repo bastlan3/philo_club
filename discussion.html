@@ -1,0 +1,106 @@
+---
+title: Discussion
+permalink: /discussion/
+page_id: discussion
+sitemap: false
+---
+<p class="back back-top"><a href="{{ '/notes/' | relative_url }}">← Session notes</a></p>
+<h1 id="d-title">Discussion</h1>
+<p class="small" id="d-meta"></p>
+
+<div id="discussion" aria-busy="true"><p class="notice">Loading…</p></div>
+
+<div id="d-content" hidden>
+  <p><a id="d-session-link" href="#">Session page</a></p>
+
+  <!-- ------------------------------------------------------------ record -->
+  <section aria-labelledby="rec-heading" class="panel">
+    <h2 id="rec-heading">Record the discussion</h2>
+    <p id="rec-unsupported" class="notice notice-error" hidden>This browser can't record audio. Record on another device and upload the file below.</p>
+    <div id="rec-controls">
+      <p class="hint">Recording happens in this tab: keep it open and the device awake. Afterwards the audio is uploaded, transcribed with speaker labels, then deleted.</p>
+      <div class="field field-narrow">
+        <label for="speakers">People speaking</label>
+        <select id="speakers" aria-describedby="speakers-hint">
+          <option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option>
+        </select>
+      </div>
+      <p class="hint" id="speakers-hint">The transcript will separate at most this many voices (up to 6).</p>
+      <div class="field field-check">
+        <input id="consent" type="checkbox">
+        <label for="consent">Everyone present has agreed to be recorded</label>
+      </div>
+      <p class="actions">
+        <button type="button" id="rec-start" class="button">Start recording</button>
+        <button type="button" id="rec-pause" class="button-secondary" hidden>Pause</button>
+        <button type="button" id="rec-stop" class="button" hidden>Stop</button>
+        <span id="rec-time" class="rec-time" hidden aria-hidden="true">00:00:00</span>
+      </p>
+    </div>
+    <p id="rec-status" role="status" class="small"></p>
+    <div id="rec-error"></div>
+
+    <div id="rec-result" hidden>
+      <audio id="rec-audio" controls preload="metadata"></audio>
+      <p class="actions">
+        <button type="button" id="rec-transcribe" class="button">Transcribe recording</button>
+        <a id="rec-download" class="button-secondary" href="#" download>Download a copy</a>
+        <button type="button" id="rec-discard" class="button-danger">Discard</button>
+      </p>
+    </div>
+
+    <details class="upload">
+      <summary>Or upload an audio file</summary>
+      <div class="field">
+        <label for="upload-file">Audio file</label>
+        <input id="upload-file" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm,.flac" aria-describedby="upload-hint">
+        <p class="hint" id="upload-hint">WebM, Ogg, M4A, MP3, WAV or FLAC, up to 50 MB. Uses the "People speaking" setting above.</p>
+      </div>
+      <button type="button" id="upload-go" class="button-secondary">Upload and transcribe</button>
+    </details>
+
+    <h3 id="jobs-heading" hidden>Transcriptions</h3>
+    <ul id="jobs" class="jobs" aria-labelledby="jobs-heading"></ul>
+  </section>
+
+  <!-- ------------------------------------------------------------ transcript -->
+  <section aria-labelledby="tr-heading" class="panel">
+    <h2 id="tr-heading">Transcript</h2>
+    <form id="transcript-form">
+      <label for="transcript">Raw transcript</label>
+      <p class="hint" id="transcript-hint">Filled in when a transcription finishes, or paste one. Lines look like "[00:12:03] Speaker A: …".</p>
+      <textarea id="transcript" rows="16" aria-describedby="transcript-hint" spellcheck="false"></textarea>
+
+      <fieldset id="speaker-names" hidden>
+        <legend>Name the speakers</legend>
+        <p class="hint">Optional. Names replace the labels in the transcript and are used in the summary.</p>
+        <div id="speaker-fields" class="speaker-fields"></div>
+        <button type="button" id="apply-names" class="button-secondary">Replace labels with names</button>
+      </fieldset>
+
+      <p class="actions">
+        <button type="submit" id="tr-save" class="button">Save transcript</button>
+        <span id="tr-status" role="status" class="small"></span>
+      </p>
+      <div id="tr-error"></div>
+    </form>
+  </section>
+
+  <!-- ------------------------------------------------------------ AI summary -->
+  <section aria-labelledby="ai-heading" class="panel">
+    <h2 id="ai-heading" tabindex="-1">AI summary</h2>
+    <p class="hint">Sends the saved transcript to a language model through OpenRouter and turns it into a structured summary: the questions debated, who argued what, objections and replies, agreements, open questions. Takes a minute or two.</p>
+    <p class="actions">
+      <button type="button" id="ai-generate" class="button">Summarize the transcript</button>
+      <span id="ai-status" role="status" class="small"></span>
+    </p>
+    <div id="ai-error"></div>
+    <div id="ai-output" class="ai-output"></div>
+    <p class="actions" id="ai-actions" hidden>
+      <button type="button" id="dl-md" class="button-secondary">Download Markdown (.md)</button>
+      <button type="button" id="dl-canvas" class="button-secondary">Download canvas (.canvas)</button>
+      <button type="button" id="ai-to-notes" class="button-secondary">Use as session notes</button>
+    </p>
+    <p class="hint" id="ai-files-hint" hidden>The .canvas file is a <a href="https://jsoncanvas.org/">JSON Canvas</a>: open it in Obsidian (or any JSON Canvas viewer) to see the argument map, with arrows for supports, objections, refinements and replies.</p>
+  </section>
+</div>

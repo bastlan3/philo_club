@@ -355,6 +355,53 @@ legend { font-weight: 600; padding: 0 0.35rem; }
   white-space: nowrap; border: 0;
 }
 
+/* ---------- Discussion page ---------- */
+
+.back-top { margin: 0 0 1rem; }
+.panel { border-top: 1px solid var(--rule); margin-top: 2rem; padding-top: 0.25rem; }
+.panel h2 { margin-top: 1.25rem; }
+.panel h2:focus { outline: none; }
+
+select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  padding: 0.45rem 0.6rem;
+  min-width: 5rem;
+}
+
+.rec-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.rec-time::before { content: "● "; color: var(--accent); }
+
+audio { width: 100%; margin-top: 0.5rem; }
+
+details.upload { margin: 1.25rem 0; font-family: var(--sans); font-size: 1rem; }
+details.upload > summary { cursor: pointer; color: var(--accent); padding: 0.25rem 0; }
+details.upload[open] > summary { margin-bottom: 0.75rem; }
+
+.jobs { list-style: none; padding: 0; font-family: var(--sans); font-size: 0.95rem; }
+.job { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; align-items: baseline; padding: 0.5rem 0; border-top: 1px solid var(--rule); }
+.job-error strong { color: var(--accent); }
+
+.speaker-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0 1rem; }
+
+#transcript { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9rem; }
+
+.ai-output h3 { font-size: 1.1rem; }
+.ai-output h4 { font-family: var(--serif); font-size: 1rem; text-transform: none; letter-spacing: 0; color: var(--ink); margin-top: 1.25rem; }
+.ai-output blockquote { color: var(--ink); }
+.claims, .claims ul { padding-left: 1.25rem; }
+.claims li { margin: 0.35rem 0; }
+.who { color: var(--muted); }
+.rel { font-style: italic; }
+.rel-objects_to { color: var(--accent); }
+
 [hidden] { display: none !important; }
 
 @media (max-width: 30rem) {

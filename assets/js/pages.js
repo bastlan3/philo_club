@@ -1,10 +1,11 @@
 import {
-  $, h, config, configured, sb, authReady, renderAuth, signIn, message, describeError,
+  $, h, config, configured, sb, authReady, renderAuth, message, describeError, membersGate,
   fetchSessions, fetchSession, isUpcoming, hasStarted, sessionMeta, readingList, sessionItem,
   sessionUrl, link, paragraphs, dayDate, toLocalInput, downloadIcs, safeUrl,
 } from './core.js';
 
-const pages = { home, sessions, session, edit, notes, readings };
+const discussion = (auth) => import('./discussion.js').then((m) => m.default(auth));
+const pages = { home, sessions, session, edit, notes, readings, discussion };
 const page = document.body.dataset.page;
 
 const auth = await authReady.catch(() => ({ user: null, member: false }));
@@ -17,22 +18,6 @@ if (pages[page]) {
   } else {
     pages[page](auth).catch((err) => { if (region) message(region, describeError(err), { error: true }); });
   }
-}
-
-/** Block shown to people who must sign in, or who aren't members. */
-function membersGate(container, auth, what) {
-  if (auth.member) return true;
-  container.removeAttribute('aria-busy');
-  if (!auth.user) {
-    container.replaceChildren(
-      h('p', null, `${what} is for club members. Sign in with your Google account to continue.`),
-      h('p', null, h('button', { type: 'button', class: 'button', onclick: signIn }, 'Sign in with Google')),
-    );
-  } else {
-    container.replaceChildren(h('p', { class: 'notice' },
-      `You're signed in as ${auth.user.email}, but that address isn't on the member list. Ask an organiser to add you.`));
-  }
-  return false;
 }
 
 // ------------------------------------------------------------------ home
@@ -110,6 +95,7 @@ async function session(auth) {
       isUpcoming(s) && !s.cancelled ? h('button', { type: 'button', class: 'button-secondary', onclick: () => downloadIcs(s) }, 'Add to calendar') : null,
       auth.member ? h('a', { class: 'button-secondary', href: link(`/edit/?id=${encodeURIComponent(s.id)}`) }, 'Edit session') : null,
       auth.member && hasStarted(s) ? h('a', { class: 'button-secondary', href: link(`/notes/#s-${s.id}`) }, 'Session notes') : null,
+      auth.member && !s.cancelled ? h('a', { class: 'button-secondary', href: link(`/discussion/?id=${encodeURIComponent(s.id)}`) }, 'Record & transcribe') : null,
     ),
     h('p', { class: 'back' }, h('a', { href: link('/sessions/') }, '← All sessions')),
   );
@@ -257,7 +243,8 @@ async function notes(auth) {
       h('h2', { id: headingId }, h('a', { href: sessionUrl(s.id) }, s.title)),
       h('p', { class: 'small' }, dayDate(s.starts_at), s.lead ? ` · led by ${s.lead}` : ''),
       body,
-      h('p', { class: 'actions' }, editBtn),
+      h('p', { class: 'actions' }, editBtn,
+        h('a', { href: link(`/discussion/?id=${encodeURIComponent(s.id)}`), 'aria-describedby': headingId }, 'Recording, transcript & AI summary')),
     );
 
     editBtn.addEventListener('click', () => {

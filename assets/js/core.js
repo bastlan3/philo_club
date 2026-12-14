@@ -89,6 +89,40 @@ export function message(container, text, { error = false } = {}) {
   container.replaceChildren(h('p', { class: error ? 'notice notice-error' : 'notice', role: error ? 'alert' : null }, text));
 }
 
+/** Block shown to people who must sign in, or who aren't members. Returns true for members. */
+export function membersGate(container, auth, what) {
+  if (auth.member) return true;
+  container.removeAttribute('aria-busy');
+  if (!auth.user) {
+    container.replaceChildren(
+      h('p', null, `${what} is for club members. Sign in with your Google account to continue.`),
+      h('p', null, h('button', { type: 'button', class: 'button', onclick: signIn }, 'Sign in with Google')),
+    );
+  } else {
+    container.replaceChildren(h('p', { class: 'notice' },
+      `You're signed in as ${auth.user.email}, but that address isn't on the member list. Ask an organiser to add you.`));
+  }
+  return false;
+}
+
+/** Call an Edge Function; throws an Error carrying the function's own message. */
+export async function callFunction(name, body) {
+  const { data, error } = await sb.functions.invoke(name, { body });
+  if (error) {
+    let msg = error.message;
+    try { const j = await error.context?.json(); if (j?.error) msg = j.error; } catch { /* keep generic message */ }
+    throw new Error(msg);
+  }
+  return data;
+}
+
+export function download(filename, text, type) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: filename });
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+}
+
 export function describeError(err) {
   console.error(err);
   if (!navigator.onLine) return 'You seem to be offline.';
@@ -192,8 +226,5 @@ export function downloadIcs(s) {
     s.cancelled ? 'STATUS:CANCELLED' : null,
     'END:VEVENT', 'END:VCALENDAR', '',
   ].filter((l) => l !== null).join('\r\n');
-  const a = h('a', { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: 'session.ics' });
-  document.body.append(a);
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  download('session.ics', ics, 'text/calendar');
 }
