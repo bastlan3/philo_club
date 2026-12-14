@@ -2,41 +2,126 @@
 // All user-supplied text is inserted with textContent, never innerHTML.
 
 export const config = JSON.parse(document.getElementById('club-config').textContent);
-export const configured = Boolean(config.supabaseUrl && config.supabaseKey && window.supabase);
+export const configured = Boolean(config.supabaseUrl && config.supabaseKey);
+/** False when the Supabase library failed to load (network, blocker…). */
+export const libraryLoaded = Boolean(window.supabase?.createClient);
 
-export const sb = configured
+// ------------------------------------------------------------------ requests with time limits
+
+const SECOND = 1000;
+/** How long a request may take before we give up and say so. */
+function timeLimit(url, method) {
+  const path = new URL(url, location.href).pathname;
+  if (path.startsWith('/storage/v1/object/') && (method === 'POST' || method === 'PUT')) return 20 * 60 * SECOND; // uploads up to 50 MB
+  if (path.endsWith('/functions/v1/summarize')) return 170 * SECOND; // the function itself allows 140 s
+  if (path.includes('/functions/v1/')) return 60 * SECOND;
+  return 20 * SECOND;
+}
+
+export class TimeoutError extends Error {
+  constructor() { super('The server took too long to answer.'); this.name = 'TimeoutError'; }
+}
+
+/** fetch() that gives up after a time limit, so nothing waits forever. */
+export function timedFetch(input, init = {}) {
+  const url = typeof input === 'string' ? input : input.url;
+  const method = (init.method ?? input.method ?? 'GET').toUpperCase();
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeLimit(url, method));
+  const outer = init.signal;
+  if (outer) {
+    if (outer.aborted) ctrl.abort(); else outer.addEventListener('abort', () => ctrl.abort(), { once: true });
+  }
+  return fetch(input, { ...init, signal: ctrl.signal })
+    .catch((err) => { throw timedOut ? new TimeoutError() : err; })
+    .finally(() => clearTimeout(timer));
+}
+
+/** Resolve with the promise's value, or reject with a TimeoutError after `ms`. */
+export function withTimeout(promise, ms) {
+  let timer;
+  return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new TimeoutError()), ms); })])
+    .finally(() => clearTimeout(timer));
+}
+
+export const sb = configured && libraryLoaded
   ? window.supabase.createClient(config.supabaseUrl, config.supabaseKey, {
       auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      global: { fetch: timedFetch },
     })
   : null;
 
 // ------------------------------------------------------------------ auth
 
+const isAuthError = (error, status) => status === 401 || status === 403 || error?.code === 'PGRST301' || /jwt/i.test(error?.message ?? '');
+
+/**
+ * { user, member } plus, when something went wrong:
+ *   expired: the stored sign-in was refused (signed out locally, so public pages still work)
+ *   checkFailed: the server could not be asked (offline, down, slow)
+ */
 async function loadAuth() {
   if (!sb) return { user: null, member: false };
-  const { data: { session } } = await sb.auth.getSession();
+  let session = null;
+  try {
+    ({ data: { session } } = await withTimeout(sb.auth.getSession(), 12 * SECOND));
+  } catch (err) {
+    console.error(err);
+    return { user: null, member: false, checkFailed: true };
+  }
   const user = session?.user ?? null;
   if (!user) return { user: null, member: false };
-  const { data, error } = await sb.rpc('is_member');
-  return { user, member: !error && data === true };
+  try {
+    const { data, error, status } = await withTimeout(sb.rpc('is_member'), 15 * SECOND);
+    if (!error) return { user, member: data === true };
+    if (isAuthError(error, status)) {
+      // A stale or broken token would make every request fail, even public ones.
+      await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+      return { user: null, member: false, expired: true };
+    }
+    console.error(error);
+  } catch (err) {
+    console.error(err);
+  }
+  return { user, member: false, checkFailed: true };
 }
 export const authReady = loadAuth();
 
-export function signIn() {
+export async function signIn() {
   const back = new URL(location.href);
   back.hash = '';
   back.searchParams.delete('code');
-  return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back.href } });
+  let error;
+  try {
+    ({ error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back.href } }));
+  } catch (err) { error = err; }
+  if (error) siteNotice('signin', `Could not start signing in. ${describeError(error)}`, { error: true });
 }
 
 export async function signOut() {
-  await sb.auth.signOut();
+  try {
+    const { error } = await withTimeout(sb.auth.signOut(), 8 * SECOND);
+    if (error) throw error;
+  } catch {
+    // Offline or the server didn't answer: forget the session in this browser anyway.
+    await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+  }
   location.reload();
 }
 
 export function renderAuth(auth) {
   const box = document.getElementById('auth');
   document.querySelectorAll('[data-members-only]').forEach((el) => { el.hidden = !auth.member; });
+  if (auth.expired) {
+    siteNotice('auth', 'Your sign-in has expired, so you are signed out. Sign in again to see members-only pages.', {
+      action: sb ? ['Sign in again', signIn] : null,
+    });
+  } else if (auth.checkFailed) {
+    siteNotice('auth', 'Could not check your sign-in because the server did not answer. Members-only features are hidden for now.', {
+      error: true, action: ['Try again', () => location.reload()],
+    });
+  }
   if (!sb || !box) return;
   if (auth.user) {
     box.replaceChildren(
@@ -84,16 +169,25 @@ export function paragraphs(text) {
 export function link(path) { return config.baseurl + path; }
 export function sessionUrl(id) { return link(`/session/?id=${encodeURIComponent(id)}`); }
 
-export function message(container, text, { error = false } = {}) {
+/**
+ * Replace a region's content with a message. With `retry`, adds a "Try again"
+ * button (the default retry reloads the page, which is always safe).
+ */
+export function message(container, text, { error = false, retry = null } = {}) {
   container.removeAttribute('aria-busy');
-  container.replaceChildren(h('p', { class: error ? 'notice notice-error' : 'notice', role: error ? 'alert' : null }, text));
+  const again = retry === true ? () => location.reload() : retry;
+  container.replaceChildren(h('div', { class: error ? 'notice notice-error' : 'notice', role: error ? 'alert' : null },
+    h('p', null, text),
+    again ? h('p', null, h('button', { type: 'button', class: 'button-secondary', onclick: again }, 'Try again')) : null));
 }
 
 /** Block shown to people who must sign in, or who aren't members. Returns true for members. */
 export function membersGate(container, auth, what) {
   if (auth.member) return true;
   container.removeAttribute('aria-busy');
-  if (!auth.user) {
+  if (auth.checkFailed) {
+    message(container, `${what} is for club members, and we could not check your membership: the server did not answer.`, { error: true, retry: true });
+  } else if (!auth.user) {
     container.replaceChildren(
       h('p', null, `${what} is for club members. Sign in with your Google account to continue.`),
       h('p', null, h('button', { type: 'button', class: 'button', onclick: signIn }, 'Sign in with Google')),
@@ -105,13 +199,23 @@ export function membersGate(container, auth, what) {
   return false;
 }
 
+/** An Error whose message is already written for the user. */
+export class FriendlyError extends Error {
+  constructor(msg, status) { super(msg); this.friendly = true; this.status = status; }
+}
+
 /** Call an Edge Function; throws an Error carrying the function's own message. */
 export async function callFunction(name, body) {
+  // A network failure or time-out rejects here; describeError() explains it.
   const { data, error } = await sb.functions.invoke(name, { body });
   if (error) {
-    let msg = error.message;
-    try { const j = await error.context?.json(); if (j?.error) msg = j.error; } catch { /* keep generic message */ }
-    throw new Error(msg);
+    const res = error.context instanceof Response ? error.context : null;
+    let msg = null;
+    try { const j = await res?.json(); if (typeof j?.error === 'string') msg = j.error; } catch { /* not JSON */ }
+    if (msg) throw new FriendlyError(msg, res.status);
+    if (res) throw new FriendlyError(res.status >= 500 ? `The ${name} service had a problem (error ${res.status}). Try again in a moment.` : `The ${name} service refused the request (error ${res.status}).`, res.status);
+    // FunctionsFetchError / FunctionsRelayError: wraps the network error
+    throw error.context instanceof Error ? error.context : error;
   }
   return data;
 }
@@ -123,11 +227,92 @@ export function download(filename, text, type) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
 }
 
+/** Any error (thrown, or a Supabase { error }) → one plain sentence for the user. */
 export function describeError(err) {
   console.error(err);
-  if (!navigator.onLine) return 'You seem to be offline.';
-  return `Something went wrong: ${err?.message ?? err}`;
+  if (typeof err === 'string') return err;
+  if (err?.friendly) return err.message;
+  const msg = String(err?.message ?? err ?? '');
+  const status = Number(err?.status ?? err?.statusCode ?? 0);
+  const code = String(err?.code ?? '');
+  if (!navigator.onLine) return 'You seem to be offline. Check your connection, then try again.';
+  if (err?.name === 'TimeoutError' || /TimeoutError|timed? ?out|took too long/i.test(msg)) return 'The server took too long to answer. Try again in a moment.';
+  if (err?.name === 'AbortError' || /AbortError/.test(msg)) return 'The request was interrupted. Try again.';
+  if (/Failed to fetch|NetworkError|Load failed|fetch failed|network/i.test(msg)) return 'Could not reach the server. Check your connection, then try again.';
+  if (code === 'PGRST301' || /jwt|expired/i.test(msg)) return 'Your sign-in has expired. Sign out, sign in again, then retry.';
+  if (code === '42501' || status === 401 || status === 403 || /row-level security|permission denied/i.test(msg)) {
+    return 'You are not allowed to do that. If you are a member, sign out and in again, then retry.';
+  }
+  if (code === '23514' || /check constraint/i.test(msg)) return 'That is too long, or a value is out of range. Shorten it and try again.';
+  if (code === '22P02' || /invalid input syntax/i.test(msg)) return 'That link points to something that does not exist.';
+  if (status >= 500 || /^5\d\d$/.test(code)) return 'The server had a problem. Try again in a moment.';
+  return `Something went wrong: ${msg.slice(0, 200) || 'unknown error'}`;
 }
+
+// ------------------------------------------------------------------ site-wide notices
+
+/** A notice at the top of the main content, kept until replaced or dismissed (text = null). */
+export function siteNotice(key, text, { error = false, action = null } = {}) {
+  const main = document.getElementById('main');
+  if (!main) return;
+  let box = document.getElementById('site-notices');
+  if (!box) {
+    box = h('div', { id: 'site-notices', class: 'site-notices' });
+    main.prepend(box);
+  }
+  box.querySelector(`[data-notice="${key}"]`)?.remove();
+  if (!text) return;
+  box.append(h('div', { class: `notice ${error ? 'notice-error' : 'notice-info'}`, 'data-notice': key, role: error ? 'alert' : 'status' },
+    h('p', null, text,
+      action ? [' ', h('button', { type: 'button', class: 'link-button', onclick: action[1] }, action[0])] : null)));
+}
+
+function watchConnection() {
+  const update = () => {
+    if (navigator.onLine) {
+      if (document.querySelector('[data-notice="offline"]')) {
+        siteNotice('offline', 'You are back online.');
+        setTimeout(() => { if (navigator.onLine) siteNotice('offline', null); }, 5000);
+      }
+    } else {
+      siteNotice('offline', 'You are offline. Pages already loaded still work, but nothing can be loaded or saved until the connection is back.', { error: true });
+    }
+  };
+  addEventListener('online', update);
+  addEventListener('offline', update);
+  if (!navigator.onLine) update();
+}
+watchConnection();
+
+// ------------------------------------------------------------------ drafts
+
+/**
+ * Unsaved text kept in this browser (localStorage), so a failed save, a crash
+ * or a closed tab doesn't lose it. Fails silently where storage isn't available.
+ */
+export const drafts = {
+  key: (name) => `philo-club:draft:${name}`,
+  load(name) {
+    try { const d = JSON.parse(localStorage.getItem(this.key(name)) ?? 'null'); return d && typeof d === 'object' ? d : null; } catch { return null; }
+  },
+  save(name, value) {
+    try { localStorage.setItem(this.key(name), JSON.stringify({ ...value, at: new Date().toISOString() })); return true; } catch { return false; }
+  },
+  clear(name) { try { localStorage.removeItem(this.key(name)); } catch { /* ignore */ } },
+};
+
+/** Call fn at most every `ms` while events keep coming (trailing call guaranteed). */
+export function debounce(fn, ms) {
+  let t = null;
+  const d = (...args) => { clearTimeout(t); t = setTimeout(() => { t = null; fn(...args); }, ms); };
+  d.flush = (...args) => { clearTimeout(t); t = null; fn(...args); };
+  return d;
+}
+
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Short local time for "saved at …" notices. */
+export const timeOf = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'earlier' : d.toLocaleString(document.documentElement.lang || 'en', { dateStyle: 'medium', timeStyle: 'short' }); };
 
 // ------------------------------------------------------------------ dates
 
@@ -160,6 +345,7 @@ export async function fetchSessions() {
 }
 
 export async function fetchSession(id) {
+  if (!UUID_RE.test(String(id ?? ''))) return null; // not an id at all: "not found", not a database error
   const { data, error } = await sb.from('sessions').select('*').eq('id', id).maybeSingle();
   if (error) throw error;
   return data;

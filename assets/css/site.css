@@ -419,3 +419,16 @@ details.upload[open] > summary { margin-bottom: 0.75rem; }
   body { background: #fff; color: #000; }
   a { color: inherit; }
 }
+
+/* ---------- Site-wide notices (offline, sign-in, restored drafts) ---------- */
+
+.site-notices:empty { display: none; }
+.site-notices .notice { margin: 0 0 1rem; }
+.notice-info {
+  color: var(--ink);
+  border-left: 4px solid var(--muted);
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+}
+.notice p { margin: 0.25rem 0; }
+.notice .link-button { padding: 0; }

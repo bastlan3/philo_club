@@ -1,23 +1,38 @@
 import {
-  $, h, config, configured, sb, authReady, renderAuth, message, describeError, membersGate,
+  $, h, config, configured, libraryLoaded, sb, authReady, renderAuth, message, describeError, membersGate,
   fetchSessions, fetchSession, isUpcoming, hasStarted, sessionMeta, readingList, sessionItem,
-  sessionUrl, link, paragraphs, dayDate, toLocalInput, downloadIcs, safeUrl,
+  sessionUrl, link, paragraphs, dayDate, toLocalInput, downloadIcs, safeUrl, drafts, debounce, timeOf, siteNotice,
 } from './core.js';
+
+window.clubStarted = true; // tells fallback.js that the scripts loaded
 
 const discussion = (auth) => import('./discussion.js').then((m) => m.default(auth));
 const pages = { home, sessions, session, edit, notes, readings, discussion };
 const page = document.body.dataset.page;
 
-const auth = await authReady.catch(() => ({ user: null, member: false }));
+const auth = await authReady.catch(() => ({ user: null, member: false, checkFailed: true }));
 renderAuth(auth);
 
 if (pages[page]) {
   const region = document.querySelector('[aria-busy="true"]');
   if (!configured) {
     if (region) message(region, 'The database is not connected yet (see supabase/README.md).', { error: true });
+  } else if (!libraryLoaded) {
+    if (region) {
+      message(region, 'This part of the page could not be loaded: a script it needs did not download (a network problem or a content blocker). Everything else on the page still works.', { error: true, retry: true });
+    }
   } else {
-    pages[page](auth).catch((err) => { if (region) message(region, describeError(err), { error: true }); });
+    pages[page](auth).catch((err) => {
+      const busy = document.querySelector('[aria-busy="true"]') ?? region;
+      if (busy) message(busy, describeError(err), { error: true, retry: true });
+      else siteNotice('page', describeError(err), { error: true, action: ['Reload', () => location.reload()] });
+    });
   }
+}
+
+/** Ask before leaving a page with unsaved changes. */
+function guardUnsaved(isDirty) {
+  addEventListener('beforeunload', (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 }
 
 // ------------------------------------------------------------------ home
@@ -132,14 +147,19 @@ async function edit(auth) {
     if (focus) row.querySelector('[data-name="author"]').focus();
   }
 
-  $('#add-reading').addEventListener('click', () => addReading({}, true));
+  $('#add-reading').addEventListener('click', () => { addReading({}, true); keepDraft(); });
   form.elements.duration_minutes.value = config.defaultLength;
   form.elements.location.placeholder = config.defaultLocation;
 
   let current = null;
   if (id) {
     current = await fetchSession(id);
-    if (!current) { message(status, 'That session no longer exists.', { error: true }); return; }
+    if (!current) {
+      drafts.clear(`edit:${id}`);
+      message(status, 'That session no longer exists, or the link is wrong.', { error: true });
+      status.append(h('p', null, h('a', { href: link('/sessions/') }, 'See all sessions')));
+      return;
+    }
     $('#edit-heading').textContent = 'Edit session';
     document.title = `Edit: ${current.title} | ${config.title}`;
     const f = form.elements;
@@ -155,9 +175,14 @@ async function edit(auth) {
     const del = $('#delete-session');
     del.hidden = false;
     del.addEventListener('click', async () => {
-      if (!confirm(`Delete "${current.title}"? Its notes will be deleted too. This can't be undone.`)) return;
-      const { error } = await sb.from('sessions').delete().eq('id', id);
-      if (error) { showError(error); return; }
+      if (del.disabled || !confirm(`Delete "${current.title}"? Its notes will be deleted too. This can't be undone.`)) return;
+      del.disabled = true;
+      let error;
+      try { ({ error } = await sb.from('sessions').delete().eq('id', id)); } catch (err) { error = err; }
+      del.disabled = false;
+      if (error) { showError(error, 'Nothing was deleted.'); return; }
+      drafts.clear(`edit:${id}`);
+      saving = true;
       location.href = link('/sessions/');
     });
   } else {
@@ -168,8 +193,44 @@ async function edit(auth) {
   status.removeAttribute('aria-busy');
   form.hidden = false;
 
-  function showError(err) {
-    status.replaceChildren(h('p', { class: 'notice notice-error', role: 'alert', tabindex: '-1' }, describeError(err)));
+  // ---- unsaved changes survive a failed save, a crash or a closed tab
+  const draftKey = `edit:${id || 'new'}`;
+  const snapshot = () => ({
+    fields: Object.fromEntries(['title', 'starts_at', 'duration_minutes', 'location', 'lead', 'description']
+      .map((n) => [n, form.elements[n].value]).concat([['cancelled', form.elements.cancelled.checked]])),
+    readings: [...rows.children].map((row) => Object.fromEntries([...row.querySelectorAll('[data-name]')]
+      .map((i) => [i.dataset.name, i.type === 'checkbox' ? i.checked : i.value]))),
+  });
+  const pristine = JSON.stringify(snapshot());
+  let dirty = false;
+  let saving = false;
+  const keepDraft = debounce(() => {
+    const now = snapshot();
+    dirty = JSON.stringify(now) !== pristine;
+    if (dirty) drafts.save(draftKey, now); else drafts.clear(draftKey);
+  }, 400);
+  form.addEventListener('input', keepDraft);
+  form.addEventListener('change', keepDraft);
+  rows.addEventListener('click', (e) => { if (e.target.closest('.remove-reading')) keepDraft(); });
+  guardUnsaved(() => dirty && !saving);
+
+  const draft = drafts.load(draftKey);
+  if (draft?.fields && JSON.stringify({ fields: draft.fields, readings: draft.readings }) !== pristine) {
+    for (const [n, v] of Object.entries(draft.fields)) {
+      if (n === 'cancelled') form.elements.cancelled.checked = Boolean(v); else if (form.elements[n]) form.elements[n].value = String(v ?? '');
+    }
+    rows.replaceChildren();
+    (Array.isArray(draft.readings) ? draft.readings : []).forEach((r) => addReading(r));
+    dirty = true;
+    const discard = () => { drafts.clear(draftKey); dirty = false; location.reload(); };
+    status.replaceChildren(h('div', { class: 'notice notice-info', role: 'status' },
+      h('p', null, `Restored changes you had not saved (from ${timeOf(draft.at)}). Save to keep them, or `,
+        h('button', { type: 'button', class: 'link-button', onclick: discard }, 'discard them'), '.')));
+  }
+
+  function showError(err, extra = '') {
+    status.replaceChildren(h('div', { class: 'notice notice-error', role: 'alert', tabindex: '-1' },
+      h('p', null, describeError(err)), extra ? h('p', null, extra) : null));
     status.firstChild.focus();
   }
 
@@ -200,17 +261,26 @@ async function edit(auth) {
       cancelled: f.cancelled.checked,
       readings,
     };
+    if (Number.isNaN(new Date(f.starts_at.value).getTime())) { showError('Enter a valid date and start time.'); f.starts_at.focus(); return; }
     const submit = form.querySelector('[type="submit"]');
+    if (submit.disabled) return; // already saving (double click / double Enter)
     submit.disabled = true;
     submit.textContent = 'Saving…';
-    const q = id ? sb.from('sessions').update(payload).eq('id', id) : sb.from('sessions').insert(payload);
-    const { data, error } = await q.select('id').single();
+    keepDraft.flush();
+    let data, error;
+    try {
+      const q = id ? sb.from('sessions').update(payload).eq('id', id) : sb.from('sessions').insert(payload);
+      ({ data, error } = await q.select('id').maybeSingle());
+      if (!error && !data) error = id ? 'That session no longer exists, so it could not be saved.' : 'The session was not saved.';
+    } catch (err) { error = err; }
     if (error) {
       submit.disabled = false;
       submit.textContent = 'Save session';
-      showError(error);
+      showError(error, 'Your changes are still in the form (and kept in this browser). Try saving again.');
       return;
     }
+    drafts.clear(draftKey);
+    saving = true;
     location.href = sessionUrl(data.id);
   });
 }
@@ -226,6 +296,8 @@ async function notes(auth) {
     fetchSessions(),
     sb.from('session_notes').select('session_id, summary, updated_at'),
   ]);
+  const editing = new Set(); // sessions whose summary has unsaved changes
+  guardUnsaved(() => editing.size > 0);
   if (notesRes.error) throw notesRes.error;
   const byId = new Map(notesRes.data.map((n) => [n.session_id, n]));
   const done = all.filter((s) => hasStarted(s) && !s.cancelled).reverse();
@@ -247,13 +319,18 @@ async function notes(auth) {
         h('a', { href: link(`/discussion/?id=${encodeURIComponent(s.id)}`), 'aria-describedby': headingId }, 'Recording, transcript & AI summary')),
     );
 
-    editBtn.addEventListener('click', () => {
+    const openEditor = (restored = null) => {
+      const draftKey = `notes:${s.id}`;
       const taId = `ta-${s.id}`;
       const ta = h('textarea', { id: taId, rows: '10', maxlength: '50000', 'aria-describedby': `hint-${s.id}` });
-      ta.value = note?.summary ?? '';
+      ta.value = restored?.text ?? note?.summary ?? '';
       const save = h('button', { type: 'submit', class: 'button' }, 'Save');
       const cancel = h('button', { type: 'button', class: 'button-secondary' }, 'Cancel');
       const err = h('div');
+      if (restored) {
+        err.append(h('p', { class: 'notice notice-info', role: 'status' }, `Restored text you had not saved (from ${timeOf(restored.at)}).`));
+        editing.add(s.id);
+      }
       const form = h('form', { class: 'note-form' },
         h('label', { for: taId }, `Summary of "${s.title}"`),
         h('p', { class: 'hint', id: `hint-${s.id}` }, 'Plain text. Leave a blank line between paragraphs.'),
@@ -262,25 +339,50 @@ async function notes(auth) {
       editBtn.parentElement.hidden = true;
       ta.focus();
 
-      cancel.addEventListener('click', () => { form.replaceWith(body); editBtn.parentElement.hidden = false; editBtn.focus(); });
+      const keep = debounce(() => {
+        if (ta.value !== (note?.summary ?? '')) { drafts.save(draftKey, { text: ta.value }); editing.add(s.id); } else { drafts.clear(draftKey); editing.delete(s.id); }
+      }, 400);
+      ta.addEventListener('input', keep);
+      const close = () => { form.replaceWith(body); editBtn.parentElement.hidden = false; editBtn.focus(); };
+
+      cancel.addEventListener('click', () => {
+        if (ta.value !== (note?.summary ?? '') && !confirm('Discard the changes to this summary?')) return;
+        drafts.clear(draftKey);
+        editing.delete(s.id);
+        close();
+      });
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (save.disabled) return;
         save.disabled = true;
-        const { data, error } = await sb.from('session_notes')
-          .upsert({ session_id: s.id, summary: ta.value.trim() }, { onConflict: 'session_id' })
-          .select('session_id, summary, updated_at').single();
+        save.textContent = 'Saving…';
+        keep.flush();
+        let data, error;
+        try {
+          ({ data, error } = await sb.from('session_notes')
+            .upsert({ session_id: s.id, summary: ta.value.trim() }, { onConflict: 'session_id' })
+            .select('session_id, summary, updated_at').single());
+        } catch (x) { error = x; }
         if (error) {
           save.disabled = false;
-          err.replaceChildren(h('p', { class: 'notice notice-error', role: 'alert' }, describeError(error)));
+          save.textContent = 'Save';
+          err.replaceChildren(h('div', { class: 'notice notice-error', role: 'alert' },
+            h('p', null, describeError(error)),
+            h('p', null, 'Your text is still here and kept in this browser. Try saving again.')));
           return;
         }
+        drafts.clear(draftKey);
+        editing.delete(s.id);
         byId.set(s.id, data);
         const fresh = article(s);
         el.replaceWith(fresh);
         live.textContent = `Summary of "${s.title}" saved.`;
         fresh.querySelector('.actions button').focus();
       });
-    });
+    };
+    editBtn.addEventListener('click', () => openEditor());
+    const pending = drafts.load(`notes:${s.id}`);
+    if (pending && typeof pending.text === 'string' && pending.text !== (note?.summary ?? '')) queueMicrotask(() => openEditor(pending));
     return el;
   }
 
