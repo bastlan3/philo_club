@@ -30,6 +30,18 @@ Sign in with Google (top right). If your address is on the member list you can:
   Everyone in the room must agree to being recorded. The AI summary is a
   draft: check it against the transcript before sharing.
 
+  If something fails (no connection, the upload is refused, transcription is
+  not set up yet), the page says so and keeps the recording: *Transcribe* again
+  or *Download a copy*. A recording that was never transcribed, for example
+  because the tab was closed, is offered again the next time you open the
+  page on the same device and browser. The transcript is capped at 1,000,000
+  characters.
+
+**If a save fails** (offline, signed out, server down), your text stays in the
+form and is also kept in this browser: reload the page later and it is offered
+back, with a way to discard it. If you're told your sign-in has expired, sign
+in again; nothing you typed is lost.
+
 Descriptions and notes are plain text: leave a blank line between paragraphs.
 Changes are live immediately; there's no build step.
 

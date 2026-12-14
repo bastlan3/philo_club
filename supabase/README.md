@@ -80,13 +80,27 @@ bucket (`<session id>/<timestamp>.webm`, ≤ 50 MB, ≈ 3 h at the 32 kbit/s the
 site records at). `transcribe` hands AssemblyAI a 6-hour signed URL; the page
 polls every few seconds. When it's done, the text is appended to
 `session_notes.transcript`, and both the audio file and AssemblyAI's copy are
-deleted. `summarize` reads the saved transcript, asks the model for JSON that
+deleted. The text is appended in one statement by the `append_transcript()`
+function (`discussion.sql`), so a member saving at the same moment can't
+overwrite it; a partial unique index allows only one active job per audio
+file, so a double click can't transcribe it twice. `summarize` reads the saved transcript, asks the model for JSON that
 matches a strict schema, and stores it in `session_notes.ai_summary`. The
 page renders it and builds the `.md` and `.canvas` files locally.
 
 **Limits.** Edge Functions stop after about 150 s; the summary call times out
 at 140 s, which is plenty for a 2-hour transcript on a fast model. Transcripts
-over 400,000 characters (roughly 8–10 hours of talk) are refused.
+over 400,000 characters (roughly 8–10 hours of talk) are refused. Request
+bodies over 16 KB are refused. A transcription still unfinished after 12 hours
+is marked failed; one that would push the transcript past 1,000,000 characters
+fails with a message and keeps its audio, so it can be retried after making
+room.
+
+**Errors.** The functions answer with `{ "error": "<plain sentence>" }`:
+401 (sign in again), 403 (not a member), 400/413 (bad request), 404, 409
+(already being transcribed), 503 (not set up yet, rate-limited, or the
+database is not responding), 502/504 (the provider failed or was too slow).
+Database messages and anything resembling an API key are never sent to the
+browser; look in **Edge Functions → Logs** for details.
 
 **Costs** (check current prices): transcription is billed per audio hour by
 AssemblyAI; a summary of a 90-minute discussion is ~20–30k input tokens on
@@ -97,7 +111,9 @@ caller themselves: they forward the caller's token to the database and ask
 `is_member()`, so RLS applies to every query they make. Redeploy after editing
 with `supabase functions deploy summarize --no-verify-jwt` (same for
 `transcribe`). Run the tests with
-`deno test --allow-net=deno.land --allow-env --allow-read supabase/functions/tests/`.
+`deno test --allow-net=deno.land --allow-env --allow-read supabase/functions/tests/`
+(`functions.test.ts` for the normal flow, `stress.test.ts` for failure modes;
+both use the fake in `fake.ts`).
 
 ## Adding and removing members
 
@@ -106,6 +122,9 @@ with `supabase functions deploy summarize --no-verify-jwt` (same for
 - a person's Google address, e.g. `jane.doe@gmail.com`, or
 - a whole domain, e.g. `@mylab.edu`, to admit everyone with an address there
   (only the exact domain, not subdomains).
+
+Addresses are compared in lowercase. A sign-in whose email isn't a plain
+`name@domain` (no second `@`, no spaces) never counts as a member.
 
 Delete the row to remove someone. It takes effect on their next page load.
 Signing in by itself grants nothing, so anyone can try, but only listed

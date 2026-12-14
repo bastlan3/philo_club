@@ -32,9 +32,10 @@ edit.html              add/edit form         │ assets/js/pages.js
 notes.html             members-only notes    │
 readings.html          every reading         │
 discussion.html        record / transcript / AI summary (assets/js/discussion.js) ┘
-assets/js/core.js      Supabase client, auth, rendering helpers
+assets/js/core.js      Supabase client (with request time limits), auth, errors, drafts, rendering helpers
 assets/js/pages.js     per-page logic
 assets/js/summary-format.js  summary JSON → Markdown / .canvas (no DOM, unit-testable)
+assets/js/fallback.js  message shown if the page's scripts never start
 assets/vendor/         supabase-js 2.120.0 (MIT)
 assets/css/site.css    all styling (light + dark)
 supabase/              schema, policies, seed data, setup guide
@@ -51,6 +52,31 @@ supabase/functions/    Edge Functions: summarize (OpenRouter), transcribe (Assem
   only and network calls to this site and the Supabase project only.
 - OpenRouter and AssemblyAI are only called from the Edge Functions, which
   check membership first. The browser never sees their keys.
+
+## When things go wrong
+
+Every failure is meant to end in a plain message, with *Try again* where it
+helps, never an endless "Loading…" or lost work:
+
+- Requests to Supabase give up after 20 s (uploads 20 min, the summary 170 s)
+  and say why: offline, too slow, unreachable, sign-in expired, not allowed,
+  too long, server problem. A banner appears while the browser is offline.
+- A sign-in the server refuses (expired, revoked) is dropped in this browser
+  with a "sign in again" notice, so public pages keep working.
+- If the `supabase-js` script can't be downloaded, the static text still shows
+  and the dynamic parts say so; if the page's own scripts don't load,
+  `fallback.js` replaces "Loading…" with a reload link after 20 s.
+- Unsaved text in the session form, the notes and the transcript is kept in
+  the browser's localStorage until it is saved, and offered back after a
+  failed save, a reload or a crash.
+- Recordings are written to the browser's IndexedDB in 10-second chunks while
+  recording, and are offered back if the tab closes, the page reloads or the
+  upload fails, until they are transcribed or discarded.
+- The Edge Functions never pass database errors or anything key-like back to
+  the browser; they log the details instead (Supabase → Edge Functions → Logs).
+
+Stress tests: `supabase/functions/tests/stress.test.ts` (bodies, provider
+failures, concurrency, paths, size caps), run with the other function tests.
 
 ## Accessibility
 
