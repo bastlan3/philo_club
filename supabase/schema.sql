@@ -30,6 +30,9 @@ security definer
 set search_path = ''
 as $$
   select coalesce((auth.jwt() ->> 'role') = 'authenticated', false)
+     -- exactly one "@" with something on both sides, no spaces: an address
+     -- like "x@club.org@evil.com" or "@club.org" never counts as a member.
+     and coalesce((auth.jwt() ->> 'email') ~ '^[^@\s]+@[^@\s]+$', false)
      and exists (
        select 1
        from public.members m

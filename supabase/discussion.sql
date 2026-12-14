@@ -65,3 +65,39 @@ create policy "members upload recordings" on storage.objects
 create policy "members delete recordings" on storage.objects
   for delete to authenticated
   using (bucket_id = 'recordings' and (select public.is_member()));
+
+-- ------------------------------------------------------- hardening (re-runnable)
+-- File names never start with a dot and never contain "..".
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'transcription_jobs_audio_path_safe') then
+    alter table public.transcription_jobs
+      add constraint transcription_jobs_audio_path_safe check (audio_path !~ '/\.' and audio_path !~ '\.\.');
+  end if;
+end $$;
+
+-- One transcription per recording at a time: two "start" calls for the same
+-- file can't both succeed (a failed job doesn't count, so it can be retried).
+create unique index if not exists transcription_jobs_one_active_per_file
+  on public.transcription_jobs (audio_path) where status <> 'error';
+
+-- Append a finished transcription to the session's transcript in one statement,
+-- so a member saving at the same moment, or a second finished job, can't
+-- overwrite it. Runs with the caller's rights: RLS still allows members only,
+-- and the 1,000,000-character check still applies.
+create or replace function public.append_transcript(p_session_id uuid, p_text text, p_header text)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  insert into public.session_notes as n (session_id, transcript)
+  values (p_session_id, p_text)
+  on conflict (session_id) do update
+    set transcript = case
+      when btrim(n.transcript) = '' then excluded.transcript
+      else rtrim(n.transcript) || E'\n\n' || p_header || E'\n\n' || excluded.transcript
+    end;
+$$;
+revoke all on function public.append_transcript(uuid, text, text) from public, anon;
+grant execute on function public.append_transcript(uuid, text, text) to authenticated;

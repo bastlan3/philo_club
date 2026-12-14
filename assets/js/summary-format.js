@@ -14,7 +14,13 @@ export const RELATIONS = {
   responds_to: { label: 'responds to', prefix: 'Response',   color: '6' }, // purple
 };
 
-const str = (v, max = 2000) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+// Lone UTF-16 surrogates (invalid in a UTF-8 file), control characters, and bidi
+// embedding/override/isolate characters (which can make text display out of order).
+const JUNK = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]|[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g;
+/** Truncate by code points, so an emoji is never cut in half. */
+const cut = (t, max) => (t.length <= max ? t : Array.from(t.slice(0, max * 2)).slice(0, max).join('').trimEnd());
+/** Any value → one clean line of at most `max` characters ('' for non-strings). */
+const str = (v, max = 2000) => (typeof v === 'string' ? cut(v.replace(JUNK, '').replace(/\s+/g, ' ').trim(), max) : '');
 const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
 const strings = (v, n, m = 600) => list(v, n).map((x) => str(x, m)).filter(Boolean);
 
@@ -128,60 +134,103 @@ export function participants(s) {
   return [...new Set(all)].sort((a, b) => a.localeCompare(b));
 }
 
-const isoDay = (iso) => new Date(iso).toISOString().slice(0, 10);
-const speakers = (c) => (c.speakers.length ? ` — ${c.speakers.join(', ')}` : '');
+/** 'YYYY-MM-DD', or '' if the date is missing or invalid. */
+const isoDay = (iso) => { const d = new Date(iso ?? NaN); return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10); };
 const yaml = (v) => JSON.stringify(String(v)); // a JSON string is a valid YAML double-quoted scalar
-const safeHttp = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim() : null);
+/** An http(s) URL, normalised and safe inside a Markdown link target, or null. */
+export function safeHttp(u) {
+  if (typeof u !== 'string') return null;
+  try {
+    const url = new URL(u.trim());
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    return url.href.replace(/\(/g, '%28').replace(/\)/g, '%29');
+  } catch { return null; }
+}
+/** A session field (title, lead, author…) as one clean line of text. */
+const line = (v, max = 300) => str(v == null ? '' : String(v), max);
+
+/**
+ * Escape text so Markdown shows it literally: no raw HTML, no links or images
+ * smuggled in, no emphasis or list/heading markers from the model's text.
+ * With `plain`, text is left as is (for places that show plain text).
+ */
+function escaper(plain) {
+  if (plain) return (t) => t;
+  return (t) => String(t)
+    .replace(/[\\`*_[\]<>|~]/g, '\\$&') // inline markup, links, raw HTML, tables
+    .replace(/^(\d+)([.)])/, '$1\\$2') // "1. " would start a numbered list
+    .replace(/^([-+#=])/, '\\$1'); // "- ", "# ", "===" would start a list, heading or rule
+}
 
 export function fileBase(session) {
-  const slug = String(session.title || 'discussion').toLowerCase().normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
-  return `${isoDay(session.starts_at)}-${slug || 'discussion'}`;
+  const slug = line(session?.title, 200).toLowerCase().normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+  return `${isoDay(session?.starts_at) || 'undated'}-${slug || 'discussion'}`;
+}
+
+/** The session's readings that have a title, as clean one-line fields. */
+function readingsOf(session) {
+  return (Array.isArray(session?.readings) ? session.readings : [])
+    .filter((r) => r && typeof r === 'object')
+    .map((r) => ({
+      title: line(r.title),
+      author: line(r.author),
+      year: /^-?\d{1,4}$/.test(String(r.year ?? '')) ? String(r.year) : '',
+      url: safeHttp(r.url),
+    }))
+    .filter((r) => r.title);
 }
 
 /**
  * @param s        normalized summary
  * @param session  {title, starts_at, lead, readings}
  * @param meta     {url, model, generatedAt}
+ * @param opts     {plain}: don't escape Markdown (for text shown as plain text)
  */
-export function toMarkdown(s, session, meta = {}) {
+export function toMarkdown(s, session, meta = {}, { plain = false } = {}) {
+  const e = escaper(plain);
   const tree = argumentTree(s);
   const out = [];
   const people = participants(s);
-  const readings = (session.readings ?? []).filter((r) => r?.title);
+  const title = line(session?.title, 200) || 'Discussion';
+  const lead = line(session?.lead, 200);
+  const day = isoDay(session?.starts_at);
+  const readings = readingsOf(session);
+  const source = safeHttp(meta.url);
+  const speakers = (c) => (c.speakers.length ? ` — ${e(c.speakers.join(', '))}` : '');
 
   out.push('---');
-  out.push(`title: ${yaml(session.title)}`);
-  out.push(`date: ${isoDay(session.starts_at)}`);
+  out.push(`title: ${yaml(title)}`);
+  if (day) out.push(`date: ${day}`);
   out.push('type: discussion-summary');
-  if (session.lead) out.push(`lead: ${yaml(session.lead)}`);
+  if (lead) out.push(`lead: ${yaml(lead)}`);
   if (people.length) out.push(`participants: [${people.map(yaml).join(', ')}]`);
   if (readings.length) out.push(`readings: [${readings.map((r) => yaml([r.author, r.title].filter(Boolean).join(', '))).join(', ')}]`);
-  if (meta.url) out.push(`source: ${yaml(meta.url)}`);
-  if (meta.model) out.push(`generated_by: ${yaml(meta.model)}`);
-  if (meta.generatedAt) out.push(`generated_at: ${yaml(meta.generatedAt)}`);
+  if (source) out.push(`source: ${yaml(source)}`);
+  if (line(meta.model)) out.push(`generated_by: ${yaml(line(meta.model))}`);
+  if (line(meta.generatedAt)) out.push(`generated_at: ${yaml(line(meta.generatedAt))}`);
   out.push('---', '');
 
-  out.push(`# ${session.title}`, '');
-  if (s.overview) out.push(`> ${s.overview}`, '');
+  out.push(`# ${e(title)}`, '');
+  if (s.overview) out.push(`> ${e(s.overview)}`, '');
 
   if (s.key_points.length) {
     out.push('## Key points', '');
-    s.key_points.forEach((p) => out.push(`- ${p}`));
+    s.key_points.forEach((p) => out.push(`- ${e(p)}`));
     out.push('');
   }
 
   const claimLines = (n, indent = '') => {
-    const lead = n.type ? `*${RELATIONS[n.type].prefix}:* ` : '';
-    const text = n.type ? n.claim.text : `**${n.claim.text}**`;
-    out.push(`${indent}- ${lead}${text}${speakers(n.claim)}`);
+    const prefix = n.type ? `*${RELATIONS[n.type].prefix}:* ` : '';
+    const text = n.type ? e(n.claim.text) : `**${e(n.claim.text)}**`;
+    out.push(`${indent}- ${prefix}${text}${speakers(n.claim)}`);
     n.children.forEach((k) => claimLines(k, `${indent}  `));
   };
 
   if (tree.sections.length || tree.loose.length) {
     out.push('## Questions and positions', '');
     tree.sections.forEach((sec, i) => {
-      out.push(`### ${i + 1}. ${sec.question.text}`, '');
+      out.push(`### ${i + 1}. ${e(sec.question.text)}`, '');
       if (sec.roots.length) sec.roots.forEach((n) => claimLines(n));
       else out.push('- *(no positions recorded)*');
       out.push('');
@@ -193,15 +242,15 @@ export function toMarkdown(s, session, meta = {}) {
     }
     if (tree.crossLinks.length) {
       out.push('### Further connections', '');
-      tree.crossLinks.forEach((r) => out.push(`- “${tree.byId.get(r.from).text}” *${RELATIONS[r.type].label}* “${tree.byId.get(r.to).text}”`));
+      tree.crossLinks.forEach((r) => out.push(`- “${e(tree.byId.get(r.from).text)}” *${RELATIONS[r.type].label}* “${e(tree.byId.get(r.to).text)}”`));
       out.push('');
     }
   }
 
-  const section = (title, items) => {
+  const section = (heading, items) => {
     if (!items.length) return;
-    out.push(`## ${title}`, '');
-    items.forEach((t) => out.push(`- ${t}`));
+    out.push(`## ${heading}`, '');
+    items.forEach((t) => out.push(`- ${e(t)}`));
     out.push('');
   };
   section('Where we agreed', s.agreements);
@@ -210,14 +259,16 @@ export function toMarkdown(s, session, meta = {}) {
 
   if (s.quotes.length) {
     out.push('## Quotes', '');
-    s.quotes.forEach((q) => out.push(`> “${q.text}”${q.speaker ? `  \n> — ${q.speaker}` : ''}`, ''));
+    s.quotes.forEach((q) => out.push(`> “${e(q.text)}”${q.speaker ? `  \n> — ${e(q.speaker)}` : ''}`, ''));
   }
 
   if (readings.length) {
     out.push('## Readings', '');
     readings.forEach((r) => {
-      const title = safeHttp(r.url) ? `[${r.title}](${safeHttp(r.url)})` : `*${r.title}*`;
-      out.push(`- ${[r.author, r.year ? `(${r.year})` : ''].filter(Boolean).join(' ')}${r.author || r.year ? '. ' : ''}${title}`);
+      const t = e(r.title);
+      const linked = r.url ? `[${t}](${r.url})` : plain ? t : `*${t}*`;
+      const by = [r.author ? e(r.author) : '', r.year ? `(${r.year})` : ''].filter(Boolean).join(' ');
+      out.push(`- ${by}${by ? '. ' : ''}${linked}`);
     });
     out.push('');
   }
@@ -229,15 +280,17 @@ export function toMarkdown(s, session, meta = {}) {
 const COL_W = 420;
 const GAP = 80;
 const INDENT = 36;
+const MAX_INDENT_LEVELS = 6; // deeper replies line up with the 6th level, so cards stay readable
 const VGAP = 24;
 
 function textHeight(text, width) {
   const perLine = Math.max(20, Math.floor((width - 40) / 8.2));
-  const lines = String(text).split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0);
+  const lines = String(text).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / perLine)), 0);
   return Math.max(60, Math.round(lines * 26 + 44));
 }
 
 export function toCanvas(s, session, meta = {}) {
+  const e = escaper(false);
   const tree = argumentTree(s);
   const nodes = [];
   const edges = [];
@@ -249,47 +302,50 @@ export function toCanvas(s, session, meta = {}) {
     return n;
   };
   const edge = (from, to, opts = {}) => edges.push({ id: `e${++edgeN}`, fromNode: from, toNode: to, ...opts });
+  const title = line(session?.title, 200) || 'Discussion';
+  const lead = line(session?.lead, 200);
+  const source = safeHttp(meta.url);
 
   // --- header row: title/overview + readings
   const columns = [...tree.sections.map((sec) => ({ title: sec.question.text, roots: sec.roots, qid: sec.question.id })),
     ...(tree.loose.length ? [{ title: tree.sections.length ? 'Other points' : 'Points raised', roots: tree.loose, qid: null }] : [])];
   const totalW = Math.max(1, columns.length) * (COL_W + GAP) - GAP;
-  const headText = [`# ${session.title}`, isoDay(session.starts_at) + (session.lead ? ` · led by ${session.lead}` : ''),
-    s.overview ? `\n${s.overview}` : '',
-    s.key_points.length ? `\n**Key points**\n${s.key_points.map((p) => `- ${p}`).join('\n')}` : '',
-    meta.url ? `\n[Session page](${meta.url})` : ''].filter(Boolean).join('\n');
+  const headText = [`# ${e(title)}`, [isoDay(session?.starts_at), lead ? `led by ${e(lead)}` : ''].filter(Boolean).join(' · '),
+    s.overview ? `\n${e(s.overview)}` : '',
+    s.key_points.length ? `\n**Key points**\n${s.key_points.map((p) => `- ${e(p)}`).join('\n')}` : '',
+    source ? `\n[Session page](${source})` : ''].filter(Boolean).join('\n');
   const headW = Math.max(COL_W, Math.min(totalW, 900));
   const head = textNode('overview', 0, 0, headW, headText);
 
   let rx = headW + GAP;
-  (session.readings ?? []).filter((r) => r?.title).forEach((r, i) => {
-    const url = safeHttp(r.url);
-    const label = `**${r.title}**\n${[r.author, r.year].filter(Boolean).join(', ')}`;
-    if (url) {
-      const card = textNode(`reading-${i}`, rx, 0, 320, label, '3');
-      nodes.push({ id: `reading-link-${i}`, type: 'link', x: rx, y: card.height + 20, width: 320, height: 240, url });
+  let rowBottom = head.height;
+  readingsOf(session).forEach((r, i) => {
+    const label = `**${e(r.title)}**\n${e([r.author, r.year].filter(Boolean).join(', '))}`;
+    const card = textNode(`reading-${i}`, rx, 0, 320, label, '3');
+    rowBottom = Math.max(rowBottom, card.height);
+    if (r.url) {
+      nodes.push({ id: `reading-link-${i}`, type: 'link', x: rx, y: card.height + 20, width: 320, height: 240, url: r.url });
       edge(card.id, `reading-link-${i}`, { fromSide: 'bottom', toSide: 'top' });
-    } else {
-      textNode(`reading-${i}`, rx, 0, 320, label, '3');
+      rowBottom = Math.max(rowBottom, card.height + 20 + 240);
     }
     rx += 320 + 40;
   });
 
-  // --- one column (group) per question
-  const top = head.height + 120;
+  // --- one column (group) per question, below everything in the header row
+  const top = rowBottom + 120;
   let bottom = top;
   columns.forEach((col, ci) => {
     const x = ci * (COL_W + GAP);
     const groupIndex = nodes.length;
     nodes.push(null); // placeholder: groups must precede their contents (z-order)
     let y = top + 40;
-    const qNode = textNode(col.qid ? `q-${col.qid}` : 'q-other', x + 20, y, COL_W - 40, col.qid ? `**${col.title}**` : `*${col.title}*`, col.qid ? '2' : null);
+    const qNode = textNode(col.qid ? `q-${col.qid}` : 'other-points', x + 20, y, COL_W - 40, col.qid ? `**${e(col.title)}**` : `*${col.title}*`, col.qid ? '2' : null);
     y += qNode.height + VGAP;
     const place = (n) => {
-      const indent = n.depth * INDENT;
+      const indent = Math.min(n.depth, MAX_INDENT_LEVELS) * INDENT;
       const label = n.type ? `*${RELATIONS[n.type].prefix}*\n` : '';
-      const who = n.claim.speakers.length ? `\n— ${n.claim.speakers.join(', ')}` : '';
-      const node = textNode(`c-${n.claim.id}`, x + 20 + indent, y, COL_W - 40 - indent, `${label}${n.claim.text}${who}`, n.type ? RELATIONS[n.type].color : null);
+      const who = n.claim.speakers.length ? `\n— ${e(n.claim.speakers.join(', '))}` : '';
+      const node = textNode(`c-${n.claim.id}`, x + 20 + indent, y, COL_W - 40 - indent, `${label}${e(n.claim.text)}${who}`, n.type ? RELATIONS[n.type].color : null);
       y += node.height + VGAP;
       n.children.forEach(place);
     };
@@ -313,15 +369,15 @@ export function toCanvas(s, session, meta = {}) {
   // --- footer row
   let fx = 0;
   const fy = bottom + 120;
-  const footer = (id, title, items, color) => {
+  const footer = (id, heading, items, color) => {
     if (!items.length) return;
-    textNode(id, fx, fy, COL_W, `**${title}**\n${items.map((t) => `- ${t}`).join('\n')}`, color);
+    textNode(id, fx, fy, COL_W, `**${heading}**\n${items.map((t) => `- ${t}`).join('\n')}`, color);
     fx += COL_W + GAP;
   };
-  footer('agreements', 'Where we agreed', s.agreements, '4');
-  footer('disagreements', 'Where we disagreed', s.disagreements, '1');
-  footer('open-questions', 'Open questions', s.open_questions, '3');
-  footer('quotes', 'Quotes', s.quotes.map((q) => `“${q.text}”${q.speaker ? ` — ${q.speaker}` : ''}`), '6');
+  footer('agreements', 'Where we agreed', s.agreements.map(e), '4');
+  footer('disagreements', 'Where we disagreed', s.disagreements.map(e), '1');
+  footer('open-questions', 'Open questions', s.open_questions.map(e), '3');
+  footer('quotes', 'Quotes', s.quotes.map((q) => `“${e(q.text)}”${q.speaker ? ` — ${e(q.speaker)}` : ''}`), '6');
 
   return { nodes, edges };
 }

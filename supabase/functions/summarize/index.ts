@@ -15,6 +15,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.1
 
 export const DEFAULT_MODEL = 'anthropic/claude-sonnet-5';
 const MAX_TRANSCRIPT_CHARS = 400_000;
+const MAX_BODY_BYTES = 16 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type Deps = { env: (k: string) => string | undefined; fetch: typeof fetch };
@@ -42,6 +43,34 @@ function json(status: number, body: unknown, headers: Record<string, string>): R
   return new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
 }
 
+/** The request body as a JSON object; refuses bodies that are huge or not JSON. */
+async function readJson(req: Request, max = MAX_BODY_BYTES): Promise<Record<string, unknown>> {
+  if (Number(req.headers.get('content-length') ?? 0) > max) throw new HttpError(413, 'The request is too large.');
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  const reader = req.body?.getReader();
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done || !value) break;
+    size += value.byteLength;
+    if (size > max) { await reader.cancel().catch(() => {}); throw new HttpError(413, 'The request is too large.'); }
+    parts.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) { bytes.set(p, at); at += p.byteLength; }
+  let body: unknown;
+  try { body = JSON.parse(new TextDecoder().decode(bytes)); } catch { throw new HttpError(400, 'The request was not valid JSON.'); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'The request was not a JSON object.');
+  return body as Record<string, unknown>;
+}
+
+/** Log the real error server-side; give the caller a message without internals. */
+function dbError(what: string, err: unknown): HttpError {
+  console.error(what, err);
+  return new HttpError(500, `${what} Try again in a moment.`);
+}
+
 function publishableKey(deps: Deps): string {
   const keys = deps.env('SUPABASE_PUBLISHABLE_KEYS');
   if (keys) { try { const k = JSON.parse(keys).default; if (k) return k; } catch { /* fall through */ } }
@@ -58,8 +87,15 @@ async function memberClient(req: Request, deps: Deps): Promise<SupabaseClient> {
     global: { headers: { Authorization: auth }, fetch: deps.fetch },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
-  const { data, error } = await sb.rpc('is_member');
-  if (error) throw new HttpError(401, 'Your sign-in could not be verified. Sign out and in again.');
+  const { data, error, status } = await sb.rpc('is_member');
+  if (error) {
+    // 401/403 = the token is expired or invalid; anything else = the database is unreachable.
+    if (status === 401 || status === 403 || /jwt/i.test(error.message ?? '')) {
+      throw new HttpError(401, 'Your sign-in has expired. Sign out and in again.');
+    }
+    console.error('is_member failed', status, error);
+    throw new HttpError(503, 'The database is not responding. Try again in a moment.');
+  }
   if (data !== true) throw new HttpError(403, 'Only club members can do this.');
   return sb;
 }
@@ -131,7 +167,9 @@ export function userPrompt(session: Session, transcript: string): string {
 
 // Mirrors normalizeSummary() in assets/js/summary-format.js.
 const RELATION_TYPES = new Set(['supports', 'objects_to', 'refines', 'responds_to']);
-const s_ = (v: unknown, max = 2000) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+const JUNK = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]|[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g;
+const cut = (t: string, max: number) => (t.length <= max ? t : Array.from(t.slice(0, max * 2)).slice(0, max).join('').trimEnd());
+const s_ = (v: unknown, max = 2000) => (typeof v === 'string' ? cut(v.replace(JUNK, '').replace(/\s+/g, ' ').trim(), max) : '');
 const l_ = (v: unknown, max: number): any[] => (Array.isArray(v) ? v.slice(0, max) : []);
 const ss_ = (v: unknown, n: number, m = 600) => l_(v, n).map((x) => s_(x, m)).filter(Boolean);
 
@@ -177,13 +215,16 @@ export function parseModelJson(content: unknown): unknown {
 }
 
 function openRouterError(status: number, body: any): HttpError {
-  const msg = s_(body?.error?.message ?? body?.message ?? '', 300);
+  // Provider messages are passed on (they help fix the setup), minus anything key-like.
+  const msg = s_(body?.error?.message ?? body?.message ?? '', 300).replace(/\b(sk|or)-[A-Za-z0-9_-]{8,}/g, '[redacted]');
   if (status === 401) return new HttpError(502, 'OpenRouter rejected the API key (OPENROUTER_API_KEY).');
   if (status === 402) return new HttpError(502, 'The OpenRouter account is out of credits.');
   if (status === 404 || (status === 400 && /parameter|response_format|structured/i.test(msg))) {
     return new HttpError(502, `The model can't produce structured output: ${msg || 'no compatible provider'}. Set OPENROUTER_MODEL to another model.`);
   }
   if (status === 429) return new HttpError(503, 'OpenRouter is rate-limiting requests. Try again in a minute.');
+  if (status === 408 || status === 524) return new HttpError(504, 'The model took too long. Try again.');
+  if (status >= 500) return new HttpError(502, `OpenRouter or the model provider is having trouble (error ${status}). Try again in a few minutes.`);
   return new HttpError(502, `OpenRouter error ${status}${msg ? `: ${msg}` : ''}`);
 }
 
@@ -196,8 +237,8 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
     if (req.method !== 'POST') throw new HttpError(405, 'Use POST.');
     const sb = await memberClient(req, deps);
 
-    const body = await req.json().catch(() => ({}));
-    const sessionId = String(body?.session_id ?? '');
+    const body = await readJson(req);
+    const sessionId = String(body.session_id ?? '');
     if (!UUID.test(sessionId)) throw new HttpError(400, 'Missing or invalid session_id.');
 
     const apiKey = deps.env('OPENROUTER_API_KEY');
@@ -205,12 +246,12 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
 
     const { data: session, error: sErr } = await sb.from('sessions')
       .select('title, starts_at, lead, description, readings').eq('id', sessionId).maybeSingle();
-    if (sErr) throw new HttpError(500, sErr.message);
+    if (sErr) throw dbError('Could not read the session.', sErr);
     if (!session) throw new HttpError(404, 'Session not found.');
 
     const { data: note, error: nErr } = await sb.from('session_notes')
       .select('transcript').eq('session_id', sessionId).maybeSingle();
-    if (nErr) throw new HttpError(500, nErr.message);
+    if (nErr) throw dbError('Could not read the transcript.', nErr);
     const transcript = (note?.transcript ?? '').trim();
     if (!transcript) throw new HttpError(400, 'Save a transcript for this session first.');
     if (transcript.length > MAX_TRANSCRIPT_CHARS) throw new HttpError(413, 'The transcript is too long to summarize in one go.');
@@ -241,15 +282,20 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
     const out = await res.json().catch(() => ({}));
     if (!res.ok || out?.error) throw openRouterError(res.ok ? Number(out?.error?.code) || 502 : res.status, out);
 
-    const summary = normalizeSummary(parseModelJson(out?.choices?.[0]?.message?.content));
+    const choice = out?.choices?.[0];
+    if (!choice) throw new HttpError(502, 'The model returned no answer. Try again.');
+    if (choice.finish_reason === 'length' || choice.native_finish_reason === 'max_tokens') {
+      throw new HttpError(502, 'The summary was cut off because it got too long. Try again, or shorten the transcript.');
+    }
+    const summary = normalizeSummary(parseModelJson(choice.message?.content));
     if (!summary.overview && !summary.claims.length) throw new HttpError(502, 'The model returned an empty summary. Try again.');
 
     const at = new Date().toISOString();
-    const usedModel = typeof out?.model === 'string' ? out.model : model;
-    const { error: uErr } = await sb.from('session_notes')
+    const usedModel = s_(out?.model, 100) || model;
+    const { data: saved, error: uErr } = await sb.from('session_notes')
       .update({ ai_summary: summary, ai_summary_model: usedModel, ai_summary_at: at })
-      .eq('session_id', sessionId);
-    if (uErr) throw new HttpError(500, `Summary generated but not saved: ${uErr.message}`);
+      .eq('session_id', sessionId).select('session_id');
+    if (uErr || !saved?.length) throw dbError('The summary was generated but could not be saved.', uErr ?? 'no row updated');
 
     return json(200, { summary, model: usedModel, at }, cors);
   } catch (e) {
