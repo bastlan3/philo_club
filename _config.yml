@@ -56,5 +56,6 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - supabase
+  - design
   - vendor
   - node_modules

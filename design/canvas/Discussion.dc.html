@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Philosophy Club — discussion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#F3EDE2}
+a{color:#1F3A8A}a:hover{color:#142660}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1F1B16; background: #F3EDE2; min-height: 100%">
+  <header style="border-bottom: 1px solid #DDD3C2">
+    <div style="max-width: 1040px; margin: 0 auto; padding: 20px 32px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between">
+      <a href="Main.dc.html" style="font-family: Newsreader, Georgia, serif; font-size: 26px; font-weight: 600; text-decoration: none; color: #1F1B16">Philosophy Club</a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 15px">
+        <a href="#" style="padding: 10px 14px; color: #1F1B16; text-decoration: none">Sessions</a>
+        <a href="#" style="padding: 10px 14px; color: #1F1B16; text-decoration: none">Readings</a>
+        <a href="#" aria-current="page" style="padding: 10px 14px; color: #1F1B16; font-weight: 500; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px">Notes</a>
+        <a href="#" style="padding: 10px 14px; color: #1F1B16; text-decoration: none">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1040px; margin: 0 auto; padding: 48px 32px 96px; display: flex; flex-direction: column; gap: 56px">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <a href="Session.dc.html" style="font-size: 15px; font-weight: 500">← Session page</a>
+      <h1 style="margin: 8px 0 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 46px; line-height: 1.1; letter-spacing: -0.02em">Where does the mind stop?</h1>
+      <p style="margin: 0; font-size: 15px; color: #5C5347">Thursday 8 January 2027 · led by [Name] · recording, transcript &amp; summary are visible to members only</p>
+    </div>
+
+    <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; counter-reset: step">
+      <li style="display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 2px solid #1F1B16"><span style="font-size: 13px; font-weight: 600; color: #5C5347">1 · Record</span><span style="font-size: 15px">{{recLabel}}</span></li>
+      <li style="display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 2px solid #1F1B16"><span style="font-size: 13px; font-weight: 600; color: #5C5347">2 · Transcript</span><span style="font-size: 15px">3 speakers · 1 h 24 min</span></li>
+      <li style="display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 2px solid #1F3A8A"><span style="font-size: 13px; font-weight: 600; color: #1F3A8A">3 · Summary</span><span style="font-size: 15px">Ready to download</span></li>
+    </ol>
+
+    <section aria-labelledby="rec-h" style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 32px; padding: 32px; background: #FBF8F2; border: 1px solid #DDD3C2; border-radius: 10px">
+      <div style="grid-column: span 5; display: flex; flex-direction: column; gap: 16px">
+        <h2 id="rec-h" style="margin: 0; font-family: Newsreader, Georgia, serif; font-size: 28px; font-weight: 600">Record the discussion</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #4A4238">Keep this tab open. The audio is uploaded, transcribed with speaker labels, then deleted.</p>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="spk" style="font-size: 14px; font-weight: 600">People speaking</label>
+          <select id="spk" style="min-height: 44px; width: 120px; padding: 0 12px; border: 1px solid #CBBFAA; border-radius: 6px; font: inherit; background: #FBF8F2"><option>2</option><option selected="selected">3</option><option>4</option><option>5</option><option>6</option></select>
+        </div>
+        <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.5"><input type="checkbox" checked="checked" style="width: 20px; height: 20px; margin: 1px 0 0; accent-color: #1F3A8A"> Everyone present has agreed to be recorded</label>
+      </div>
+      <div style="grid-column: span 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; background: #EDE6D9; border-radius: 8px">
+        <span style="font-family: JetBrains Mono, ui-monospace, monospace; font-size: 48px; font-variant-numeric: tabular-nums; color: {{clockColor}}">{{clock}}</span>
+        <div aria-hidden="true" style="display: flex; align-items: center; gap: 4px; height: 36px">
+          <sc-for list="{{bars}}" as="b" hint-placeholder-count="28"><span style="width: 5px; border-radius: 3px; background: {{b.color}}; height: {{b.h}}px"></span></sc-for>
+        </div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center">
+          <button type="button" onClick="{{toggle}}" style="display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: {{btnBg}}; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: {{dotRadius}}; background: #FBF8F2"></span>{{btnLabel}}</button>
+          <sc-if value="{{recording}}" hint-placeholder-val="{{ false }}"><button type="button" style="min-height: 48px; padding: 0 20px; border: 1px solid #CBBFAA; border-radius: 999px; background: #FBF8F2; font: inherit; font-size: 15px; font-weight: 500">Pause</button></sc-if>
+        </div>
+        <p role="status" style="margin: 0; font-size: 14px; color: #5C5347">{{status}}</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="tr-h" style="display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px">
+        <h2 id="tr-h" style="margin: 0; font-family: Newsreader, Georgia, serif; font-size: 28px; font-weight: 600">Transcript</h2>
+        <span style="font-size: 14px; color: #5C5347">Saved 2 min ago</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; padding: 16px; background: #E9E1D2; border-radius: 8px">
+        <span style="font-size: 14px; font-weight: 600; align-self: center; margin-right: 8px">Name the speakers</span>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4A4238">Speaker A<input value="Alice" style="min-height: 40px; width: 150px; padding: 0 10px; border: 1px solid #CBBFAA; border-radius: 6px; font: inherit; font-size: 15px"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4A4238">Speaker B<input value="Bob" style="min-height: 40px; width: 150px; padding: 0 10px; border: 1px solid #CBBFAA; border-radius: 6px; font: inherit; font-size: 15px"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4A4238">Speaker C<input placeholder="Name" style="min-height: 40px; width: 150px; padding: 0 10px; border: 1px solid #CBBFAA; border-radius: 6px; font: inherit; font-size: 15px"></label>
+        <button type="button" style="min-height: 40px; padding: 0 16px; border: 1px solid #1F1B16; border-radius: 999px; background: transparent; font: inherit; font-size: 14px; font-weight: 500">Apply names</button>
+      </div>
+      <div style="font-family: JetBrains Mono, ui-monospace, monospace; font-size: 14px; line-height: 1.9; padding: 20px 24px; border: 1px solid #CBBFAA; border-radius: 8px; background: #FBF8F2; height: 220px; overflow: auto; color: #2E2820">
+        <div><span style="color: #6E665A">[00:00:04]</span> <strong style="color: #1F3A8A; font-weight: 400">Alice:</strong> So the parity principle says if it would count as cognitive in the head, it counts outside it too.</div>
+        <div><span style="color: #6E665A">[00:00:19]</span> <strong style="color: #9A3412; font-weight: 400">Bob:</strong> But Otto has to look at the notebook. Inga doesn’t look at her memory.</div>
+        <div><span style="color: #6E665A">[00:00:31]</span> <strong style="color: #1F3A8A; font-weight: 400">Alice:</strong> Does that difference matter, though, or is it just a detail of the interface?</div>
+        <div><span style="color: #6E665A">[00:00:44]</span> <strong style="color: #3F6212; font-weight: 400">Speaker C:</strong> I think it matters for reliability more than for perception…</div>
+        <div><span style="color: #6E665A">[00:01:02]</span> <strong style="color: #9A3412; font-weight: 400">Bob:</strong> Then my phone is part of my mind, which seems like a reductio.</div>
+      </div>
+    </section>
+
+    <section aria-labelledby="ai-h" style="display: flex; flex-direction: column; gap: 24px; padding-top: 32px; border-top: 2px solid #1F1B16">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 id="ai-h" style="margin: 0; font-family: Newsreader, Georgia, serif; font-size: 28px; font-weight: 600">Summary</h2>
+          <span style="font-size: 14px; color: #5C5347">AI draft from the transcript · check it before sharing</span>
+        </div>
+        <div role="group" aria-label="View" style="display: inline-flex; padding: 4px; background: #E4DACA; border-radius: 999px">
+          <button type="button" aria-pressed="{{isOutline}}" onClick="{{showOutline}}" style="min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 500; background: {{outlineBg}}; color: #1F1B16">Outline</button>
+          <button type="button" aria-pressed="{{isMap}}" onClick="{{showMap}}" style="min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 500; background: {{mapBg}}; color: #1F1B16">Argument map</button>
+        </div>
+      </div>
+
+      <sc-if value="{{isOutline}}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 32px">
+          <div style="grid-column: span 8; display: flex; flex-direction: column; gap: 24px; min-width: 0">
+            <p style="margin: 0; font-family: Newsreader, Georgia, serif; font-size: 21px; line-height: 1.5">The group tested the parity principle on Otto’s notebook and split on whether having to perceive the notebook disqualifies it. Most agreed reliability, not location, carried the argument.</p>
+            <div style="display: flex; flex-direction: column; gap: 14px">
+              <h3 style="margin: 0; font-size: 16px; font-weight: 600">1. Is Otto’s notebook part of his mind?</h3>
+              <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 1.55">
+                <li><strong style="font-weight: 600">Yes, by parity: it plays the role memory plays for Inga.</strong> <span style="color: #5C5347">— Alice</span>
+                  <ul style="margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; list-style: circle">
+                    <li><span style="font-size: 13px; font-weight: 600; color: #9A3412; text-transform: uppercase; letter-spacing: 0.06em">Objection</span> Otto must perceive the notebook; recall is not perception. <span style="color: #5C5347">— Bob</span></li>
+                    <li><span style="font-size: 13px; font-weight: 600; color: #1F3A8A; text-transform: uppercase; letter-spacing: 0.06em">Refines</span> What matters is reliable access, not the sensory route. <span style="color: #5C5347">— Speaker C</span></li>
+                  </ul>
+                </li>
+                <li><strong style="font-weight: 600">If so, smartphones count too, which looks like a reductio.</strong> <span style="color: #5C5347">— Bob</span></li>
+              </ul>
+            </div>
+          </div>
+          <aside aria-label="Also in the summary" style="grid-column: span 4; display: flex; flex-direction: column; gap: 20px; font-size: 15px; line-height: 1.55">
+            <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5347">Open questions</span><span>Does constant availability matter more than trust?</span><span>Is a shared notebook part of two minds?</span></div>
+            <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5347">Quote</span><span style="font-family: Newsreader, Georgia, serif; font-style: italic; font-size: 18px">“Otto has to look. Inga doesn’t.”</span><span style="color: #5C5347">— Bob</span></div>
+          </aside>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isMap}}" hint-placeholder-val="{{ false }}">
+        <div aria-label="Argument map preview" role="img" style="position: relative; height: 340px; background: #EDE6D9; border-radius: 10px; border: 1px dashed #CBBFAA; overflow: hidden">
+          <div style="position: absolute; left: 32px; top: 28px; width: 260px; padding: 14px 16px; background: #FBF8F2; border: 1px solid #1F1B16; border-radius: 8px; font-size: 14px; font-weight: 600">Q1 · Is Otto’s notebook part of his mind?</div>
+          <div style="position: absolute; left: 380px; top: 28px; width: 260px; padding: 14px 16px; background: #FBF8F2; border: 1px solid #CBBFAA; border-radius: 8px; font-size: 14px; line-height: 1.45">Yes, by parity <span style="color: #5C5347">— Alice</span></div>
+          <div style="position: absolute; left: 380px; top: 150px; width: 260px; padding: 14px 16px; background: #FFF4ED; border: 1px solid #9A3412; border-radius: 8px; font-size: 14px; line-height: 1.45">Otto must perceive it <span style="color: #5C5347">— Bob</span></div>
+          <div style="position: absolute; left: 700px; top: 150px; width: 240px; padding: 14px 16px; background: #EEF2FB; border: 1px solid #1F3A8A; border-radius: 8px; font-size: 14px; line-height: 1.45">Reliable access is what matters <span style="color: #5C5347">— C</span></div>
+          <div style="position: absolute; left: 32px; top: 260px; width: 260px; padding: 12px 16px; background: #FBF8F2; border: 1px solid #CBBFAA; border-radius: 8px; font-size: 13px">Clark &amp; Chalmers, 1998 ↗</div>
+          <span style="position: absolute; left: 294px; top: 48px; width: 84px; height: 2px; background: #1F1B16"></span>
+          <span style="position: absolute; left: 508px; top: 82px; width: 2px; height: 66px; background: #9A3412"></span>
+          <span style="position: absolute; left: 518px; top: 104px; font-size: 12px; font-weight: 600; color: #9A3412">objects to</span>
+          <span style="position: absolute; left: 642px; top: 174px; width: 56px; height: 2px; background: #1F3A8A"></span>
+          <span style="position: absolute; left: 646px; top: 150px; font-size: 12px; font-weight: 600; color: #1F3A8A">refines</span>
+        </div>
+      </sc-if>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; background: #1F1B16; color: #FFFFFF; border-radius: 999px; text-decoration: none; font-size: 15px; font-weight: 500">Download Markdown (.md)</a>
+        <a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid #1F1B16; color: #1F1B16; border-radius: 999px; text-decoration: none; font-size: 15px; font-weight: 500">Download argument map (.canvas)</a>
+        <button type="button" style="min-height: 44px; padding: 0 12px; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 500; color: #1F3A8A; text-decoration: underline">Use as session notes</button>
+        <button type="button" style="min-height: 44px; padding: 0 12px; border: 0; background: transparent; font: inherit; font-size: 15px; color: #5C5347; text-decoration: underline">Regenerate</button>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2300}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { recording: false, view: 'outline' }; }
+  renderVals() {
+    const rec = this.state.recording;
+    const hs = [8,14,22,30,18,26,34,20,12,28,36,24,16,30,22,10,26,32,18,14,28,20,34,24,12,22,30,16];
+    return {
+      recording: rec,
+      toggle: () => this.setState({ recording: !rec }),
+      btnLabel: rec ? 'Stop' : 'Start recording',
+      btnBg: rec ? '#1F1B16' : '#B42318',
+      dotRadius: rec ? '2px' : '50%',
+      clock: rec ? '00:42:17' : '00:00:00',
+      clockColor: rec ? '#1F1B16' : '#6E665A',
+      status: rec ? 'Recording · 3 speakers · screen kept awake' : 'Ready. Nothing is recorded until you press Start.',
+      recLabel: rec ? 'Recording now' : 'Not started',
+      bars: hs.map((h) => ({ h: rec ? h : 4, color: rec ? '#B42318' : '#CBBFAA' })),
+      isOutline: this.state.view === 'outline',
+      isMap: this.state.view === 'map',
+      outlineBg: this.state.view === 'outline' ? '#FFFFFF' : 'transparent',
+      mapBg: this.state.view === 'map' ? '#FFFFFF' : 'transparent',
+      showOutline: () => this.setState({ view: 'outline' }),
+      showMap: () => this.setState({ view: 'map' }),
+    };
+  }
+}
+</script>
+</body>
+</html>
