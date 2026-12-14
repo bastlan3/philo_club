@@ -1,7 +1,7 @@
 import {
   $, h, config, configured, libraryLoaded, sb, authReady, renderAuth, message, describeError, membersGate,
   fetchSessions, fetchSession, isUpcoming, hasStarted, sessionMeta, readingList, sessionItem,
-  sessionUrl, link, paragraphs, dayDate, toLocalInput, downloadIcs, safeUrl, drafts, debounce, timeOf, siteNotice,
+  sessionUrl, link, paragraphs, dayDate, toLocalInput, downloadIcs, safeUrl, drafts, debounce, timeOf, siteNotice, withStatus,
 } from './core.js';
 
 window.clubStarted = true; // tells fallback.js that the scripts loaded
@@ -24,8 +24,11 @@ if (pages[page]) {
   } else {
     pages[page](auth).catch((err) => {
       const busy = document.querySelector('[aria-busy="true"]') ?? region;
-      if (busy) message(busy, describeError(err), { error: true, retry: true });
-      else siteNotice('page', describeError(err), { error: true, action: ['Reload', () => location.reload()] });
+      if (busy) {
+        const heading = busy.querySelector('h1'); // keep the page's heading (the session page's is inside its region)
+        message(busy, describeError(err), { error: true, retry: true });
+        if (heading) busy.prepend(heading);
+      } else siteNotice('page', describeError(err), { error: true, action: ['Reload', () => location.reload()] });
     });
   }
 }
@@ -178,7 +181,7 @@ async function edit(auth) {
       if (del.disabled || !confirm(`Delete "${current.title}"? Its notes will be deleted too. This can't be undone.`)) return;
       del.disabled = true;
       let error;
-      try { ({ error } = await sb.from('sessions').delete().eq('id', id)); } catch (err) { error = err; }
+      try { ({ error } = await withStatus(sb.from('sessions').delete().eq('id', id))); } catch (err) { error = err; }
       del.disabled = false;
       if (error) { showError(error, 'Nothing was deleted.'); return; }
       drafts.clear(`edit:${id}`);
@@ -270,7 +273,7 @@ async function edit(auth) {
     let data, error;
     try {
       const q = id ? sb.from('sessions').update(payload).eq('id', id) : sb.from('sessions').insert(payload);
-      ({ data, error } = await q.select('id').maybeSingle());
+      ({ data, error } = await withStatus(q.select('id').maybeSingle()));
       if (!error && !data) error = id ? 'That session no longer exists, so it could not be saved.' : 'The session was not saved.';
     } catch (err) { error = err; }
     if (error) {
@@ -294,7 +297,7 @@ async function notes(auth) {
 
   const [all, notesRes] = await Promise.all([
     fetchSessions(),
-    sb.from('session_notes').select('session_id, summary, updated_at'),
+    withStatus(sb.from('session_notes').select('session_id, summary, updated_at')),
   ]);
   const editing = new Set(); // sessions whose summary has unsaved changes
   guardUnsaved(() => editing.size > 0);
@@ -359,9 +362,9 @@ async function notes(auth) {
         keep.flush();
         let data, error;
         try {
-          ({ data, error } = await sb.from('session_notes')
+          ({ data, error } = await withStatus(sb.from('session_notes')
             .upsert({ session_id: s.id, summary: ta.value.trim() }, { onConflict: 'session_id' })
-            .select('session_id, summary, updated_at').single());
+            .select('session_id, summary, updated_at').single()));
         } catch (x) { error = x; }
         if (error) {
           save.disabled = false;

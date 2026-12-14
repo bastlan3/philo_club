@@ -60,7 +60,10 @@ helps, never an endless "Loading…" or lost work:
 
 - Requests to Supabase give up after 20 s (uploads 20 min, the summary 170 s)
   and say why: offline, too slow, unreachable, sign-in expired, not allowed,
-  too long, server problem. A banner appears while the browser is offline.
+  too long, server problem. A banner appears while the browser is offline, and
+  requests made while offline fail at once. Reads that hit a network error are
+  retried by `supabase-js` a few times first, so "Could not reach the server"
+  can take about 10 s to appear.
 - A sign-in the server refuses (expired, revoked) is dropped in this browser
   with a "sign in again" notice, so public pages keep working.
 - If the `supabase-js` script can't be downloaded, the static text still shows
@@ -74,6 +77,8 @@ helps, never an endless "Loading…" or lost work:
   upload fails, until they are transcribed or discarded.
 - The Edge Functions never pass database errors or anything key-like back to
   the browser; they log the details instead (Supabase → Edge Functions → Logs).
+  In the browser, a database error is shown by its code only ("code 42P01"),
+  and the full error goes to the console.
 
 Stress tests: `supabase/functions/tests/stress.test.ts` (bodies, provider
 failures, concurrency, paths, size caps), run with the other function tests.

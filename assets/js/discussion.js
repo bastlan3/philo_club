@@ -8,7 +8,7 @@
 
 import {
   $, h, sb, config, message, describeError, membersGate, callFunction, download,
-  fetchSession, sessionUrl, dayDate, link, drafts, debounce, timeOf,
+  fetchSession, sessionUrl, dayDate, link, drafts, debounce, timeOf, withStatus,
 } from './core.js';
 import { normalizeSummary, argumentTree, toMarkdown, toCanvas, fileBase, RELATIONS } from './summary-format.js';
 
@@ -65,9 +65,9 @@ export default async function discussion(auth) {
     return;
   }
 
-  const { data: note, error } = await sb.from('session_notes')
+  const { data: note, error } = await withStatus(sb.from('session_notes')
     .select('summary, transcript, ai_summary, ai_summary_model, ai_summary_at')
-    .eq('session_id', session.id).maybeSingle();
+    .eq('session_id', session.id).maybeSingle());
   if (error) throw error;
 
   document.title = `${session.title}: discussion | ${config.title}`;
@@ -187,8 +187,8 @@ async function saveTranscript(state) {
   const keptNote = 'Your edits are still in the box above, and kept in this browser. Try saving again.';
   try {
     let text = ta.value;
-    const { data: current, error: readErr } = await sb.from('session_notes')
-      .select('transcript').eq('session_id', state.session.id).maybeSingle();
+    const { data: current, error: readErr } = await withStatus(sb.from('session_notes')
+      .select('transcript').eq('session_id', state.session.id).maybeSingle());
     if (readErr) { status.textContent = 'Not saved.'; showError('#tr-error', readErr, keptNote); return false; }
     const server = current?.transcript ?? '';
     const base = state.note.transcript ?? '';
@@ -203,8 +203,8 @@ async function saveTranscript(state) {
       }
     }
     if (text.length > MAX_TRANSCRIPT) { status.textContent = 'Not saved.'; showError('#tr-error', tooLong(text)); return false; }
-    const { error } = await sb.from('session_notes')
-      .upsert({ session_id: state.session.id, transcript: text }, { onConflict: 'session_id' });
+    const { error } = await withStatus(sb.from('session_notes')
+      .upsert({ session_id: state.session.id, transcript: text }, { onConflict: 'session_id' }));
     if (error) { status.textContent = 'Not saved.'; showError('#tr-error', error, keptNote); return false; }
     ta.value = text;
     state.note.transcript = text;
@@ -567,8 +567,8 @@ const isPending = (j) => j.status === 'submitted' || j.status === 'processing';
 async function refreshJobs(state) {
   let data, error;
   try {
-    ({ data, error } = await sb.from('transcription_jobs').select('*')
-      .eq('session_id', state.session.id).order('created_at', { ascending: false }).limit(10));
+    ({ data, error } = await withStatus(sb.from('transcription_jobs').select('*')
+      .eq('session_id', state.session.id).order('created_at', { ascending: false }).limit(10)));
   } catch (err) { error = err; }
   if (error) {
     showError('#rec-error', error, 'The list of transcriptions could not be loaded.', ['Try again', () => refreshJobs(state)]);
@@ -656,7 +656,7 @@ async function removeJob(state, job) {
   let error;
   try {
     if (job.status === 'error') await sb.storage.from('recordings').remove([job.audio_path]);
-    ({ error } = await sb.from('transcription_jobs').delete().eq('id', job.id));
+    ({ error } = await withStatus(sb.from('transcription_jobs').delete().eq('id', job.id)));
   } catch (err) { error = err; }
   if (error) showError('#rec-error', error, 'The entry was not removed.');
   else $('#rec-status').textContent = 'Entry removed.';
@@ -718,8 +718,8 @@ function setupSummary(state) {
     if (state.note.summary?.trim() && !confirm('Replace the written session notes with this summary?')) return;
     let error;
     try {
-      ({ error } = await sb.from('session_notes')
-        .upsert({ session_id: state.session.id, summary: md }, { onConflict: 'session_id' }));
+      ({ error } = await withStatus(sb.from('session_notes')
+        .upsert({ session_id: state.session.id, summary: md }, { onConflict: 'session_id' })));
     } catch (err) { error = err; }
     if (error) { showError('#ai-error', error, 'The session notes were not changed.'); return; }
     state.note.summary = md;

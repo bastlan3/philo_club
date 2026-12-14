@@ -18,12 +18,23 @@ function timeLimit(url, method) {
   return 20 * SECOND;
 }
 
+/**
+ * Named AbortError on purpose: supabase-js retries failed GETs, but not aborted
+ * ones, and retrying a request that already took 20 s would only make the
+ * person wait longer. describeError() recognises it by `timeout` / its message.
+ */
 export class TimeoutError extends Error {
-  constructor() { super('The server took too long to answer.'); this.name = 'TimeoutError'; }
+  constructor() { super('The server took too long to answer.'); this.name = 'AbortError'; this.timeout = true; }
 }
 
 /** fetch() that gives up after a time limit, so nothing waits forever. */
 export function timedFetch(input, init = {}) {
+  if (navigator.onLine === false) {
+    // Fail at once rather than after the client library's retries. Named AbortError so they are skipped.
+    const err = new Error('You seem to be offline.');
+    err.name = 'AbortError'; err.offline = true;
+    return Promise.reject(err);
+  }
   const url = typeof input === 'string' ? input : input.url;
   const method = (init.method ?? input.method ?? 'GET').toUpperCase();
   const ctrl = new AbortController();
@@ -236,7 +247,7 @@ export function describeError(err) {
   const status = Number(err?.status ?? err?.statusCode ?? 0);
   const code = String(err?.code ?? '');
   if (!navigator.onLine) return 'You seem to be offline. Check your connection, then try again.';
-  if (err?.name === 'TimeoutError' || /TimeoutError|timed? ?out|took too long/i.test(msg)) return 'The server took too long to answer. Try again in a moment.';
+  if (err?.timeout || err?.name === 'TimeoutError' || /TimeoutError|timed? ?out|took too long/i.test(msg)) return 'The server took too long to answer. Try again in a moment.';
   if (err?.name === 'AbortError' || /AbortError/.test(msg)) return 'The request was interrupted. Try again.';
   if (/Failed to fetch|NetworkError|Load failed|fetch failed|network/i.test(msg)) return 'Could not reach the server. Check your connection, then try again.';
   if (code === 'PGRST301' || /jwt|expired/i.test(msg)) return 'Your sign-in has expired. Sign out, sign in again, then retry.';
@@ -245,7 +256,9 @@ export function describeError(err) {
   }
   if (code === '23514' || /check constraint/i.test(msg)) return 'That is too long, or a value is out of range. Shorten it and try again.';
   if (code === '22P02' || /invalid input syntax/i.test(msg)) return 'That link points to something that does not exist.';
-  if (status >= 500 || /^5\d\d$/.test(code)) return 'The server had a problem. Try again in a moment.';
+  if (status >= 500 || /^5\d\d$/.test(code) || /^PGRST0/.test(code) || /^\s*</.test(msg)) return 'The server had a problem. Try again in a moment.';
+  // Other database errors: name the code for whoever maintains the site, not the internals.
+  if (/^[0-9A-Z]{5}$/.test(code)) return `The database refused the request (code ${code}). Try again, or tell an organiser.`;
   return `Something went wrong: ${msg.slice(0, 200) || 'unknown error'}`;
 }
 
@@ -338,15 +351,29 @@ export function toLocalInput(iso) {
 
 // ------------------------------------------------------------------ data
 
+/**
+ * Await a Supabase query and copy the HTTP status onto its error (the client
+ * keeps it on the result only), so describeError() can tell a server problem
+ * from a refusal.
+ */
+export async function withStatus(query) {
+  const res = await query;
+  if (!res?.error) return res;
+  // A body that is not an error object (an HTML or plain-text page from a proxy) is not a message for people.
+  if (typeof res.error !== 'object') res.error = { message: String(res.error) };
+  res.error.status ??= res.status;
+  return res;
+}
+
 export async function fetchSessions() {
-  const { data, error } = await sb.from('sessions').select('*').order('starts_at', { ascending: true });
+  const { data, error } = await withStatus(sb.from('sessions').select('*').order('starts_at', { ascending: true }));
   if (error) throw error;
-  return data;
+  return data ?? [];
 }
 
 export async function fetchSession(id) {
   if (!UUID_RE.test(String(id ?? ''))) return null; // not an id at all: "not found", not a database error
-  const { data, error } = await sb.from('sessions').select('*').eq('id', id).maybeSingle();
+  const { data, error } = await withStatus(sb.from('sessions').select('*').eq('id', id).maybeSingle());
   if (error) throw error;
   return data;
 }

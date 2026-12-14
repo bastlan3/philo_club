@@ -20,7 +20,10 @@
       p.appendChild(document.createTextNode('. If it keeps happening, try another browser.'));
       box.appendChild(p);
       busy[i].removeAttribute('aria-busy');
-      while (busy[i].firstChild) busy[i].removeChild(busy[i].firstChild);
+      var kids = busy[i].childNodes;
+      for (var k = kids.length - 1; k >= 0; k--) {
+        if (kids[k].nodeName !== 'H1') busy[i].removeChild(kids[k]); // keep the page heading
+      }
       busy[i].appendChild(box);
     }
   }, WAIT_MS);
