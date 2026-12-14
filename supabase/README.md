@@ -7,6 +7,10 @@ project **philo-club** (`mtpeqwdtujbypqeixvem`, region eu-west-3).
 | --- | --- |
 | `schema.sql` | Tables, row-level security policies, `is_member()` check. Already applied; safe to re-run. |
 | `seed.sql` | Lorem-ipsum placeholder sessions. Already applied. |
+| `discussion.sql` | Transcript + AI summary columns, `transcription_jobs`, private `recordings` bucket. Already applied; safe to re-run. |
+| `functions/summarize` | Edge Function: transcript → structured summary via OpenRouter. Deployed. |
+| `functions/transcribe` | Edge Function: recording → speaker-labelled transcript via AssemblyAI. Deployed. |
+| `functions/tests` | Deno tests for both functions with fake Supabase / OpenRouter / AssemblyAI. |
 
 ## Who can do what
 
@@ -15,6 +19,7 @@ project **philo-club** (`mtpeqwdtujbypqeixvem`, region eu-west-3).
 | See sessions & readings | ✓ | ✓ | ✓ |
 | Add / edit / delete sessions | | | ✓ |
 | Read & write session notes | | | ✓ |
+| Record, transcribe, summarize | | | ✓ |
 
 The database enforces this, not the website: a non-member calling the API
 directly gets the same refusals.
@@ -47,6 +52,52 @@ Only the project owner can do this, in two dashboards.
    - Site URL: `https://bastlan3.github.io/philo_club/`
    - Redirect URLs: add `https://bastlan3.github.io/philo_club/**`
      (and `http://localhost:4000/philo_club/**` for local previews).
+
+## One-time setup: AI summaries and transcription
+
+Both features are deployed but stay switched off (they answer "not set up
+yet") until their keys are added. **Edge Functions → Secrets → Add new secret**
+(or `supabase secrets set NAME=value` with the CLI):
+
+| Secret | Needed for | Notes |
+| --- | --- | --- |
+| `OPENROUTER_API_KEY` | summaries | From <https://openrouter.ai/settings/keys>. Set a credit limit on the key. |
+| `OPENROUTER_MODEL` | optional | Default `anthropic/claude-sonnet-5`. Must support structured outputs (filter on openrouter.ai/models). |
+| `ASSEMBLYAI_API_KEY` | transcription | From the AssemblyAI dashboard. |
+| `ASSEMBLYAI_LANGUAGE` | optional | e.g. `fr` or `en`. Default: auto-detect per recording. |
+| `ASSEMBLYAI_SPEECH_MODELS` | optional | Comma-separated model names, if you want to pin one. |
+| `ALLOWED_ORIGINS` | optional | Comma-separated origins allowed to call the functions. Default `https://bastlan3.github.io,http://localhost:4000`. |
+
+Secrets take effect on the next call; nothing needs redeploying. Never put
+these keys in the repository or `_config.yml`.
+
+Why two services: OpenRouter routes text models, but it does not do speaker
+diarization (who spoke when). AssemblyAI does, with a hard cap on the number
+of speakers we pass (1–6).
+
+**How it flows.** The browser uploads the audio to the private `recordings`
+bucket (`<session id>/<timestamp>.webm`, ≤ 50 MB, ≈ 3 h at the 32 kbit/s the
+site records at). `transcribe` hands AssemblyAI a 6-hour signed URL; the page
+polls every few seconds. When it's done, the text is appended to
+`session_notes.transcript`, and both the audio file and AssemblyAI's copy are
+deleted. `summarize` reads the saved transcript, asks the model for JSON that
+matches a strict schema, and stores it in `session_notes.ai_summary`. The
+page renders it and builds the `.md` and `.canvas` files locally.
+
+**Limits.** Edge Functions stop after about 150 s; the summary call times out
+at 140 s, which is plenty for a 2-hour transcript on a fast model. Transcripts
+over 400,000 characters (roughly 8–10 hours of talk) are refused.
+
+**Costs** (check current prices): transcription is billed per audio hour by
+AssemblyAI; a summary of a 90-minute discussion is ~20–30k input tokens on
+OpenRouter.
+
+Both functions are deployed with *Verify JWT* off, because they check the
+caller themselves: they forward the caller's token to the database and ask
+`is_member()`, so RLS applies to every query they make. Redeploy after editing
+with `supabase functions deploy summarize --no-verify-jwt` (same for
+`transcribe`). Run the tests with
+`deno test --allow-net=deno.land --allow-env --allow-read supabase/functions/tests/`.
 
 ## Adding and removing members
 

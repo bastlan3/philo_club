@@ -12,6 +12,23 @@ Sign in with Google (top right). If your address is on the member list you can:
   removes it, with its notes.
 - **Write up what was discussed:** Notes → *Write summary* / *Edit summary*.
   Notes are visible to members only.
+- **Record and summarize a discussion:** open the session → *Record &
+  transcribe* (or Notes → *Recording, transcript & AI summary*).
+  1. Pick how many people will speak (up to 6), tick the consent box, *Start
+     recording*. Keep the tab open; the screen is kept awake. Or upload an
+     audio file you recorded elsewhere (WebM, Ogg, M4A, MP3, WAV, FLAC; ≤ 50 MB).
+  2. *Transcribe*. A few minutes later the transcript appears as
+     `[00:12:03] Speaker A: …` lines; the audio is then deleted.
+  3. Put names on *Speaker A*, *Speaker B*… and save. Correct obvious
+     mishearings if you like.
+  4. *Summarize the transcript* → key points, the questions debated with each
+     position and its objections, agreements, open questions, quotes. Download
+     it as **Markdown** (`.md`) or as an **argument map** (`.canvas`, opens in
+     [Obsidian](https://obsidian.md/) or any JSON Canvas viewer), or copy it
+     into the session notes.
+
+  Everyone in the room must agree to being recorded. The AI summary is a
+  draft: check it against the transcript before sharing.
 
 Descriptions and notes are plain text: leave a blank line between paragraphs.
 Changes are live immediately; there's no build step.
