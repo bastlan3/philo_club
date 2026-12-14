@@ -1,87 +1,56 @@
 # Editing the site
 
-You don't need to install anything. Everything below can be done in the
-browser on GitHub. Every change you commit to `main` is live on the site
-about a minute later. Watch progress under the repository's **Actions** tab.
-A red ✗ there means the build failed and the previous version stays online.
+There are two kinds of editing.
 
-Site: <https://bastlan3.github.io/philo_club/>
+## 1. Sessions and notes: on the website
 
-## Add a session
+Sign in with Google (top right). If your address is on the member list you can:
 
-1. Open the [`_sessions` folder](https://github.com/bastlan3/philo_club/tree/main/_sessions)
-   and click **Add file → Create new file**.
-2. Name it `YYYY-MM-DD-short-title.md`, e.g. `2027-02-11-chinese-room.md`.
-   The short title becomes the page address, so use lowercase and dashes.
-3. Paste this, fill it in, and click **Commit changes**:
+- **Add a session:** Sessions → *Add a session*.
+- **Edit, cancel or delete one:** open the session → *Edit session*. Tick
+  *This session is cancelled* to keep it listed but struck through. *Delete*
+  removes it, with its notes.
+- **Write up what was discussed:** Notes → *Write summary* / *Edit summary*.
+  Notes are visible to members only.
 
-```markdown
----
-title: The Chinese room
-date: 2027-02-11 17:00
-lead: Jane Doe
-# location: Room 2.14      # optional; defaults to the usual room
-# length_minutes: 120      # optional; defaults to 90
-readings:
-  - author: John Searle
-    title: Minds, Brains, and Programs
-    year: 1980
-    url: https://doi.org/10.1017/S0140525X00005756
-  - author: Someone Else          # add as many readings as you like
-    title: A Reply
-    optional: true                # shows an "Optional" tag
-    note: sections 1–3 only       # optional short note
----
+Descriptions and notes are plain text: leave a blank line between paragraphs.
+Changes are live immediately; there's no build step.
 
-Anything written here (Markdown) appears on the session page:
-discussion questions, notes after the meeting, links, etc.
-```
+To get on the member list, ask whoever manages the Supabase project
+(see [supabase/README.md](supabase/README.md#adding-and-removing-members)).
 
-The session then shows up on the home page, in the session list, on the
-readings page and in the calendar feed. You don't need to edit any other
-file.
+## 2. Fixed text, layout and look: on GitHub
 
-**Formatting rules that trip people up:**
-
-- Keep the two `---` lines; they wrap the settings block.
-- Indentation matters in the `readings:` list: two spaces, then `- `.
-- If a title contains a colon, wrap it in quotes:
-  `title: "Mind: a reply"`.
-- Dates are `YYYY-MM-DD HH:MM` in 24-hour time.
-
-## Change or cancel a session
-
-Open the session's file in `_sessions/` and click the pencil icon, or use the
-**Edit this page** link at the bottom of any page on the site.
-To cancel a session without deleting it, add `cancelled: true` to its
-settings block. It stays listed, struck through, and calendar apps mark it as
-cancelled.
-
-## Other things you might change
+These live in this repository. Every commit to `main` is published about a
+minute later; watch the **Actions** tab, where a red ✗ means the build failed
+and the old version stays online.
 
 | What | Where |
 | --- | --- |
 | Club name, description, usual time and room, contact email | `_config.yml` (top block) |
 | Organisers listed on the About page | `_data/organisers.yml` |
-| Text of the About page | `about.md` |
+| Text of the About page | `about.md` (or the *Edit this page* link at its bottom) |
+| Home page intro | `index.html` |
 | Colours and typography | `assets/css/site.css` |
+| Page behaviour (loading/saving sessions) | `assets/js/` |
+
+Editing in the browser: open the file on GitHub, click the pencil icon, then
+*Commit changes*. Push access is granted under Settings → Collaborators.
 
 ## Previewing locally (optional)
-
-If you'd rather work with git and see changes before pushing:
 
 ```bash
 bundle install
 bundle exec jekyll serve --livereload
 ```
 
-Then open <http://localhost:4000/philo_club/>. Ruby 3.x is required.
+Open <http://localhost:4000/philo_club/>. It talks to the real database, so
+anything you change there is real.
 
 ## Accessibility checklist for content
 
-The templates handle structure, contrast, keyboard navigation and dark mode.
-What's left is up to the writer:
+The templates handle structure, contrast, keyboard use and dark mode. When
+writing:
 
-- Give links meaningful text ("the Searle paper", not "here").
-- Use `##` / `###` headings in order inside a session page; don't skip levels.
-- If you add an image, describe it: `![Diagram of the Chinese room setup](...)`.
+- Use meaningful titles, and put full reading titles rather than "this paper".
+- In links you add to `about.md`, say where they go ("the Searle paper", not "here").

@@ -1,40 +1,8 @@
 ---
 title: Sessions
 permalink: /sessions/
+page_id: sessions
 ---
-{% assign today = site.time | date: "%Y-%m-%d" %}
-{% assign sorted = site.sessions | sort: "date" %}
-{% assign upcoming = "" | split: "" %}
-{% assign past = "" | split: "" %}
-{% for s in sorted %}
-  {% assign d = s.date | date: "%Y-%m-%d" %}
-  {% if d >= today %}{% assign upcoming = upcoming | push: s %}{% else %}{% assign past = past | push: s %}{% endif %}
-{% endfor %}
-{% assign past = past | reverse %}
-
 <h1>Sessions</h1>
-<p>Subscribe to the <a href="{{ '/calendar.ics' | relative_url }}">calendar feed</a> to get every session in your calendar app.</p>
-
-<section aria-labelledby="upcoming-heading">
-  <h2 id="upcoming-heading">Upcoming</h2>
-  {% if upcoming.size > 0 %}
-  <ul class="session-list">
-    {% for s in upcoming %}{% include session-item.html session=s %}{% endfor %}
-  </ul>
-  {% else %}
-  <p>Nothing scheduled yet.</p>
-  {% endif %}
-</section>
-
-{% if past.size > 0 %}
-<section aria-labelledby="past-heading">
-  <h2 id="past-heading">Past</h2>
-  {% assign by_year = past | group_by_exp: "s", "s.date | date: '%Y'" %}
-  {% for year in by_year %}
-    <h3>{{ year.name }}</h3>
-    <ul class="session-list">
-      {% for s in year.items %}{% include session-item.html session=s %}{% endfor %}
-    </ul>
-  {% endfor %}
-</section>
-{% endif %}
+<p data-members-only hidden><a class="button" href="{{ '/edit/' | relative_url }}">Add a session</a></p>
+<div id="session-lists" aria-busy="true"><p class="notice">Loading…</p></div>

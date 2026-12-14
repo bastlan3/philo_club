@@ -4,10 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Rebuild every morning so sessions move from "Upcoming" to "Past"
-  # on their own (the site is static and only knows the date it was built).
-  schedule:
-    - cron: "17 5 * * *"
   workflow_dispatch:
 
 permissions:

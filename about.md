@@ -1,27 +1,28 @@
 ---
 title: About
 permalink: /about/
+editable: true
 ---
 
 # About
 
-We are a small reading group inside the lab. The idea is simple: one short
-text per session, read beforehand, then ninety minutes of discussion. Topics
-lean toward philosophy of mind and of science, but anything goes if someone
-wants to lead it.
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio.
+Praesent libero. Sed cursus ante dapibus diam. Sed nisi. Nulla quis sem at
+nibh elementum imperdiet.
 
-## How a session works
+## Lorem ipsum
 
-- **Before:** read the text. It is usually a paper or a book chapter of
-  20–40 pages. If you didn't manage to, come anyway.
-- **During:** whoever leads gives a ten-minute summary and a couple of
-  questions, then the discussion is open.
-- **After:** the leader may add notes or open questions to the session page.
+- **Duis sagittis:** ipsum praesent mauris, fusce nec tellus sed augue
+  semper porta.
+- **Mauris massa:** vestibulum lacinia arcu eget nulla. Class aptent taciti
+  sociosqu ad litora torquent.
+- **Per conubia:** nostra, per inceptos himenaeos. Curabitur sodales ligula
+  in libero.
 
-## Joining and proposing a topic
+## Dolor sit amet
 
-There is no sign-up: just come. To lead a session, tell one of the organisers
-which text you want to discuss and roughly when.
+Sed dignissim lacinia nunc. Curabitur tortor. Pellentesque nibh. Aenean quam.
+In scelerisque sem at dolor. Maecenas mattis.
 
 {% if site.data.organisers and site.data.organisers.size > 0 %}
 ## Organisers
@@ -33,9 +34,8 @@ which text you want to discuss and roughly when.
 </ul>
 {% endif %}
 
-{% if site.contact_email != "" or site.mailing_list_url != "" %}
+{% if site.contact_email != "" %}
 ## Contact
 
-{% if site.contact_email != "" %}Email: <a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a>{% endif %}
-{% if site.mailing_list_url != "" %}<br>Mailing list: <a href="{{ site.mailing_list_url }}">join here</a>{% endif %}
+<a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a>
 {% endif %}

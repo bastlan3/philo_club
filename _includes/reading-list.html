@@ -1,9 +1,0 @@
-<ul class="readings">
-  {% for r in include.readings %}
-  <li>
-    <span class="reading-author">{{ r.author }}</span>{% if r.year %} ({{ r.year }}){% endif %}.
-    {% if r.url %}<a href="{{ r.url }}"><cite>{{ r.title }}</cite></a>{% else %}<cite>{{ r.title }}</cite>{% endif %}{% if r.note %} <span class="reading-note">— {{ r.note }}</span>{% endif %}
-    {% if r.optional %}<span class="tag tag-optional">Optional</span>{% endif %}
-  </li>
-  {% endfor %}
-</ul>

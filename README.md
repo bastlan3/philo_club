@@ -2,42 +2,49 @@
 
 Source of <https://bastlan3.github.io/philo_club/>.
 
-A plain [Jekyll](https://jekyllrb.com/) site on GitHub Pages: no JavaScript,
-no web fonts, a single stylesheet. Each meeting is one Markdown file in
-`_sessions/`. The home page, session list, reading list and calendar feed
-(`/calendar.ics`) are all generated from those files.
+- **Pages:** plain [Jekyll](https://jekyllrb.com/) on GitHub Pages. One
+  stylesheet, no web fonts, no build tools beyond Jekyll.
+- **Data and sign-in:** [Supabase](https://supabase.com/) (Postgres + Google
+  OAuth), called from the browser with the vendored `supabase-js` client.
+  Sessions are public; editing them and reading the session notes is limited
+  to an allowlist of members, enforced by row-level security in the database.
 
-**To add or edit content, see [EDITING.md](EDITING.md).**
+**To add sessions or notes, or change text, see [EDITING.md](EDITING.md).**
+**For the database, sign-in setup and the member list, see [supabase/README.md](supabase/README.md).**
 
 ## Layout
 
 ```
-_config.yml           site name, usual meeting time/place, contact
-_sessions/            one file per meeting  ← most edits happen here
-_data/organisers.yml  people on the About page
-about.md              About page text
-index.html            home page (next session + upcoming)
-sessions.html         all sessions, upcoming and past
-readings.html         every reading, newest first
-calendar.ics          iCalendar feed of all sessions
-_layouts/, _includes/ HTML templates
-assets/css/site.css   all styling (light + dark)
-.github/workflows/    build & deploy to GitHub Pages
+_config.yml            site name, usual meeting time/place, Supabase URL + publishable key
+_data/organisers.yml   people on the About page
+about.md               About page (static text)
+index.html             home: next session + upcoming
+sessions.html          all sessions          ┐
+session.html           one session (?id=…)   │ filled in by
+edit.html              add/edit form         │ assets/js/pages.js
+notes.html             members-only notes    │
+readings.html          every reading         ┘
+assets/js/core.js      Supabase client, auth, rendering helpers
+assets/js/pages.js     per-page logic
+assets/vendor/         supabase-js 2.120.0 (MIT)
+assets/css/site.css    all styling (light + dark)
+supabase/              schema, policies, seed data, setup guide
+.github/workflows/     build & deploy to GitHub Pages
 ```
 
-## Deployment
+## Security notes
 
-Pushing to `main` runs `.github/workflows/pages.yml`, which builds with the
-same Jekyll version GitHub Pages uses and deploys. Pull requests are
-built (not deployed) so a broken edit shows up before merging. A daily
-scheduled build moves past sessions out of "Upcoming".
-
-One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
-Actions**.
+- The Supabase key in `_config.yml` is the *publishable* key, meant to be
+  public. Never commit the secret/service-role key.
+- All user-entered text is inserted with `textContent`; reading links are
+  limited to `http(s)`. A Content-Security-Policy allows scripts from this site
+  only and network calls to this site and the Supabase project only.
 
 ## Accessibility
 
 Semantic landmarks, skip link, `aria-current` navigation, visible focus rings,
-WCAG AA contrast in both light and dark schemes, responsive down to 320 px,
-honours `prefers-reduced-motion`, works without JavaScript. Pages were checked
-with axe-core (WCAG 2.1 A/AA rules) with no violations.
+labelled form fields with hints, focus management when adding/removing
+readings and saving notes, polite live region for saves, WCAG AA contrast in
+light and dark schemes, responsive to 320 px. All pages pass axe-core
+(WCAG 2.2 A/AA and best-practice rules) when signed out, signed in, and in
+dark mode on mobile.

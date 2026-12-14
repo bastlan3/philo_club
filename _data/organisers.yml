@@ -1,5 +1,5 @@
 # People listed on the About page. `url` and `role` are optional.
-# Delete the example entry and add the real organisers.
-- name: Your Name
+- name: Lorem Ipsum
   role: organiser
-  # url: https://example.org
+- name: Dolor Sit
+  role: organiser

@@ -2,27 +2,32 @@
 #  Site settings — editors can safely change anything in this block.
 # ------------------------------------------------------------------
 title: Philosophy Club
-tagline: Reading groups and discussions for the lab
 description: >-
-  An informal philosophy club for members of the lab: we read a short
-  text, meet for an hour and a half, and argue about it.
+  Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+  tempor incididunt ut labore et dolore magna aliqua.
 lang: en
 
-# Default meeting details, shown on the home page and used when a
-# session does not specify its own.
+# Defaults used when a session doesn't set its own location or length.
 meeting:
-  when: Every other Thursday, 17:00–18:30
-  where: Seminar room (ask an organiser if you can't find it)
+  when: Lorem ipsum, 17:00–18:30
+  where: Dolor sit amet
   length_minutes: 90
 
 # How people reach the organisers. Leave empty ("") to hide.
 contact_email: ""
-mailing_list_url: ""
+
+# ------------------------------------------------------------------
+#  Supabase (login + database). See supabase/README.md.
+#  Both values are public by design: the database's row-level security
+#  decides who may read or change what.
+# ------------------------------------------------------------------
+supabase:
+  url: https://mtpeqwdtujbypqeixvem.supabase.co
+  key: sb_publishable_6UPFcwiWmCzCDtnILp9Vmg_bPFN-LGQ   # publishable key, never the secret one
 
 # ------------------------------------------------------------------
 #  Technical settings — change only if you know why.
 # ------------------------------------------------------------------
-# GitHub repository, used for the "Edit this page" links.
 repository: bastlan3/philo_club
 branch: main
 
@@ -30,24 +35,7 @@ branch: main
 url: https://bastlan3.github.io
 baseurl: /philo_club
 
-# Uncomment to fix the time zone used for session dates and the
-# calendar feed (otherwise the build server's zone, UTC, is used).
-# timezone: Europe/Paris
-
-# Publish sessions dated in the future (Jekyll hides them by default).
-future: true
-
-collections:
-  sessions:
-    output: true
-    permalink: /sessions/:year/:title/
-
 defaults:
-  - scope:
-      path: ""
-      type: sessions
-    values:
-      layout: session
   - scope:
       path: ""
     values:
@@ -67,5 +55,6 @@ exclude:
   - EDITING.md
   - Gemfile
   - Gemfile.lock
+  - supabase
   - vendor
   - node_modules

@@ -1,22 +1,8 @@
 ---
 title: Readings
 permalink: /readings/
+page_id: readings
 ---
-{% assign sorted = site.sessions | sort: "date" | reverse %}
-
 <h1>Readings</h1>
 <p>Everything we have read or will read, newest first.</p>
-
-{% assign any = false %}
-<ol class="reading-index" reversed>
-{% for s in sorted %}
-  {% if s.readings and s.readings.size > 0 %}{% unless s.cancelled %}
-  {% assign any = true %}
-  <li>
-    {% include reading-list.html readings=s.readings %}
-    <p class="small">Discussed <a href="{{ s.url | relative_url }}">{{ s.date | date: "%-d %B %Y" }}</a></p>
-  </li>
-  {% endunless %}{% endif %}
-{% endfor %}
-</ol>
-{% unless any %}<p>No readings yet.</p>{% endunless %}
+<div id="reading-index" aria-busy="true"><p class="notice">Loading…</p></div>
