@@ -30,6 +30,7 @@ sessions.html          all sessions          ┐
 session.html           one session (?id=…)   │ filled in by
 edit.html              add/edit form         │ assets/js/pages.js
 notes.html             members-only notes    │
+members.html           admins: membership requests │
 readings.html          every reading         │
 discussion.html        record / transcript / AI summary (assets/js/discussion.js) ┘
 assets/js/core.js      Supabase client (with request time limits), auth, errors, drafts, rendering helpers

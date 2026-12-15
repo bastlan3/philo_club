@@ -7,7 +7,7 @@ import {
 window.clubStarted = true; // tells fallback.js that the scripts loaded
 
 const discussion = (auth) => import('./discussion.js').then((m) => m.default(auth));
-const pages = { home, sessions, session, edit, notes, readings, discussion };
+const pages = { home, sessions, session, edit, notes, readings, discussion, members };
 const page = document.body.dataset.page;
 
 const auth = await authReady.catch(() => ({ user: null, member: false, checkFailed: true }));
@@ -404,4 +404,66 @@ async function readings() {
     readingList(s.readings),
     h('p', { class: 'small' }, isUpcoming(s) ? 'For ' : 'Discussed ', h('a', { href: sessionUrl(s.id) }, dayDate(s.starts_at))),
   ))));
+}
+
+// ------------------------------------------------------------------ members (admins only)
+
+async function members(auth) {
+  const box = $('#requests');
+  if (!membersGate(box, auth, 'This page')) return;
+  if (!auth.admin) { message(box, 'Only club admins can review membership requests.'); return; }
+  const live = $('#members-live');
+
+  const { data, error } = await withStatus(sb.from('membership_requests')
+    .select('user_id, email, name, message, status, requested_at, decided_at, decided_by')
+    .order('requested_at', { ascending: false }).limit(200));
+  if (error) throw error;
+  const pending = data.filter((r) => r.status === 'pending');
+  const decided = data.filter((r) => r.status !== 'pending')
+    .sort((a, b) => String(b.decided_at).localeCompare(String(a.decided_at))).slice(0, 30);
+
+  const when = (t) => new Date(t).toLocaleDateString();
+  const who = (r) => (r.name ? `${r.name} (${r.email})` : r.email);
+
+  function item(r) {
+    const headingId = `r-${r.user_id}`;
+    const status = h('p', { class: 'small' }, `Asked on ${when(r.requested_at)}`);
+    const accept = h('button', { type: 'button', class: 'button', 'aria-describedby': headingId }, 'Accept');
+    const decline = h('button', { type: 'button', class: 'button-secondary', 'aria-describedby': headingId }, 'Decline');
+    const actions = h('p', { class: 'actions' }, accept, decline);
+    const el = h('li', { class: 'request' },
+      h('h3', { id: headingId }, who(r)),
+      status,
+      r.message ? h('p', { class: 'user-text' }, r.message) : null,
+      actions);
+    const decide = async (yes) => {
+      if (!yes && !confirm(`Decline ${who(r)}? They won't be able to ask again unless you delete their request in Supabase.`)) return;
+      accept.disabled = decline.disabled = true;
+      try {
+        const res = await withStatus(sb.rpc('decide_membership', { p_user: r.user_id, p_accept: yes }));
+        if (res.error) throw res.error;
+        const text = res.data === 'missing' ? 'This request no longer exists.'
+          : res.data === 'accepted' ? `Accepted: ${r.email} is now a member.` : 'Declined.';
+        actions.replaceChildren(h('span', { class: 'notice notice-info', role: 'status' }, text));
+        live.textContent = `${who(r)}: ${text}`;
+      } catch (err) {
+        accept.disabled = decline.disabled = false;
+        actions.append(h('span', { class: 'notice notice-error', role: 'alert' }, ' ', describeError(err)));
+      }
+    };
+    accept.addEventListener('click', () => decide(true));
+    decline.addEventListener('click', () => decide(false));
+    return el;
+  }
+
+  box.removeAttribute('aria-busy');
+  box.replaceChildren(
+    h('h2', null, `Waiting (${pending.length})`),
+    pending.length ? h('ul', { class: 'plain-list' }, pending.map(item)) : h('p', null, 'No requests waiting.'),
+    ...(decided.length ? [
+      h('h2', null, 'Recently decided'),
+      h('ul', { class: 'plain-list' }, decided.map((r) => h('li', { class: 'request' },
+        h('p', null, `${who(r)}: ${r.status} on ${when(r.decided_at)}${r.decided_by ? ` by ${r.decided_by}` : ''}`)))),
+    ] : []),
+  );
 }

@@ -85,7 +85,13 @@ async function loadAuth() {
   if (!user) return { user: null, member: false };
   try {
     const { data, error, status } = await withTimeout(sb.rpc('is_member'), 15 * SECOND);
-    if (!error) return { user, member: data === true };
+    if (!error) {
+      const member = data === true;
+      // Admins accept membership requests. A failure here only hides the admin page.
+      const admin = member && await withTimeout(sb.rpc('is_admin'), 10 * SECOND)
+        .then((r) => r.data === true, () => false);
+      return { user, member, admin };
+    }
     if (isAuthError(error, status)) {
       // A stale or broken token would make every request fail, even public ones.
       await sb.auth.signOut({ scope: 'local' }).catch(() => {});
@@ -124,6 +130,9 @@ export async function signOut() {
 export function renderAuth(auth) {
   const box = document.getElementById('auth');
   document.querySelectorAll('[data-members-only]').forEach((el) => { el.hidden = !auth.member; });
+  document.querySelectorAll('[data-admin-only]').forEach((el) => { el.hidden = !auth.admin; });
+  if (auth.admin) showPendingCount();
+  if (auth.user && !auth.member && !auth.checkFailed && !GATED.has(document.body.dataset.page)) suggestJoining();
   if (auth.expired) {
     siteNotice('auth', 'Your sign-in has expired, so you are signed out. Sign in again to see members-only pages.', {
       action: sb ? ['Sign in again', signIn] : null,
@@ -204,10 +213,94 @@ export function membersGate(container, auth, what) {
       h('p', null, h('button', { type: 'button', class: 'button', onclick: signIn }, 'Sign in with Google')),
     );
   } else {
-    container.replaceChildren(h('p', { class: 'notice' },
-      `You're signed in as ${auth.user.email}, but that address isn't on the member list. Ask an organiser to add you.`));
+    container.replaceChildren(h('p', null,
+      `${what} is for club members. You're signed in as ${auth.user.email}, which isn't on the member list yet.`));
+    const box = h('div', { class: 'membership-request', 'aria-live': 'polite' }, h('p', { class: 'small' }, 'Checking for a membership request…'));
+    container.append(box);
+    membershipRequest(box);
   }
   return false;
+}
+
+// ------------------------------------------------------------------ membership requests
+
+// Pages that show the request form themselves (they call membersGate).
+const GATED = new Set(['notes', 'edit', 'discussion', 'members']);
+
+/** Signed in but not a member, and hasn't asked yet: say how to join. */
+async function suggestJoining() {
+  try {
+    const { data, error } = await withTimeout(sb.from('membership_requests').select('status').maybeSingle(), 10 * SECOND);
+    if (error || data) return;
+    siteNotice('join', "You're signed in, but not a club member yet.", {
+      action: ['Request membership', () => { location.href = link('/notes/'); }],
+    });
+  } catch { /* only a hint */ }
+}
+
+/** For admins: "Members (n)" in the menu when requests are waiting. */
+async function showPendingCount() {
+  try {
+    const { count, error } = await withTimeout(sb.from('membership_requests')
+      .select('user_id', { count: 'exact', head: true }).eq('status', 'pending'), 10 * SECOND);
+    if (error || !count) return;
+    const a = document.querySelector('[data-admin-only] a');
+    if (a && !a.querySelector('.badge')) {
+      a.append(' ', h('span', { class: 'badge' }, String(count)),
+        h('span', { class: 'visually-hidden' }, count === 1 ? ' request waiting' : ' requests waiting'));
+    }
+  } catch { /* the count is a convenience */ }
+}
+
+/** Signed in, not a member: ask to join, or see where the request stands. */
+async function membershipRequest(box) {
+  const fallback = 'Ask an organiser to add you.';
+  let req = null;
+  try {
+    const { data, error } = await withTimeout(sb.from('membership_requests').select('status, requested_at, message').maybeSingle(), 10 * SECOND);
+    if (error) throw error;
+    req = data;
+  } catch (err) {
+    console.error(err);
+    box.replaceChildren(h('p', null, `Could not check for a membership request. ${fallback}`));
+    return;
+  }
+  if (req?.status === 'pending') {
+    box.replaceChildren(h('p', { class: 'notice notice-info' },
+      `You asked to join on ${new Date(req.requested_at).toLocaleDateString()}. An organiser will review it; once you're accepted, reload this page.`));
+    return;
+  }
+  if (req?.status === 'declined') {
+    box.replaceChildren(h('p', { class: 'notice' }, 'Your membership request was declined. If you think this is a mistake, contact an organiser.'));
+    return;
+  }
+  const ta = h('textarea', { id: 'join-message', rows: '3', maxlength: '1000', 'aria-describedby': 'join-hint' });
+  const send = h('button', { type: 'submit', class: 'button' }, 'Request membership');
+  const err = h('div');
+  const form = h('form', { class: 'join-form' },
+    h('label', { for: 'join-message' }, 'Message to the organisers (optional)'),
+    h('p', { class: 'hint', id: 'join-hint' }, 'Who you are, or who told you about the club.'),
+    ta, err, h('p', { class: 'actions' }, send));
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    send.disabled = true;
+    err.replaceChildren();
+    try {
+      const { data, error } = await withTimeout(sb.rpc('request_membership', { p_message: ta.value }), 15 * SECOND);
+      if (error) throw error;
+      if (data === 'member') { location.reload(); return; }
+      if (data === 'declined') {
+        box.replaceChildren(h('p', { class: 'notice' }, 'Your membership request was declined. If you think this is a mistake, contact an organiser.'));
+        return;
+      }
+      box.replaceChildren(h('p', { class: 'notice notice-info', role: 'status' },
+        'Request sent. An organiser will review it; once you\'re accepted, reload this page.'));
+    } catch (e2) {
+      send.disabled = false;
+      err.replaceChildren(h('p', { class: 'notice notice-error', role: 'alert' }, describeError(e2)));
+    }
+  });
+  box.replaceChildren(form);
 }
 
 /** An Error whose message is already written for the user. */

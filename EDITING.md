@@ -45,8 +45,9 @@ in again; nothing you typed is lost.
 Descriptions and notes are plain text: leave a blank line between paragraphs.
 Changes are live immediately; there's no build step.
 
-To get on the member list, ask whoever manages the Supabase project
-(see [supabase/README.md](supabase/README.md#adding-and-removing-members)).
+To get on the member list, sign in and press **Request membership** (on the
+Notes page, or in the hint at the top of any page). An admin accepts it from
+the **Members** page (see [supabase/README.md](supabase/README.md#adding-and-removing-members)).
 
 ## 2. Fixed text, layout and look: on GitHub
 

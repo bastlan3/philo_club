@@ -432,3 +432,22 @@ details.upload[open] > summary { margin-bottom: 0.75rem; }
 }
 .notice p { margin: 0.25rem 0; }
 .notice .link-button { padding: 0; }
+
+/* ---------- Membership requests ---------- */
+
+.badge {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.4em;
+  border-radius: 1em;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.8em;
+  line-height: 1.4;
+  text-align: center;
+}
+.join-form textarea { width: 100%; }
+.request { border-top: 1px solid var(--muted); padding: 0.75rem 0; }
+.request h3 { margin: 0 0 0.25rem; font-size: 1.05rem; }
+.request .actions { margin-top: 0.5rem; }
+.plain-list { list-style: none; padding: 0; margin: 0; }

@@ -8,6 +8,7 @@ project **philo-club** (`mtpeqwdtujbypqeixvem`, region eu-west-3).
 | `schema.sql` | Tables, row-level security policies, `is_member()` check. Already applied; safe to re-run. |
 | `seed.sql` | Lorem-ipsum placeholder sessions. Already applied. |
 | `discussion.sql` | Transcript + AI summary columns, `transcription_jobs`, private `recordings` bucket. Already applied; safe to re-run. |
+| `requests.sql` | Membership requests: `membership_requests`, `is_admin` column on `members`, `request_membership()` / `decide_membership()`. Already applied; safe to re-run. |
 | `settings.sql` | Key/value `settings` table (members can read, only the dashboard can edit). Holds `summary_model`. Already applied; safe to re-run. |
 | `functions/summarize` | Edge Function: transcript → structured summary via OpenRouter. Deployed. |
 | `functions/transcribe` | Edge Function: recording → speaker-labelled transcript via AssemblyAI. Deployed. |
@@ -21,6 +22,8 @@ project **philo-club** (`mtpeqwdtujbypqeixvem`, region eu-west-3).
 | Add / edit / delete sessions | | | ✓ |
 | Read & write session notes | | | ✓ |
 | Record, transcribe, summarize | | | ✓ |
+| Request membership | | ✓ | |
+| Accept / decline requests | | | admins only |
 
 The database enforces this, not the website: a non-member calling the API
 directly gets the same refusals.
@@ -124,7 +127,19 @@ both use the fake in `fake.ts`).
 
 ## Adding and removing members
 
-**Table Editor → members → Insert row.** Put one entry in `email`, in lowercase:
+**Usual way: requests.** Someone signs in with Google, opens any members-only
+page (or follows the "Request membership" hint) and sends a request with an
+optional message. Admins see a **Members** link in the menu, with the number
+of waiting requests, and accept or decline there. Accepting adds their address
+to `members`. A declined person can't ask again unless you delete their row in
+**Table Editor → membership_requests**. Nobody is notified by email: admins see
+the count next to **Members** when they visit the site.
+
+**Admins** are rows of `members` with `is_admin` ticked. They must be a full
+address, not a domain. Make the first one by hand: Table Editor → members →
+Insert row, your Google address in `email`, `is_admin` = true.
+
+**By hand: Table Editor → members → Insert row.** Put one entry in `email`, in lowercase:
 
 - a person's Google address, e.g. `jane.doe@gmail.com`, or
 - a whole domain, e.g. `@mylab.edu`, to admit everyone with an address there
@@ -144,5 +159,8 @@ Supabase connector. Afterwards check **Advisors → Security**. Two findings are
 expected and fine:
 
 - *members: RLS enabled, no policy*: on purpose, the list is hidden from the website.
-- *is_member() executable by authenticated*: on purpose, it only tells the
-  caller whether they themselves are a member.
+- *is_member() / is_admin() executable by authenticated*: on purpose, they only
+  tell the caller whether they themselves are a member or admin.
+- *request_membership() / decide_membership() executable by authenticated*: on
+  purpose; they are the only way to write `membership_requests`, and
+  `decide_membership()` refuses anyone who isn't an admin.
