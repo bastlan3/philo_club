@@ -2,14 +2,17 @@
 #  Site settings — editors can safely change anything in this block.
 # ------------------------------------------------------------------
 title: Philosophy Club
+# The big line on the home page.
+tagline: Lunchtime discussions for going to sleep less dumb.
+# Under it on the home page, and the description search engines show.
 description: >-
-  Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
-  tempor incididunt ut labore et dolore magna aliqua.
+  Small and informal: one person takes the lead on a subject they liked.
+  Usually on Mondays, but it can vary.
 lang: en
 
 # Defaults used when a session doesn't set its own location or length.
 meeting:
-  when: Lorem ipsum, 17:00–18:30
+  when: Usually Mondays, at lunchtime
   where: Dolor sit amet
   length_minutes: 90
 

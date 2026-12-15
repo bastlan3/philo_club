@@ -1,5 +1,5 @@
 import {
-  $, h, config, configured, libraryLoaded, sb, authReady, renderAuth, message, describeError, membersGate,
+  $, h, config, configured, libraryLoaded, sb, authReady, renderAuth, message, describeError, membersGate, signIn,
   fetchSessions, fetchSession, isUpcoming, hasStarted, sessionMeta, readingList, sessionItem,
   sessionUrl, link, paragraphs, dayDate, toLocalInput, downloadIcs, safeUrl, drafts, debounce, timeOf, siteNotice, withStatus,
 } from './core.js';
@@ -395,15 +395,113 @@ async function notes(auth) {
 
 // ------------------------------------------------------------------ readings
 
-async function readings() {
-  const all = (await fetchSessions()).filter((s) => !s.cancelled && s.readings?.length).reverse();
+async function readings(auth) {
+  // The two lists load independently: a problem with one doesn't hide the other.
+  const [a, b] = await Promise.allSettled([interest(auth), discussed()]);
+  for (const [r, id] of [[a, '#interest'], [b, '#reading-index']]) {
+    if (r.status === 'rejected') message($(id), describeError(r.reason), { error: true, retry: true });
+  }
+}
+
+async function discussed() {
   const box = $('#reading-index');
+  const all = (await fetchSessions()).filter((s) => !s.cancelled && s.readings?.length && hasStarted(s)).reverse();
   box.removeAttribute('aria-busy');
-  if (!all.length) { box.replaceChildren(h('p', null, 'No readings yet.')); return; }
+  if (!all.length) { box.replaceChildren(h('p', null, 'Nothing yet.')); return; }
   box.replaceChildren(h('ul', { class: 'reading-index' }, all.map((s) => h('li', null,
     readingList(s.readings),
-    h('p', { class: 'small' }, isUpcoming(s) ? 'For ' : 'Discussed ', h('a', { href: sessionUrl(s.id) }, dayDate(s.starts_at))),
+    h('p', { class: 'small' }, 'Discussed ', h('a', { href: sessionUrl(s.id) }, dayDate(s.starts_at))),
   ))));
+}
+
+const KINDS = { text: 'Text', article: 'Article or blog post', video: 'Video', podcast: 'Podcast', book: 'Book', paper: 'Paper', other: 'Other' };
+
+async function interest(auth) {
+  const box = $('#interest');
+  const live = $('#interest-live');
+  const { data, error } = await withStatus(sb.from('suggestions')
+    .select('id, title, url, kind, note, added_by, created_at').order('created_at', { ascending: false }).limit(300));
+  if (error) throw error;
+  const list = h('ul', { class: 'interest-list' });
+  const empty = h('p', null, 'Nothing yet. Be the first.');
+
+  function item(s) {
+    const href = safeUrl(s.url);
+    const titleId = `sg-${s.id}`;
+    const mine = auth.user && (s.added_by === auth.user.id || auth.admin);
+    const remove = mine ? h('button', { type: 'button', class: 'link-button', 'aria-describedby': titleId }, 'Remove') : null;
+    const li = h('li', { class: 'interest-item' },
+      h('p', { class: 'interest-title', id: titleId },
+        href ? h('a', { href, rel: 'noopener noreferrer', target: '_blank' }, s.title) : s.title,
+        ' ', h('span', { class: 'interest-kind' }, KINDS[s.kind] ?? 'Other')),
+      s.note ? h('p', { class: 'user-text' }, s.note) : null,
+      h('p', { class: 'small' }, `Added ${dayDate(s.created_at)}`, remove ? [' · ', remove] : null));
+    remove?.addEventListener('click', async () => {
+      if (!confirm(`Remove "${s.title}" from the list?`)) return;
+      remove.disabled = true;
+      try {
+        const res = await withStatus(sb.from('suggestions').delete().eq('id', s.id).select('id'));
+        if (res.error) throw res.error;
+        if (!res.data?.length) throw new Error('It was not removed: you can only remove what you added.');
+        li.remove();
+        live.textContent = `Removed "${s.title}".`;
+        if (!list.children.length) list.replaceWith(empty);
+      } catch (err) {
+        remove.disabled = false;
+        li.append(h('p', { class: 'notice notice-error', role: 'alert' }, describeError(err)));
+      }
+    });
+    return li;
+  }
+
+  list.append(...data.map(item));
+  box.removeAttribute('aria-busy');
+  box.replaceChildren(data.length ? list : empty);
+
+  // The form, for members; everyone else is told how to take part.
+  const slot = $('#suggest');
+  if (!auth.member) {
+    if (auth.user) slot.replaceChildren(h('p', { class: 'small' }, 'Only members can add to the list. ', h('a', { href: link('/notes/') }, 'Request membership')));
+    else if (!auth.checkFailed) slot.replaceChildren(h('p', { class: 'small' }, 'Members can add to the list: ', h('button', { type: 'button', class: 'link-button', onclick: signIn }, 'sign in'), ' first.'));
+    return;
+  }
+  const f = {
+    title: h('input', { id: 'sg-title', type: 'text', required: true, maxlength: '300', autocomplete: 'off' }),
+    url: h('input', { id: 'sg-url', type: 'url', maxlength: '2000', placeholder: 'https://', 'aria-describedby': 'sg-url-hint' }),
+    kind: h('select', { id: 'sg-kind' }, Object.entries(KINDS).map(([v, t]) => h('option', { value: v }, t))),
+    note: h('textarea', { id: 'sg-note', rows: '2', maxlength: '1000', 'aria-describedby': 'sg-note-hint' }),
+  };
+  const add = h('button', { type: 'submit', class: 'button' }, 'Add to the list');
+  const err = h('div');
+  const form = h('form', { class: 'suggest-form' },
+    h('div', { class: 'field' }, h('label', { for: 'sg-title' }, 'Title'), f.title),
+    h('div', { class: 'field' }, h('label', { for: 'sg-url' }, 'Link (optional)'), h('p', { class: 'hint', id: 'sg-url-hint' }, 'A web address starting with https://'), f.url),
+    h('div', { class: 'field' }, h('label', { for: 'sg-kind' }, 'What is it?'), f.kind),
+    h('div', { class: 'field' }, h('label', { for: 'sg-note' }, 'Why it is interesting (optional)'), h('p', { class: 'hint', id: 'sg-note-hint' }, 'A line or two is plenty.'), f.note),
+    err, h('p', { class: 'actions' }, add));
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.replaceChildren();
+    const url = f.url.value.trim();
+    if (url && !safeUrl(url)) { err.append(h('p', { class: 'notice notice-error', role: 'alert' }, 'The link must start with https:// or http://')); f.url.focus(); return; }
+    add.disabled = true;
+    try {
+      const res = await withStatus(sb.from('suggestions').insert({
+        title: f.title.value.trim(), url: url || null, kind: f.kind.value, note: f.note.value.trim() || null,
+      }).select('id, title, url, kind, note, added_by, created_at').single());
+      if (res.error) throw res.error;
+      if (!list.isConnected) empty.replaceWith(list);
+      list.prepend(item(res.data));
+      form.reset();
+      live.textContent = `Added "${res.data.title}".`;
+    } catch (e2) {
+      err.append(h('p', { class: 'notice notice-error', role: 'alert' }, describeError(e2)));
+    } finally {
+      add.disabled = false;
+    }
+  });
+  const details = h('details', { class: 'suggest' }, h('summary', { class: 'button-secondary' }, 'Add something'), form);
+  slot.replaceChildren(details);
 }
 
 // ------------------------------------------------------------------ members (admins only)

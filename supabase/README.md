@@ -9,6 +9,7 @@ project **philo-club** (`mtpeqwdtujbypqeixvem`, region eu-west-3).
 | `seed.sql` | Lorem-ipsum placeholder sessions. Already applied. |
 | `discussion.sql` | Transcript + AI summary columns, `transcription_jobs`, private `recordings` bucket. Already applied; safe to re-run. |
 | `requests.sql` | Membership requests: `membership_requests`, `is_admin` column on `members`, `request_membership()` / `decide_membership()`. Already applied; safe to re-run. |
+| `suggestions.sql` | The "Of interest" list on the Readings page: public to read, members add, the person who added an item or an admin removes it. Already applied; safe to re-run. |
 | `settings.sql` | Key/value `settings` table (members can read, only the dashboard can edit). Holds `summary_model`. Already applied; safe to re-run. |
 | `functions/summarize` | Edge Function: transcript → structured summary via OpenRouter. Deployed. |
 | `functions/transcribe` | Edge Function: recording → speaker-labelled transcript via AssemblyAI. Deployed. |

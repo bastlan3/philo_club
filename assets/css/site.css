@@ -816,3 +816,32 @@ details.upload[open] > summary { margin-bottom: 0.75rem; }
   body { background: #fff; color: #000; }
   a { color: inherit; }
 }
+
+/* ---------- Readings: "Of interest" and "Discussed" ---------- */
+
+.readings-section { margin-top: 2.5rem; }
+.readings-section > h2 { margin-bottom: 0.5rem; }
+.suggest { margin: 1rem 0 1.5rem; max-width: var(--measure); }
+.suggest > summary { display: inline-block; list-style: none; cursor: pointer; }
+.suggest > summary::-webkit-details-marker { display: none; }
+.suggest[open] > summary { margin-bottom: 1rem; }
+.suggest-form input, .suggest-form select, .suggest-form textarea { width: 100%; }
+.interest-list { padding-left: 0; list-style: none; max-width: 48rem; }
+.interest-item { padding: 0.9rem 0; border-top: 1px solid var(--rule); }
+.interest-item:last-child { border-bottom: 1px solid var(--rule); }
+.interest-item p { margin: 0.15rem 0; }
+.interest-title { font-family: var(--serif); font-size: 1.15rem; line-height: 1.35; }
+.interest-kind {
+  display: inline-block;
+  vertical-align: 0.15em;
+  margin-left: 0.25rem;
+  padding: 0 0.5em;
+  border-radius: 1em;
+  background: var(--pill);
+  color: var(--ink-2);
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.interest-item .small .link-button { font-size: inherit; padding: 0; }
