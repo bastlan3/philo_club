@@ -3,7 +3,7 @@ _site/
 .jekyll-metadata
 .sass-cache/
 Gemfile.lock
-vendor/
+/vendor/
 .bundle/
 node_modules/
 .DS_Store
