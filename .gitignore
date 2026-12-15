@@ -7,3 +7,8 @@ Gemfile.lock
 .bundle/
 node_modules/
 .DS_Store
+# hero scene build output (the published files live in assets/hero/)
+__pycache__/
+/design/hero/*-*.html
+/design/hero/*.png
+/design/hero/*.webp

@@ -53,11 +53,13 @@ if (hero && stage) {
   document.getElementById('hero-line').textContent = scene.line;
 
   // An SVG shown with <img> does not always see the page's reduced-motion preference,
-  // so ask for the still version (the SVG's #still:target rule) explicitly.
+  // so ask for the still version (the SVG's #still:target rule) explicitly. The query
+  // makes it a separate image: Chromium reuses a loaded SVG image whose URL differs only
+  // by its fragment, which would keep it moving after the preference changes.
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const svgs = [];
   const setMotion = () => {
-    for (const [img, url] of svgs) img.src = still.matches ? `${url}#still` : url;
+    for (const [img, url] of svgs) img.src = still.matches ? `${url}?still#still` : url;
   };
 
   const imgs = scene.layers.map((layer) => {

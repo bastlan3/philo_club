@@ -156,10 +156,10 @@ body[data-page="home"] main.wrap {
   border-bottom: 1px solid var(--rule);
 }
 #next-session, #next-session > .card { display: contents; }
-.home-next > h2,
-#next-session .meta { grid-column: 1 / span 3; }
 #next-session > *,
 #next-session > .card > * { grid-column: 4 / -1; }
+.home-next > h2,
+#next-session > .card > .meta { grid-column: 1 / span 3; }
 
 .home-next > h2 {
   grid-row: 1;
