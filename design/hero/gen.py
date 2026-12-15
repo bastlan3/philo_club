@@ -17,8 +17,17 @@ SCENES = {name: mod.scene for name, mod in MODULES.items()}
 KEYFRAMES = '\n'.join([SHARED_KEYFRAMES] + [mod.KEYFRAMES for mod in MODULES.values()])
 
 
+def load(name):
+    """The scene module scenes/<name>.py, imported on its own: a scene that is being
+    edited (and may not even import) never breaks the others."""
+    import importlib
+    return MODULES.get(name) or importlib.import_module(f'scenes.{name}')
+
+
 def preview(name):
-    sc = SCENES[name](random.Random(7))
+    mod = load(name)
+    keyframes = SHARED_KEYFRAMES + '\n' + mod.KEYFRAMES
+    sc = mod.scene(random.Random(7))
     html = f'<img src="{name}-base.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block">'
     if sc.get('mid'):
         html += f'<img src="{name}-mid.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:{sc["mid_anim"]}">'
@@ -28,7 +37,7 @@ def preview(name):
         html = html.replace('{{hero.%s}}' % k, f(v))
     page = f'''<!doctype html><html><head><meta charset="utf-8"><style>
 body{{margin:0;background:#111;font-family:Inter,system-ui,sans-serif}}
-{KEYFRAMES}
+{keyframes}
 </style></head><body>
 <section class="phx" style="position: relative; height: 640px; overflow: hidden; background: {sc['bg']}">
 {html}
