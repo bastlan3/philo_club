@@ -172,6 +172,9 @@ Deno.test('summarize: the settings table chooses the model, then the secret, the
   w.db.settings.push({ key: 'summary_model', value: ' z-ai/glm-x:free ' });
   assertEquals((await summarize.handler(post({ session_id: SID }, MEMBER), deps)).status, 200);
   assertEquals(sent.model, 'z-ai/glm-x:free');
+  w.db.settings[0].value = '~z-ai/glm-latest:free';
+  assertEquals((await summarize.handler(post({ session_id: SID }, MEMBER), deps)).status, 200);
+  assertEquals(sent.model, '~z-ai/glm-latest:free', 'a ~ "latest" alias is accepted');
   w.db.settings[0].value = '';
   await summarize.handler(post({ session_id: SID }, MEMBER), deps);
   assertEquals(sent.model, 'google/gemini-x', 'empty setting falls back to the secret');

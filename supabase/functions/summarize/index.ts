@@ -220,6 +220,7 @@ export function parseModelJson(content: unknown): unknown {
 function openRouterError(status: number, body: any): HttpError {
   // Provider messages are passed on (they help fix the setup), minus anything key-like.
   const msg = s_(body?.error?.message ?? body?.message ?? '', 300).replace(/\b(sk|or)-[A-Za-z0-9_-]{8,}/g, '[redacted]');
+  console.error('OpenRouter error', status, msg); // shows in Supabase → Edge Functions → summarize → Logs
   if (status === 401) return new HttpError(502, 'OpenRouter rejected the API key (OPENROUTER_API_KEY).');
   if (status === 402) return new HttpError(502, 'The OpenRouter account is out of credits.');
   if (status === 404 || (status === 400 && /parameter|response_format|structured/i.test(msg))) {
@@ -233,7 +234,8 @@ function openRouterError(status: number, body: any): HttpError {
 
 // ------------------------------------------------------------ model setting
 
-const MODEL_ID = /^[a-z0-9][\w.\-]*\/[\w.\-:]+$/i;
+// provider/model, optionally :variant; a leading ~ is OpenRouter's "latest version" alias.
+const MODEL_ID = /^~?[a-z0-9][\w.\-]*\/[\w.\-:]+$/i;
 
 // The summary_model row of public.settings, or '' when it is empty, missing or unreadable,
 // so a problem with the settings table never blocks summaries.
@@ -244,7 +246,7 @@ export async function settingModel(sb: SupabaseClient): Promise<string> {
     const v = String(data.value ?? '').trim();
     if (!v) return '';
     if (v.length > 120 || !MODEL_ID.test(v)) {
-      throw new HttpError(500, `The summary_model setting ("${v.slice(0, 60)}") is not an OpenRouter model id like "provider/model". Fix it in the settings table.`);
+      throw new HttpError(500, `The summary_model setting ("${v.slice(0, 60)}") is not an OpenRouter model id like "provider/model" or "~provider/model-latest". Fix it in the settings table.`);
     }
     return v;
   } catch (e) {
