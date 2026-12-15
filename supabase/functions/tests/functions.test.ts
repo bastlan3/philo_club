@@ -161,3 +161,23 @@ Deno.test('transcribe: status appends once, cleans up, and reports errors', asyn
   assertStringIncludes(failed.job.error, 'too short');
   assert(w.storage.has(`${SID}/2.webm`), 'audio kept so it can be retried');
 });
+
+Deno.test('summarize: the settings table chooses the model, then the secret, then the default', async () => {
+  const w = fakeWorld();
+  let sent: any;
+  w.ext.openrouter = (b) => { sent = b; return Response.json({ model: b.model, choices: [{ message: { content: JSON.stringify(MODEL_OUTPUT) } }] }); };
+  const deps = { env: w.env({ OPENROUTER_API_KEY: 'k', OPENROUTER_MODEL: 'google/gemini-x' }), fetch: w.fetchImpl };
+  w.db.settings.push({ key: 'summary_model', value: ' z-ai/glm-x:free ' });
+  assertEquals((await summarize.handler(post({ session_id: SID }, MEMBER), deps)).status, 200);
+  assertEquals(sent.model, 'z-ai/glm-x:free');
+  w.db.settings[0].value = '';
+  await summarize.handler(post({ session_id: SID }, MEMBER), deps);
+  assertEquals(sent.model, 'google/gemini-x', 'empty setting falls back to the secret');
+  w.db.settings[0].value = 'not a model id';
+  const r = await summarize.handler(post({ session_id: SID }, MEMBER), deps);
+  assertEquals(r.status, 500);
+  assertStringIncludes((await r.json()).error, 'summary_model');
+  delete (w.db as any).settings;
+  await summarize.handler(post({ session_id: SID }, MEMBER), deps);
+  assertEquals(sent.model, 'google/gemini-x', 'a missing table never blocks summaries');
+});

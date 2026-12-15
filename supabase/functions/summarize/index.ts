@@ -5,8 +5,11 @@
 //
 // Secrets (Supabase → Edge Functions → Secrets):
 //   OPENROUTER_API_KEY   required
-//   OPENROUTER_MODEL     optional, default below; must support structured outputs
+//   OPENROUTER_MODEL     optional fallback; must support structured outputs
 //   ALLOWED_ORIGINS      optional, comma-separated, default: the GitHub Pages site + localhost
+//
+// The model is chosen, first match wins: the `summary_model` row of public.settings
+// (edit it in Supabase's Table Editor), the OPENROUTER_MODEL secret, DEFAULT_MODEL.
 //
 // Deployed with verify_jwt = false: the function authorizes the caller itself by
 // asking the database whether they are a member (RLS applies to every query).
@@ -211,7 +214,7 @@ export function parseModelJson(content: unknown): unknown {
   try { return JSON.parse(trimmed); } catch { /* try the outermost object */ }
   const a = trimmed.indexOf('{'), b = trimmed.lastIndexOf('}');
   if (a >= 0 && b > a) { try { return JSON.parse(trimmed.slice(a, b + 1)); } catch { /* fall through */ } }
-  throw new HttpError(502, 'The model did not return valid JSON. Try again, or set OPENROUTER_MODEL to a model with structured-output support.');
+  throw new HttpError(502, 'The model did not return valid JSON. Try again, or change summary_model in the settings table to a model with structured-output support.');
 }
 
 function openRouterError(status: number, body: any): HttpError {
@@ -220,12 +223,34 @@ function openRouterError(status: number, body: any): HttpError {
   if (status === 401) return new HttpError(502, 'OpenRouter rejected the API key (OPENROUTER_API_KEY).');
   if (status === 402) return new HttpError(502, 'The OpenRouter account is out of credits.');
   if (status === 404 || (status === 400 && /parameter|response_format|structured/i.test(msg))) {
-    return new HttpError(502, `The model can't produce structured output: ${msg || 'no compatible provider'}. Set OPENROUTER_MODEL to another model.`);
+    return new HttpError(502, `The model can't produce structured output: ${msg || 'no compatible provider'}. Change summary_model in the settings table to another model.`);
   }
   if (status === 429) return new HttpError(503, 'OpenRouter is rate-limiting requests. Try again in a minute.');
   if (status === 408 || status === 524) return new HttpError(504, 'The model took too long. Try again.');
   if (status >= 500) return new HttpError(502, `OpenRouter or the model provider is having trouble (error ${status}). Try again in a few minutes.`);
   return new HttpError(502, `OpenRouter error ${status}${msg ? `: ${msg}` : ''}`);
+}
+
+// ------------------------------------------------------------ model setting
+
+const MODEL_ID = /^[a-z0-9][\w.\-]*\/[\w.\-:]+$/i;
+
+// The summary_model row of public.settings, or '' when it is empty, missing or unreadable,
+// so a problem with the settings table never blocks summaries.
+export async function settingModel(sb: SupabaseClient): Promise<string> {
+  try {
+    const { data, error } = await sb.from('settings').select('value').eq('key', 'summary_model').maybeSingle();
+    if (error || !data) return '';
+    const v = String(data.value ?? '').trim();
+    if (!v) return '';
+    if (v.length > 120 || !MODEL_ID.test(v)) {
+      throw new HttpError(500, `The summary_model setting ("${v.slice(0, 60)}") is not an OpenRouter model id like "provider/model". Fix it in the settings table.`);
+    }
+    return v;
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    return '';
+  }
 }
 
 // ------------------------------------------------------------ handler
@@ -256,7 +281,7 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
     if (!transcript) throw new HttpError(400, 'Save a transcript for this session first.');
     if (transcript.length > MAX_TRANSCRIPT_CHARS) throw new HttpError(413, 'The transcript is too long to summarize in one go.');
 
-    const model = deps.env('OPENROUTER_MODEL') || DEFAULT_MODEL;
+    const model = (await settingModel(sb)) || deps.env('OPENROUTER_MODEL') || DEFAULT_MODEL;
     const res = await deps.fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {

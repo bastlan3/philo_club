@@ -8,6 +8,7 @@ project **philo-club** (`mtpeqwdtujbypqeixvem`, region eu-west-3).
 | `schema.sql` | Tables, row-level security policies, `is_member()` check. Already applied; safe to re-run. |
 | `seed.sql` | Lorem-ipsum placeholder sessions. Already applied. |
 | `discussion.sql` | Transcript + AI summary columns, `transcription_jobs`, private `recordings` bucket. Already applied; safe to re-run. |
+| `settings.sql` | Key/value `settings` table (members can read, only the dashboard can edit). Holds `summary_model`. Already applied; safe to re-run. |
 | `functions/summarize` | Edge Function: transcript → structured summary via OpenRouter. Deployed. |
 | `functions/transcribe` | Edge Function: recording → speaker-labelled transcript via AssemblyAI. Deployed. |
 | `functions/tests` | Deno tests for both functions with fake Supabase / OpenRouter / AssemblyAI. |
@@ -62,7 +63,7 @@ yet") until their keys are added. **Edge Functions → Secrets → Add new secre
 | Secret | Needed for | Notes |
 | --- | --- | --- |
 | `OPENROUTER_API_KEY` | summaries | From <https://openrouter.ai/settings/keys>. Set a credit limit on the key. |
-| `OPENROUTER_MODEL` | optional | Default `anthropic/claude-sonnet-5`. Must support structured outputs (filter on openrouter.ai/models). |
+| `OPENROUTER_MODEL` | optional | Fallback model, used only when the `summary_model` setting is empty. Built-in default `anthropic/claude-sonnet-5`. |
 | `ASSEMBLYAI_API_KEY` | transcription | From the AssemblyAI dashboard. |
 | `ASSEMBLYAI_LANGUAGE` | optional | e.g. `fr` or `en`. Default: auto-detect per recording. |
 | `ASSEMBLYAI_SPEECH_MODELS` | optional | Comma-separated model names, if you want to pin one. |
@@ -70,6 +71,12 @@ yet") until their keys are added. **Edge Functions → Secrets → Add new secre
 
 Secrets take effect on the next call; nothing needs redeploying. Never put
 these keys in the repository or `_config.yml`.
+
+**Changing the summary model.** Table Editor → `settings` → row `summary_model` →
+edit `value` (an OpenRouter id such as `provider/model` or `provider/model:free`).
+It applies to the next summary; no redeploy. The model must support structured
+outputs (filter on openrouter.ai/models). Leave it empty to fall back to the
+`OPENROUTER_MODEL` secret, then the built-in default.
 
 Why two services: OpenRouter routes text models, but it does not do speaker
 diarization (who spoke when). AssemblyAI does, with a hard cap on the number

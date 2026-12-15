@@ -13,6 +13,7 @@ export function fakeWorld() {
     sessions: [{ id: SID, title: 'Lorem session', starts_at: '2026-11-26T17:00:00Z', lead: 'Ipsum', description: null, readings: [{ author: 'Clark', title: 'The Extended Mind' }] }],
     session_notes: [{ session_id: SID, summary: 'human notes', transcript: '[00:00:01] Speaker A: Hello.' }],
     transcription_jobs: [],
+    settings: [],
   };
   const storage = new Set([`${SID}/1.webm`]);
   const calls: { url: string; method: string; body?: any; headers: Headers }[] = [];
