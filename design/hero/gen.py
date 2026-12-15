@@ -15,6 +15,7 @@ def f(x):
 
 KEYFRAMES = """@keyframes hx-fade{from{opacity:0}to{opacity:1}}
 @keyframes hx-flick{0%,100%{opacity:.5}9%{opacity:.78}21%{opacity:.58}34%{opacity:.9}47%{opacity:.6}61%{opacity:.84}74%{opacity:.55}88%{opacity:.75}}
+@keyframes hx-flame{0%{opacity:.60}2.9%{opacity:.66}5.9%{opacity:.80}8.8%{opacity:.61}11.8%{opacity:.56}14.7%{opacity:.88}17.6%{opacity:.79}20.6%{opacity:.68}23.5%{opacity:.61}26.5%{opacity:.74}29.4%{opacity:.95}32.4%{opacity:.66}35.3%{opacity:.56}38.2%{opacity:.71}41.2%{opacity:.66}44.1%{opacity:.68}47.1%{opacity:.50}50%{opacity:.56}52.9%{opacity:.80}55.9%{opacity:.58}58.8%{opacity:.71}61.8%{opacity:.82}64.7%{opacity:.87}67.7%{opacity:.80}70.6%{opacity:.56}73.5%{opacity:.68}76.5%{opacity:.87}79.4%{opacity:.63}82.3%{opacity:.63}85.3%{opacity:.55}88.2%{opacity:.76}91.2%{opacity:.82}94.1%{opacity:.50}97.1%{opacity:.63}100%{opacity:.60}}
 @keyframes hx-sway{0%,100%{transform:skewX(-1.5deg) scaleY(1)}33%{transform:skewX(1deg) scaleY(1.02)}66%{transform:skewX(2deg) scaleY(.99)}}
 @keyframes hx-proc{from{transform:translateX(-420px)}to{transform:translateX(1900px)}}
 @keyframes hx-flow{from{transform:translateX(-1600px)}to{transform:translateX(0)}}
@@ -30,6 +31,11 @@ KEYFRAMES = """@keyframes hx-fade{from{opacity:0}to{opacity:1}}
 @keyframes hx-wx{0%,100%{transform:translateX(-190px)}50%{transform:translateX(170px)}}@keyframes hx-wy{0%,100%{transform:translateY(-46px)}50%{transform:translateY(38px)}}
 @keyframes hx-wing{0%,100%{transform:scale(1,1)}45%{transform:scale(.84,-.42)}}@keyframes hx-breathe{0%,100%{opacity:.35}50%{opacity:1}}
 @keyframes hx-hover{0%,100%{transform:translateY(-5px)}50%{transform:translateY(6px)}}@keyframes hx-bubble{0%{transform:translateY(0);opacity:0}10%{opacity:.9}100%{transform:translateY(-320px);opacity:0}}
+@keyframes hx-trot{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes hx-turn{0%,52%,100%{transform:rotate(0)}64%,86%{transform:rotate(-9deg) translateX(-5px)}}@keyframes hx-face{0%,56%,100%{opacity:0}66%,84%{opacity:1}}
+@keyframes hx-rock{0%,100%{transform:rotate(-.8deg) translateY(0)}50%{transform:rotate(.9deg) translateY(1.5px)}}@keyframes hx-spin{0%,100%{transform:rotate(-14deg) translateY(0)}50%{transform:rotate(12deg) translateY(1.5px)}}@keyframes hx-ring2{0%{transform:scale(.05);opacity:0}3%{opacity:.8}32%,100%{transform:scale(1);opacity:0}}
+@keyframes hx-blink{0%,100%{opacity:0}7%{opacity:1}15%{opacity:.1}20%{opacity:0}}@keyframes hx-shoot{0%{transform:translate(0,0);opacity:0}.6%{opacity:1}5%,100%{transform:translate(300px,140px);opacity:0}}@keyframes hx-pend{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3.5deg)}}
+@keyframes hx-tvf{0%,100%{opacity:.55}9%{opacity:.72}17%{opacity:.5}31%{opacity:.8}44%{opacity:.6}58%{opacity:.86}71%{opacity:.52}86%{opacity:.74}}@keyframes hx-birdsh{0%{transform:translate(0,0);opacity:0}1%{opacity:1}7%{transform:translate(-420px,150px);opacity:1}8%,100%{transform:translate(-420px,150px);opacity:0}}
+@keyframes hx-gridflow{0%{transform:translateY(0);opacity:0}25%{opacity:.9}100%{transform:translateY(34px);opacity:.9}}@keyframes hx-needle{0%,100%{transform:rotate(-38deg)}22%{transform:rotate(6deg)}41%{transform:rotate(-14deg)}63%{transform:rotate(30deg)}82%{transform:rotate(-4deg)}}
 @keyframes hx-scan{from{transform:translateY(0)}to{transform:translateY(90px)}}@keyframes hx-wave{from{transform:translateX(0)}to{transform:translateX(-60px)}}
 @media (prefers-reduced-motion: reduce){.phx *{animation:none !important}}"""
 
@@ -39,6 +45,129 @@ GRAIN = ('<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulenc
 
 def grain_rect():
     return '<rect width="1600" height="700" fill="#fff" filter="url(#grain)" style="mix-blend-mode: overlay"></rect>'
+
+
+# ---- prisoners seen from behind, chains, pebbles (spliced into gen.py before def cave)
+def catmull(pts, closed=True):
+    """Smooth closed path through pts (Catmull-Rom converted to cubic Beziers)."""
+    n = len(pts)
+    out = f'M {f(pts[0][0])},{f(pts[0][1])} '
+    rng = range(n) if closed else range(n - 1)
+    for i in rng:
+        p0 = pts[(i - 1) % n] if closed or i > 0 else pts[0]
+        p1 = pts[i]; p2 = pts[(i + 1) % n]
+        p3 = pts[(i + 2) % n] if closed or i + 2 < n else p2
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        out += f'C {f(c1[0])},{f(c1[1])} {f(c2[0])},{f(c2[1])} {f(p2[0])},{f(p2[1])} '
+    return out + ('Z' if closed else '')
+
+
+def bust_parts(rnd, W=124, head=1.0):
+    """Torso (with neck) and head outlines of a seated figure seen from behind; origin at bottom centre."""
+    j = lambda a: rnd.uniform(-a, a)
+    right = [(W + 2, 12), (W + 5 + j(2), -34), (W - 4 + j(3), -72), (W - 22 + j(3), -97), (W - 50 + j(3), -109),
+             (64 + j(3), -117), (38, -128), (26, -141), (23, -158)]
+    left = [(-x + j(2), y + j(2)) for (x, y) in reversed(right)]
+    torso = catmull(right + left)
+    h = head
+    hp = [(0, -136), (17, -139), (29, -152), (39, -160), (45, -172), (46, -186), (45, -196)]
+    # skull with a ragged hair contour
+    sk = []
+    for k in range(9):
+        a = math.radians(-10 + k * 22.5)          # from right side (-10deg) over the crown to the left side
+        r = 48 + j(2.4)
+        sk.append((r * math.cos(a), -196 - r * 1.15 * math.sin(a) + (6 if k in (0, 8) else 0)))
+    lhp = [(-x + j(1.5), y + j(1.5)) for (x, y) in reversed(hp[1:])]
+    pts = [(x * h, -136 + (y + 136) * h) for (x, y) in hp + sk[1:-1] + lhp]
+    return torso, catmull(pts)
+
+
+def figure_detail(rnd, uid, torso, headd, lit=1.0, with_head=True, shift=(0, 4)):
+    """Interior modelling for a seated figure, clipped to its outline (static; goes in the base).
+    Rim light only where the outline faces the lit wall: the rim colour is covered by the body shifted
+    away from the light, leaving a sliver on the upward-facing edges."""
+    j = lambda a: rnd.uniform(-a, a)
+    dx, dy = shift
+    s = (f'<clipPath id="{uid}-ct"><path d="{torso}"></path></clipPath><clipPath id="{uid}-ch"><path d="{headd}"></path></clipPath>'
+         f'<g clip-path="url(#{uid}-ct)">'
+         f'<path d="{torso}" fill="url(#cv-rimt)"></path>'
+         f'<path d="{torso}" fill="url(#cv-skin)" transform="translate({f(dx)} {f(dy)})"></path>'
+         f'<ellipse cx="{f(j(10))}" cy="-86" rx="96" ry="62" fill="url(#cv-back)" opacity="{f(lit)}"></ellipse>'
+         '<path d="M -10,-138 C -6,-110 -4,-80 0,-40 L 8,-40 C 6,-80 8,-110 10,-138 Z" fill="#040100" opacity="0.45" filter="url(#cv-b6)"></path>')
+    # cloth folds of a mantle thrown over one shoulder
+    side = 1 if rnd.random() < 0.5 else -1
+    for k in range(4):
+        x0 = side * (-80 + k * 24 + j(6)); y0 = -106 + k * 7
+        x1 = side * (40 + k * 28 + j(10)); y1 = 14
+        cx = side * (-10 + k * 20); cy = -40 + j(10)
+        s += (f'<path d="M {f(x0)},{f(y0)} Q {f(cx)},{f(cy)} {f(x1)},{f(y1)}" fill="none" stroke="#020100" stroke-opacity="0.5" stroke-width="8" filter="url(#cv-b2)"></path>'
+              f'<path d="M {f(x0 + 5)},{f(y0 - 3)} Q {f(cx + 5)},{f(cy - 3)} {f(x1 + 5)},{f(y1 - 3)}" fill="none" stroke="#7a3f1c" stroke-opacity="{f(0.2 * lit)}" stroke-width="4" filter="url(#cv-b2)"></path>')
+    s += '</g>'
+    if with_head:
+        s += head_detail(rnd, uid, headd, lit, shift=shift)
+    return s
+
+
+def head_detail(rnd, uid, headd, lit=1.0, blur='cv-b6', rim='cv-rimc', skin='cv-skin', back='cv-headlit', shift=(0, 3.5)):
+    j = lambda a: rnd.uniform(-a, a)
+    dx, dy = shift
+    s = (f'<g clip-path="url(#{uid}-ch)">'
+         f'<path d="{headd}" fill="url(#{rim})"></path>'
+         f'<path d="{headd}" fill="url(#{skin})" transform="translate({f(dx * 0.9)} {f(dy * 0.9)})"></path>'
+         # firelight from behind the viewer lights the middle of the back of the head, edges fall off
+         f'<ellipse cx="{f(j(3))}" cy="-200" rx="40" ry="50" fill="url(#{back})" opacity="{f(lit)}"></ellipse>')
+    # hair: a few soft clumps following the skull, then sparse fine strands
+    for k in range(6):
+        a = math.radians(205 + k * 26 + j(6))
+        x1 = 40 * math.cos(a); y1 = -198 - 40 * math.sin(a) * 1.15
+        cx = 0.45 * x1 + j(6); cy = -226 + j(5)
+        s += (f'<path d="M {f(j(5))},-240 Q {f(cx)},{f(cy)} {f(x1)},{f(y1)}" fill="none" stroke="{"#5a2d14" if k % 2 else "#0e0602"}" '
+              f'stroke-opacity="0.35" stroke-width="{f(rnd.uniform(6, 10))}" stroke-linecap="round" filter="url(#{blur})"></path>')
+    for k in range(7):
+        a = math.radians(210 + k * 20 + j(8))
+        x1 = 46 * math.cos(a); y1 = -198 - 46 * math.sin(a) * 1.15
+        s += (f'<path d="M {f(j(6))},-238 Q {f(0.5 * x1 + j(10))},{f(-224 + j(8))} {f(x1)},{f(y1)}" fill="none" stroke="#7a4220" '
+              f'stroke-opacity="{f(rnd.uniform(0.12, 0.25))}" stroke-width="0.9"></path>')
+    s += f'<ellipse cx="0" cy="-141" rx="24" ry="10" fill="#020100" opacity="0.55" filter="url(#{blur})"></ellipse></g>'
+    return s
+
+
+def chain(p0, p1, sag, link=9):
+    """A sagging iron chain between two points: alternating face-on and edge-on links."""
+    (x0, y0), (x1, y1) = p0, p1
+    L = math.hypot(x1 - x0, y1 - y0) + sag
+    n = max(3, int(L / (link * 0.82)))
+    s = ''
+    for i in range(n + 1):
+        t = i / n
+        x = x0 + (x1 - x0) * t
+        y = y0 + (y1 - y0) * t + sag * 4 * t * (1 - t)
+        dy = (y1 - y0) + sag * 4 * (1 - 2 * t); dx = (x1 - x0)
+        ang = math.degrees(math.atan2(dy, dx))
+        if i % 2:
+            s += (f'<g transform="translate({f(x)} {f(y)}) rotate({f(ang)})"><rect x="{f(-link / 2)}" y="-1.6" width="{f(link)}" height="3.2" rx="1.6" fill="#0a0503"></rect>'
+                  f'<rect x="{f(-link / 2 + 1)}" y="-1.6" width="{f(link - 2)}" height="1" rx="0.5" fill="#d98a4c" fill-opacity="0.55"></rect></g>')
+        else:
+            s += (f'<g transform="translate({f(x)} {f(y)}) rotate({f(ang)})"><ellipse rx="{f(link / 2)}" ry="3.2" fill="none" stroke="#0a0503" stroke-width="2.2"></ellipse>'
+                  f'<path d="M {f(-link / 2 + 1)},-1.8 Q 0,-4.2 {f(link / 2 - 1)},-1.8" fill="none" stroke="#e39a5a" stroke-opacity="0.55" stroke-width="1"></path></g>')
+    return s
+
+
+def collar(y=-134, w=27):
+    return (f'<path d="M {-w},{y} Q 0,{y + 7} {w},{y} L {w},{y + 9} Q 0,{y + 16} {-w},{y + 9} Z" fill="#0b0503"></path>'
+            f'<path d="M {-w + 2},{y + 1} Q 0,{y + 7.5} {w - 2},{y + 1}" fill="none" stroke="#e8a060" stroke-opacity="0.5" stroke-width="1.4"></path>')
+
+
+def pebble(rnd, sx, sy, rx):
+    ry = rx * rnd.uniform(0.45, 0.65)
+    pts = []
+    for k in range(7):
+        a = k / 7 * math.tau
+        r = rnd.uniform(0.82, 1.12)
+        pts.append((sx + rx * r * math.cos(a), sy - ry * r * math.sin(a) * (1.25 if math.sin(a) > 0 else 0.7)))
+    return (f'<ellipse cx="{f(sx + rx * 0.2)}" cy="{f(sy + ry * 0.55)}" rx="{f(rx * 1.25)}" ry="{f(ry * 0.6)}" fill="#030100" fill-opacity="0.7"></ellipse>'
+            f'<path d="{catmull(pts)}" fill="url(#cv-peb)" fill-opacity="{rnd.uniform(0.6, 0.95):.2f}"></path>')
 
 
 # ------------------------------------------------------------------ Plato's cave
@@ -76,6 +205,15 @@ EAGLE = ('M -66,-34 C -46,-46 -24,-50 -10,-44 L -6,-56 C -2,-62 6,-62 9,-56 L 13
          'C 26,-50 48,-46 68,-34 C 56,-34 50,-30 46,-26 C 40,-30 34,-28 30,-22 C 26,-26 20,-24 16,-18 '
          'L 10,-12 L 14,0 L 4,-6 L -4,-6 L -10,0 L -8,-12 L -16,-18 C -20,-24 -26,-26 -30,-22 '
          'C -34,-28 -40,-30 -46,-26 C -50,-30 -56,-34 -66,-34 Z')
+BIRD = ('M -34,-92 C -26,-80 -16,-72 -6,-70 C -10,-64 -12,-58 -10,-54 C -4,-50 6,-50 14,-54 L 30,-50 L 22,-58 '
+        'C 26,-62 26,-68 22,-72 C 32,-84 38,-98 34,-110 C 24,-96 14,-84 4,-78 C -4,-84 -18,-90 -34,-92 Z M 0,-52 L 3,-52 L 3,0 L 0,0 Z')
+DOG = ('M -46,-44 C -40,-50 -20,-52 6,-50 C 18,-50 26,-54 32,-62 L 34,-72 C 36,-76 40,-76 42,-72 L 46,-66 L 56,-62 '
+       'C 58,-58 56,-56 52,-56 L 44,-56 C 42,-48 38,-42 34,-40 L 36,-20 L 40,-4 L 34,-4 L 28,-24 L 24,-36 '
+       'C 10,-34 -10,-34 -24,-36 L -30,-20 L -28,-4 L -34,-4 L -38,-22 L -40,-36 C -48,-40 -56,-48 -62,-60 '
+       'C -56,-54 -50,-48 -46,-44 Z M -2,-4 L 2,-4 L 2,0 L -2,0 Z')
+P2_BODY = 'M -114,0 C -112,-56 -92,-92 -44,-106 C -32,-110 -24,-118 -24,-136 L 24,-136 C 24,-118 32,-110 44,-106 C 92,-92 112,-56 114,0 Z'
+P2_HEAD = 'M 0,-232 C 22,-232 42,-214 44,-184 C 46,-162 40,-142 24,-124 L -24,-124 C -40,-142 -46,-162 -44,-184 C -42,-214 -22,-232 0,-232 Z'
+P2_FACE = 'M -42,-200 C -48,-194 -50,-186 -55,-178 C -52,-176 -50,-173 -47,-170 C -49,-166 -47,-161 -42,-158 Z'
 TREE = ('M -4,0 L -4,-60 C -24,-62 -40,-74 -42,-92 C -56,-96 -62,-112 -54,-126 C -62,-142 -50,-160 -32,-160 '
         'C -28,-176 -10,-184 4,-178 C 18,-188 40,-180 42,-162 C 60,-158 66,-140 56,-128 C 64,-114 56,-96 40,-94 '
         'C 36,-76 20,-64 4,-62 L 4,0 Z')
@@ -96,6 +234,15 @@ def cave(rnd):
 <filter id="cv-b30" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"></feGaussianBlur></filter>
 <filter id="cv-b6" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
 <filter id="cv-b2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"></feGaussianBlur></filter>
+<filter id="cv-b07" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="0.7"></feGaussianBlur></filter>
+<radialGradient id="cv-peb" cx="0.5" cy="0.75" r="0.7"><stop offset="0" stop-color="#b8692f"></stop><stop offset="0.6" stop-color="#5a2a10"></stop><stop offset="1" stop-color="#1e0c04"></stop></radialGradient>
+<linearGradient id="cv-rimc" x1="0" y1="-256" x2="0" y2="-50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffc480" stop-opacity="0.8"></stop><stop offset="0.5" stop-color="#ffa860" stop-opacity="0.7"></stop><stop offset="0.72" stop-color="#ff9a52" stop-opacity="0.45"></stop><stop offset="1" stop-color="#ff9a52" stop-opacity="0"></stop></linearGradient>
+<linearGradient id="cv-rimt" x1="0" y1="-160" x2="0" y2="-50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb070" stop-opacity="0.6"></stop><stop offset="0.45" stop-color="#ff9a52" stop-opacity="0.3"></stop><stop offset="1" stop-color="#ff9a52" stop-opacity="0"></stop></linearGradient>
+<radialGradient id="cv-headlit"><stop offset="0" stop-color="#7a3d1a" stop-opacity="0.55"></stop><stop offset="1" stop-color="#7a3d1a" stop-opacity="0"></stop></radialGradient>
+<radialGradient id="cv-back"><stop offset="0" stop-color="#7a3c19" stop-opacity="0.6"></stop><stop offset="1" stop-color="#6e3516" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="cv-rimst" x1="0" y1="-256" x2="0" y2="-40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffc480" stop-opacity="0.95"></stop><stop offset="0.45" stop-color="#ffa860" stop-opacity="0.6"></stop><stop offset="0.75" stop-color="#ff9a52" stop-opacity="0.32"></stop><stop offset="1" stop-color="#ff9a52" stop-opacity="0"></stop></linearGradient>
+<filter id="cv-dof1" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.3"></feGaussianBlur></filter>
+<linearGradient id="cv-flow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c0a03" stop-opacity="0.3"></stop><stop offset="0.55" stop-color="#2a1206" stop-opacity="0.14"></stop><stop offset="1" stop-color="#2a1206" stop-opacity="0"></stop></linearGradient>
 <filter id="cv-dof" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"></feGaussianBlur></filter>
 <filter id="cv-rim" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"></feGaussianBlur></filter>
 <radialGradient id="cv-vig" cx="880" cy="360" r="1000" gradientUnits="userSpaceOnUse"><stop offset="0.42" stop-color="#000" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity="0.9"></stop></radialGradient>
@@ -116,6 +263,36 @@ def cave(rnd):
               f'<path d="M {x0},{y0 + 9} Q {mx},{my + 9} {x1},{y1 + 9}" fill="none" stroke="#ffc690" stroke-opacity="0.16" stroke-width="5" filter="url(#cv-b6)"></path>')
     b += ('<polygon points="-80,-40 360,-40 1000,760 380,760" fill="#c9dbec" opacity="0.10" filter="url(#cv-b30)" style="mix-blend-mode: screen"></polygon>'
           '<polygon points="40,-40 200,-40 700,760 470,760" fill="#dce8f3" opacity="0.07" filter="url(#cv-b30)" style="mix-blend-mode: screen"></polygon>')
+    cracks = ''
+    def crack(x, y, ang, n, w):
+        nonlocal cracks
+        pts = [(x, y)]
+        for k in range(n):
+            ang += rnd.uniform(-0.55, 0.55)
+            st = rnd.uniform(7, 16)
+            x += math.cos(ang) * st; y += math.sin(ang) * st
+            pts.append((x, y))
+            if rnd.random() < 0.18 and n > 6:
+                crack(x, y, ang + rnd.choice([-1, 1]) * rnd.uniform(0.6, 1.2), int(n * 0.4), w * 0.6)
+        d_ = 'M ' + ' L '.join(f'{f(px)},{f(py)}' for px, py in pts)
+        cracks += (f'<path d="{d_}" fill="none" stroke="#ffbd80" stroke-opacity="0.2" stroke-width="{f(w * 0.8)}" transform="translate(0.9 1.6)" stroke-linejoin="round"></path>'
+                   f'<path d="{d_}" fill="none" stroke="#180903" stroke-opacity="0.62" stroke-width="{f(w)}" stroke-linejoin="round"></path>')
+    for (cx0, cy0, a0, n0) in [(330, 210, 1.2, 16), (560, 300, 0.4, 14), (860, 190, 1.7, 12), (1080, 330, -0.3, 13), (1330, 220, 1.4, 15), (1480, 330, 2.6, 10), (700, 400, -0.1, 9)]:
+        crack(cx0, cy0, a0, n0, 1.8)
+    b += f'<g filter="url(#cv-b07)">{cracks}</g>'
+    flow = ''
+    # mineral stains: clusters of thin wavy rivulets running down from the ceiling
+    for fx in (250, 470, 780, 1010, 1290, 1420):
+        for k in range(rnd.randint(3, 5)):
+            x = fx + rnd.uniform(-22, 22); y = rnd.uniform(40, 70); L = rnd.uniform(90, 300)
+            pts = [f'{f(x)},{f(y)}']
+            steps = 9
+            for _ in range(steps):
+                y += L / steps; x += rnd.uniform(-5, 5)
+                pts.append(f'{f(x)},{f(y)}')
+            flow += (f'<polyline points="{" ".join(pts)}" fill="none" stroke="url(#cv-flow)" stroke-width="{f(rnd.uniform(2, 6))}" '
+                     f'stroke-linecap="round" stroke-linejoin="round"></polyline>')
+    b += f'<g filter="url(#cv-b2)" style="mix-blend-mode: multiply">{flow}</g>'
     # ceiling: an irregular rock mass with a few rounded stalactites
     pts = []
     ph = [rnd.uniform(0, 6.3) for _ in range(4)]
@@ -140,34 +317,61 @@ def cave(rnd):
         tops.append(f'L {f(x)},{f(h)} L {f(x + w)},{f(h + rnd.uniform(-3, 3))}')
         x += w
     b += f'<path d="M -20,700 {" ".join(tops)} L 1640,700 Z" fill="url(#cv-floor)" filter="url(#cv-b6)"></path>'
+    stones = ''
+    for _ in range(26):
+        sy = rnd.uniform(452, 600)
+        stones += pebble(rnd, rnd.uniform(-20, 1620), sy, rnd.uniform(3, 11) * (0.6 + (sy - 450) / 260))
+    b += f'<g filter="url(#cv-b07)">{stones}</g>'
     b += '<rect width="1600" height="700" fill="url(#cv-vig)"></rect>'
     xs = [690, 955, 1215, 1478]
     scs = [0.95, 1.08, 0.98, 1.14]
     rots = [-3, 2, -1.5, 3.5]
-    for i, (x, s, r) in enumerate(zip(xs, scs, rots)):
-        d = BUSTS[i]
-        b += (f'<g transform="translate({x} 748) scale({s}) rotate({r})">'
-              f'<path d="{d}" fill="#ff9a52" opacity="0.3" transform="translate(0 -9)" filter="url(#cv-rim)"></path>'
-              f'<path d="{d}" fill="url(#cv-skin)" filter="url(#cv-dof)"></path></g>')
+    ws = [124, 128, 118, 132]; hs = [1.0, 1.04, 0.97, 1.06]
+    parts = []
+    for i, (x, sc, r) in enumerate(zip(xs, scs, rots)):
+        torso, headd = bust_parts(rnd, ws[i], hs[i])
+        parts.append((torso, headd))
+        shape = torso if i == 2 else torso + ' ' + headd     # prisoner 2's head lives in an animated layer
+        sh = (max(-2.2, min(2.2, -(960 - x) / 150)), 4)
+        b += (f'<g transform="translate({x} 748) scale({sc}) rotate({r})">'
+              f'<path d="{shape}" fill="#ff9a52" opacity="0.2" transform="translate(0 -6)" filter="url(#cv-rim)"></path>'
+              f'<g filter="url(#cv-dof1)"><path d="{shape}" fill="url(#cv-skin)"></path>'
+              + figure_detail(rnd, f'cvp{i}', torso, headd, with_head=(i != 2), shift=sh) + collar() + '</g></g>')
+    # the chain that runs from neck to neck, and on out of frame on both sides
+    necks = [((x - 27 * sc, 748 - 130 * sc), (x + 27 * sc, 748 - 130 * sc)) for x, sc in zip(xs, scs)]
+    ch = chain((440, 720), necks[0][0], 40)
+    for k in range(3):
+        ch += chain(necks[k][1], necks[k + 1][0], 64 + 10 * k)
+    ch += chain(necks[3][1], (1640, 690), 40)
+    b += f'<g filter="url(#cv-dof1)">{ch}</g>'
     b += grain_rect()
 
     flick = ('<defs><radialGradient id="cv-glow" cx="960" cy="380" r="640" gradientUnits="userSpaceOnUse" '
              'gradientTransform="translate(960 380) scale(1.5 0.9) translate(-960 -380)">'
              '<stop offset="0" stop-color="#ffb46e" stop-opacity="0.5"></stop><stop offset="0.5" stop-color="#d86a2c" stop-opacity="0.18"></stop>'
              '<stop offset="1" stop-color="#000" stop-opacity="0"></stop></radialGradient></defs>'
-             '<rect width="1600" height="700" fill="url(#cv-glow)" style="mix-blend-mode: screen; animation: hx-flick 3.3s ease-in-out infinite"></rect>')
+             '<rect width="1600" height="700" fill="url(#cv-glow)" style="mix-blend-mode: screen; animation: hx-flame 6.9s linear infinite"></rect>'
+             '<defs><radialGradient id="cv-smoke"><stop offset="0" stop-color="#1c0e06" stop-opacity="0.42"></stop><stop offset="1" stop-color="#1c0e06" stop-opacity="0"></stop></radialGradient></defs>'
+             + ''.join(f'<g style="animation: hx-proc {p}s linear {dl}s infinite"><ellipse cx="0" cy="{y}" rx="{rx}" ry="{ry}" fill="url(#cv-smoke)"></ellipse></g>'
+                       for (p, dl, y, rx, ry) in [(170, -20, 120, 300, 46), (210, -110, 170, 240, 34), (190, -160, 96, 360, 54), (230, -60, 210, 200, 30)]))
 
-    objs = [(STATUE, 1.75), (HORSE, 1.7), (AMPHORA, 1.75), (EAGLE, 1.9), (TREE, 1.6)]
+    objs = [(STATUE, 1.75), (HORSE, 1.7), (BIRD, 1.6), (AMPHORA, 1.75), (DOG, 1.6), (EAGLE, 1.9), (TREE, 1.6)]
     period = 110
-    proc = ('<defs><filter id="cv-sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"></feGaussianBlur></filter>'
-            '<filter id="cv-sh2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"></feGaussianBlur></filter></defs>'
+    # one filter pass per object: a crisp umbra and a wide offset penumbra merged
+    proc = ('<defs><filter id="cv-sh" x="-30%" y="-30%" width="170%" height="160%" color-interpolation-filters="sRGB">'
+            '<feGaussianBlur in="SourceAlpha" stdDeviation="5.2" result="a"></feGaussianBlur>'
+            '<feGaussianBlur in="SourceAlpha" stdDeviation="15.5" result="b"></feGaussianBlur>'
+            '<feOffset in="b" dx="18" dy="0" result="bo"></feOffset>'
+            '<feColorMatrix in="a" type="matrix" values="0 0 0 0 0.090 0 0 0 0 0.039 0 0 0 0 0.016 0 0 0 0.78 0" result="ac"></feColorMatrix>'
+            '<feColorMatrix in="bo" type="matrix" values="0 0 0 0 0.102 0 0 0 0 0.047 0 0 0 0 0.020 0 0 0 0.32 0" result="bc"></feColorMatrix>'
+            '<feMerge><feMergeNode in="bc"></feMergeNode><feMergeNode in="ac"></feMergeNode></feMerge></filter></defs>'
             '<g style="animation: hx-flick 3.3s ease-in-out infinite reverse">')
     for i, (d, sc) in enumerate(objs):
-        proc += (f'<g style="animation: hx-proc {period}s linear {{{{hero.d{i}}}}}s infinite">'
+        extra = {2: 'animation: hx-wy 5.5s ease-in-out infinite', 4: 'animation: hx-trot 0.55s ease-in-out infinite'}.get(i, '')
+        proc += (f'<g style="animation: hx-proc {period}s linear {{{{hero.d{i}}}}}s infinite"><g style="{extra}">'
                  f'<g style="transform-box: fill-box; transform-origin: 50% 100%; animation: hx-sway 3.3s ease-in-out {f(-i * 0.7)}s infinite">'
-                 f'<g transform="translate(18 440) scale({sc})" fill="#1a0c05" fill-opacity="0.32" filter="url(#cv-sh2)"><path d="{d}"></path><rect x="-2" y="0" width="4" height="30"></rect></g>'
-                 f'<g transform="translate(0 440) scale({sc})" fill="#170a04" fill-opacity="0.78" filter="url(#cv-sh)"><path d="{d}"></path><rect x="-2" y="0" width="4" height="30"></rect></g>'
-                 f'</g></g>')
+                 f'<g transform="translate(0 440)" filter="url(#cv-sh)"><g transform="scale({sc})"><path d="{d}"></path><rect x="-2" y="0" width="4" height="30"></rect></g></g>'
+                 f'</g></g></g>')
     proc += '</g>'
 
     em = ''
@@ -183,7 +387,94 @@ def cave(rnd):
                f'style="animation: hx-float {f(dur)}s ease-in-out {f(dl)}s infinite"></circle>')
 
     holes = {f'd{i}': -(period / len(objs)) * i for i in range(len(objs))}
-    return dict(base=b, layers=[flick, proc, em], holes=holes, period=period, n=len(objs), bg='#110704')
+    hd = parts[2][1]
+    face = ('M -38,-210 C -46,-206 -50,-200 -50,-194 C -51,-188 -54,-182 -59,-176 C -56,-173 -52,-172 -50,-171 '
+            'C -52,-168 -51,-165 -48,-163 C -50,-160 -50,-156 -47,-152 C -42,-148 -36,-148 -32,-150 Z')
+    face_edge = ('M -46,-206 C -50,-200 -50,-194 -51,-189 C -52,-184 -55,-180 -59,-176 C -56,-173 -52,-172 -50,-171 '
+                 'C -52,-168 -51,-165 -48,-163 C -50,-160 -50,-156 -47,-152')
+    pr = ('<defs><filter id="cv-l-b2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"></feGaussianBlur></filter>'
+          '<filter id="cv-l-b6" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>'
+          '<filter id="cv-l-dof" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.3"></feGaussianBlur></filter>'
+          '<linearGradient id="cv-l-skin" x1="0" y1="-256" x2="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3a1f10"></stop><stop offset="0.3" stop-color="#170b05"></stop><stop offset="1" stop-color="#050201"></stop></linearGradient>'
+          '<linearGradient id="cv-l-rim" x1="0" y1="-256" x2="0" y2="-50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffc480" stop-opacity="0.8"></stop><stop offset="0.5" stop-color="#ffa860" stop-opacity="0.7"></stop><stop offset="0.72" stop-color="#ff9a52" stop-opacity="0.45"></stop><stop offset="1" stop-color="#ff9a52" stop-opacity="0"></stop></linearGradient>'
+          '<radialGradient id="cv-l-headlit"><stop offset="0" stop-color="#7a3d1a" stop-opacity="0.55"></stop><stop offset="1" stop-color="#7a3d1a" stop-opacity="0"></stop></radialGradient>'
+          f'<clipPath id="cvl2-ch"><path d="{hd}"></path></clipPath></defs>'
+          '<g transform="translate(1215 748) scale(0.98) rotate(-1.5)">'
+          '<g style="transform-origin: 0px -126px; animation: hx-turn 24s ease-in-out -6s infinite">'
+          f'<path d="{hd}" fill="#ff9a52" opacity="0.2" transform="translate(0 -6)" filter="url(#cv-l-b6)"></path>'
+          f'<g filter="url(#cv-l-dof)"><path d="{hd}" fill="url(#cv-l-skin)"></path>'
+          + head_detail(rnd, 'cvl2', hd, blur='cv-l-b6', rim='cv-l-rim', skin='cv-l-skin', back='cv-l-headlit', shift=(1.7, 4)) +
+          f'<g transform="translate(0 -136) scale({hs[2]}) translate(0 136)" style="animation: hx-face 24s ease-in-out -6s infinite">'
+          f'<path d="{face}" fill="#120804"></path><path d="{face_edge}" fill="none" stroke="#ffb070" stroke-opacity="0.75" stroke-width="1.8"></path></g>'
+          '</g></g></g>')
+    return dict(base=b, layers=[flick, proc, em, pr], holes=holes, period=period, n=len(objs), bg='#110704')
+
+
+# ---- river detail helpers (spliced into gen.py before def river)
+def ridge_y(pts, x):
+    """Height of a ridge (list of 'x,y' strings) at x, by linear interpolation."""
+    P = [tuple(map(float, p.split(','))) for p in pts]
+    for (x0, y0), (x1, y1) in zip(P, P[1:]):
+        if x0 <= x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / max(1e-6, x1 - x0)
+    return P[-1][1]
+
+
+def temple(x, y, s=1.0, col='#8e7888', lit='#f3cfa6'):
+    """A ruined Doric temple on a far hill: stepped base, broken colonnade, a fragment of entablature."""
+    o = ''
+    w = 78 * s
+    for k in range(3):                       # stylobate steps
+        o += f'<rect x="{f(x - w / 2 - (3 - k) * 2 * s)}" y="{f(y - (k + 1) * 2.2 * s)}" width="{f(w + (3 - k) * 4 * s)}" height="{f(2.4 * s)}" fill="{col}"></rect>'
+    top = y - 6.6 * s
+    hs = [26, 26, 26, 19, 26, 11, 7]          # broken columns to the right
+    for k, h in enumerate(hs):
+        cx = x - w / 2 + 5 * s + k * (w - 10 * s) / (len(hs) - 1)
+        hh = h * s
+        o += (f'<path d="M {f(cx - 2.4 * s)},{f(top)} L {f(cx - 1.9 * s)},{f(top - hh)} L {f(cx + 1.9 * s)},{f(top - hh)} L {f(cx + 2.4 * s)},{f(top)} Z" fill="{col}"></path>'
+              f'<rect x="{f(cx + 1.2 * s)}" y="{f(top - hh)}" width="{f(0.9 * s)}" height="{f(hh)}" fill="{lit}" opacity="0.35"></rect>')
+        if h == 26:
+            o += f'<rect x="{f(cx - 3 * s)}" y="{f(top - hh - 1.4 * s)}" width="{f(6 * s)}" height="{f(1.4 * s)}" fill="{col}"></rect>'
+    # entablature over the first four columns, with a broken pediment corner
+    ex0 = x - w / 2 + 2 * s; ex1 = x - w / 2 + 5 * s + 3 * (w - 10 * s) / 6 + 4 * s
+    ey = top - 26 * s - 1.4 * s
+    o += (f'<rect x="{f(ex0)}" y="{f(ey - 5 * s)}" width="{f(ex1 - ex0)}" height="{f(5 * s)}" fill="{col}"></rect>'
+          f'<path d="M {f(ex0 - 1 * s)},{f(ey - 5 * s)} L {f(ex0 + 22 * s)},{f(ey - 13 * s)} L {f(ex0 + 25 * s)},{f(ey - 11.5 * s)} L {f(ex0 + 18 * s)},{f(ey - 5 * s)} Z" fill="{col}"></path>'
+          f'<rect x="{f(ex0)}" y="{f(ey - 5 * s)}" width="{f(ex1 - ex0)}" height="{f(0.8 * s)}" fill="{lit}" opacity="0.4"></rect>')
+    # rubble on the steps
+    for k in range(5):
+        bx = x + w * 0.15 + k * 6 * s
+        o += f'<rect x="{f(bx)}" y="{f(top - 2.2 * s)}" width="{f(4.5 * s)}" height="{f(2.2 * s)}" fill="{col}" transform="rotate({(k * 17) % 20 - 10} {f(bx)} {f(top)})"></rect>'
+    return o
+
+
+def cypress(x, y, h, w, col, lit=None):
+    o = (f'<path d="M {f(x)},{f(y)} C {f(x - w * 0.62)},{f(y - h * 0.18)} {f(x - w * 0.5)},{f(y - h * 0.62)} {f(x - w * 0.12)},{f(y - h * 0.94)} '
+         f'L {f(x + w * 0.04)},{f(y - h)} C {f(x + w * 0.46)},{f(y - h * 0.66)} {f(x + w * 0.6)},{f(y - h * 0.22)} {f(x)},{f(y)} Z" fill="{col}"></path>')
+    if lit:
+        o += (f'<path d="M {f(x + w * 0.04)},{f(y - h)} C {f(x + w * 0.46)},{f(y - h * 0.66)} {f(x + w * 0.6)},{f(y - h * 0.22)} {f(x + w * 0.2)},{f(y - h * 0.05)}" '
+              f'fill="none" stroke="{lit}" stroke-opacity="0.35" stroke-width="0.9"></path>')
+    return o
+
+
+def rock(rnd, x, y, w, h):
+    pts = [(x - w / 2, y)]
+    for k in range(1, 6):
+        t = k / 6
+        pts.append((x - w / 2 + w * t + rnd.uniform(-w * 0.05, w * 0.05), y - h * math.sin(t * math.pi) ** 0.7 * rnd.uniform(0.8, 1.1)))
+    pts.append((x + w / 2, y))
+    d = 'M ' + ' L '.join(f'{f(a)},{f(b)}' for a, b in pts) + ' Z'
+    top = 'M ' + ' L '.join(f'{f(a)},{f(b)}' for a, b in pts[2:-1])
+    return (f'<path d="{d}" fill="#0d0f16"></path>'
+            f'<path d="{top}" fill="none" stroke="#f6cf9c" stroke-opacity="0.55" stroke-width="1.3" stroke-linejoin="round"></path>'
+            f'<ellipse cx="{f(x)}" cy="{f(y + 1)}" rx="{f(w * 0.7)}" ry="{f(2.2)}" fill="#e8d6c0" opacity="0.28"></ellipse>')
+
+
+# the moored boat, drawn at the origin (bow to the left), keel at y=0
+BOAT = ('M -74,-10 C -70,-4 -60,2 -40,4 L 46,4 C 58,3 66,-2 70,-12 L 64,-12 C 58,-6 50,-5 40,-5 '
+        'L -40,-5 C -54,-5 -64,-8 -68,-14 Z')
+BOAT_RIM = 'M -68,-14 C -64,-8 -54,-5 -40,-5 L 40,-5 C 50,-5 58,-6 64,-12 L 70,-12'
+LEAF = 'M -8,0 C -5,-4 3,-4.6 8,-0.6 C 3,2.8 -4,3 -8,0 Z'
 
 
 # ------------------------------------------------------------------ Heraclitus' river
@@ -201,15 +492,25 @@ def ridge(rnd, x0, x1, y, amp, step, freq, dip=None):
     return pts
 
 
-WADER = ('M -1,-154 C 7,-155 11.5,-149 12,-141 C 12.5,-135 10.5,-130 7.5,-127 L 8,-121 '
-         'C 14,-119 24,-117 30,-114 C 35,-112 37,-106 36,-98 L 37,-84 C 38,-78 40,-74 43,-73 L 46,-73 L 46,-65 '
-         'L 41,-64 C 37,-65 34,-70 32,-76 L 30,-86 L 27,-96 C 26,-84 25,-74 24,-66 C 26,-50 27,-34 25,0 L -25,0 '
-         'C -27,-34 -27,-50 -24,-66 C -25,-78 -26,-90 -27,-100 C -28,-108 -29.5,-112 -30,-114 '
-         'C -24,-117 -14,-119 -8,-121 L -8.5,-127 C -12,-130 -14.5,-135 -14,-141 C -13.5,-149 -9,-154 -1,-154 Z '
-         'M -36,-100 C -40,-84 -44,-62 -43,-40 C -42.5,-31 -40,-27 -37,-29 C -36,-40 -35,-52 -33.5,-60 Z '
-         'M -30,-114 C -35,-112 -38,-106 -37.5,-98 L -37,-70 C -37,-62 -35.5,-56 -33,-54 C -31,-53 -29.5,-55 -30,-60 '
-         'L -30.5,-96 C -30.5,-102 -29.5,-108 -28,-112 Z '
-         'M 43.5,-186 L 46.5,-186 L 47.5,12 L 44.5,12 Z')
+def _wader():
+    """Backlit figure standing thigh-deep, head turned a little toward the sun (beard showing), a cloak
+    over the left shoulder, right hand on a staff. Built as a smooth outline through landmarks."""
+    body = [(0, -155), (6.5, -153.6), (10.4, -149.6), (12, -143.5), (11.8, -137), (10.2, -131.5), (7.6, -127.6),
+            (7.4, -124.2), (13, -121.6), (21, -119.2), (27, -116), (31, -111), (33.2, -104),
+            (34.6, -96), (35.6, -87), (37.4, -79.5), (40.6, -74.6), (44.6, -73.2), (48.6, -71.4), (49.4, -67.6),
+            (47, -64.2), (42.4, -64.4), (37, -67.2), (31.6, -71.4), (25.4, -66), (24, -56), (24, -44), (25, -30),
+            (26, -14), (26, 4), (-26, 4),
+            (-27.4, -6), (-31, -14), (-34.6, -24), (-36.4, -38), (-37, -54), (-36.4, -72), (-35.2, -88), (-33.4, -102),
+            (-29.6, -111), (-22.6, -116.6), (-14.6, -120.4), (-8.6, -123), (-8.2, -125.4),
+            (-10.6, -124.4), (-13.2, -123.2), (-13.8, -127.4), (-13.4, -133), (-12.8, -140), (-11, -147), (-6.6, -152.6)]
+    staff = 'M 43.6,-188 L 46.4,-188 L 47.6,12 L 44.4,12 Z'
+    return catmull(body) + ' ' + staff
+
+
+WADER = _wader()
+# folds of the cloak: from the left shoulder down across the back to the right hip
+WADER_FOLDS = ['M -26,-114 C -12,-92 4,-60 20,-26', 'M -31,-104 C -18,-80 -4,-48 8,-12', 'M -34,-88 C -24,-64 -14,-36 -6,-4',
+               'M -35,-66 C -30,-48 -24,-28 -20,-2', 'M -18,-118 C -4,-104 10,-88 24,-74']
 
 
 def river(rnd):
@@ -264,8 +565,11 @@ def river(rnd):
     # hills: hazy far range, mid range, treeline -- all dip near the sun
     far = ridge(rnd, -20, 1620, H - 40, 30, 14, 8, (SX - 40, 26, 300))
     b += f'<polygon points="-20,{H + 2} {" ".join(far)} 1620,{H + 2}" fill="#a28a96" opacity="0.8" filter="url(#rv-b2)"></polygon>'
+    b += f'<g opacity="0.85">{temple(430, ridge_y(far, 430) + 3, 0.95)}</g>'
     mid = ridge(rnd, -20, 1620, H - 16, 16, 9, 13, (SX, 12, 260))
     b += f'<polygon points="-20,{H + 2} {" ".join(mid)} 1620,{H + 2}" fill="#63566a" filter="url(#rv-b1)"></polygon>'
+    for cx, ch, cw in [(252, 34, 7), (266, 26, 6), (520, 44, 8), (536, 38, 7.5), (552, 30, 6.5), (806, 36, 7), (1452, 30, 7), (1470, 40, 8)]:
+        b += cypress(cx, ridge_y(mid, cx) + 4, ch, cw, '#4a3f52', '#f3cfa6' if cx < SX else None)
     trees, x = [], -20.0
     while x < 1620:
         w = rnd.uniform(4, 11)
@@ -286,16 +590,25 @@ def river(rnd):
     b += f'<polygon points="{colp}" fill="url(#rv-col)" filter="url(#rv-glint)"></polygon>'
     b += f'<rect x="0" y="{H - 1.5}" width="1600" height="3" fill="#f6d3a6" opacity="0.4" filter="url(#rv-b1)"></rect>'
     # the wader, backlit, and a broken reflection
-    b += (f'<g transform="translate({FX} {FY}) scale({FS} {-FS * 0.85})" opacity="0.5" filter="url(#rv-wave)"><path d="{WADER}" fill="#141722"></path></g>'
-          f'<g transform="translate({FX} {FY}) scale({FS})">'
+    b += ('<clipPath id="rv-wl"><rect x="-80" y="-200" width="160" height="201"></rect></clipPath>'
+          f'<g transform="translate({FX} {FY}) scale({FS} {-FS * 0.85})" opacity="0.5" filter="url(#rv-wave)"><path d="{WADER}" fill="#141722" clip-path="url(#rv-wl)"></path></g>'
+          f'<g transform="translate({FX} {FY}) scale({FS})"><g clip-path="url(#rv-wl)">'
           f'<path d="{WADER}" fill="#f4c690" opacity="0.18" filter="url(#rv-b4)"></path>'
           f'<path d="{WADER}" fill="#ffd9a6" opacity="0.8" transform="translate(-2.2 -2.4)" filter="url(#rv-b1)"></path>'
-          f'<path d="{WADER}" fill="#12151d"></path></g>')
-    b += f'<ellipse cx="{FX + 2}" cy="{FY + 1}" rx="34" ry="3" fill="#f8dcae" opacity="0.5" filter="url(#rv-b1)"></ellipse>'
+          f'<path d="{WADER}" fill="#12151d"></path>'
+          '<clipPath id="rv-wc"><path d="' + WADER + '"></path></clipPath><g clip-path="url(#rv-wc)">'
+          + ''.join(f'<path d="{d}" fill="none" stroke="#05060a" stroke-opacity="{0.42 - k * 0.05:.2f}" stroke-width="{3.6 - k * 0.4:.1f}" stroke-linecap="round"></path>'
+                    f'<path d="{d}" fill="none" stroke="#3a3446" stroke-opacity="{0.34 - k * 0.04:.2f}" stroke-width="0.9" stroke-linecap="round" transform="translate(-1.8 -0.4)"></path>'
+                    for k, d in enumerate(WADER_FOLDS[:4]))
+          + '</g></g></g>')
+    b += f'<ellipse cx="{FX + 2}" cy="{FY + 1}" rx="36" ry="2.4" fill="#f8dcae" opacity="0.32" filter="url(#rv-b1)"></ellipse>'
     # near banks and reeds
     b += '<path d="M -20,500 C 120,508 250,556 360,606 C 432,640 474,676 504,720 L -20,720 Z" fill="#0e1017"></path>'
+    for (rx_, ry_, rw, rh) in [(1408, 668, 40, 14), (1440, 692, 26, 9), (1360, 696, 18, 6), (598, 676, 30, 9), (1010, 640, 16, 4)]:
+        b += rock(rnd, rx_, ry_, rw, rh)
     b += '<path d="M 1640,574 C 1574,580 1520,610 1486,646 C 1470,666 1462,690 1460,720 L 1640,720 Z" fill="#0e1017"></path>'
     reeds = ''
+    sway_reeds = []
     for _ in range(130):
         t = rnd.uniform(0, 1)
         if rnd.random() < 0.75:
@@ -305,11 +618,16 @@ def river(rnd):
         h = rnd.uniform(36, 150) * (1.2 if x < 220 else 1)
         lean = rnd.uniform(-20, 32)
         w = rnd.uniform(1.3, 3)
-        reeds += (f'<path d="M {f(x)},{f(y + 4)} Q {f(x + lean * 0.25)},{f(y - h * 0.6)} {f(x + lean)},{f(y - h)} '
-                  f'Q {f(x + lean * 0.25 + w)},{f(y - h * 0.6)} {f(x + w * 2)},{f(y + 4)} Z" fill="#0c0e14"></path>')
+        one = (f'<path d="M {f(x)},{f(y + 4)} Q {f(x + lean * 0.25)},{f(y - h * 0.6)} {f(x + lean)},{f(y - h)} '
+               f'Q {f(x + lean * 0.25 + w)},{f(y - h * 0.6)} {f(x + w * 2)},{f(y + 4)} Z" fill="#0c0e14"></path>')
         if rnd.random() < 0.1:
             cx, cy = x + lean * 0.92, y - h * 0.92
-            reeds += f'<ellipse cx="{f(cx)}" cy="{f(cy)}" rx="2.6" ry="11" transform="rotate({f(lean * 0.5)} {f(cx)} {f(cy)})" fill="#0c0e14"></ellipse>'
+            one += f'<ellipse cx="{f(cx)}" cy="{f(cy)}" rx="2.6" ry="11" transform="rotate({f(lean * 0.5)} {f(cx)} {f(cy)})" fill="#0c0e14"></ellipse>'
+        if h > 96 and x < 460 and len(sway_reeds) < 22:
+            dur = 4.2 + (len(sway_reeds) % 5) * 0.55
+            sway_reeds.append(f'<g style="transform-box: fill-box; transform-origin: 50% 100%; animation: hx-sway {f(dur)}s ease-in-out {f(-len(sway_reeds) * 0.37)}s infinite">{one}</g>')
+        else:
+            reeds += one
     b += reeds
     b += '<rect width="1600" height="700" fill="url(#rv-vig)"></rect>' + grain_rect()
 
@@ -349,7 +667,67 @@ def river(rnd):
         birds += (f'<g style="animation: hx-proc 150s linear {f(dl - 40)}s infinite"><g transform="translate(0 {y}) scale({sc})">'
                   f'<path d="M -10,0 Q -5,-5 0,0 Q 5,-5 10,0" fill="none" stroke="#262230" stroke-width="1.7" stroke-linecap="round" '
                   f'style="transform-box: fill-box; transform-origin: 50% 100%; animation: hx-flap 1.5s ease-in-out {f(dl)}s infinite"></path></g></g>')
-    return dict(base=b, layers=[mask + '<g mask="url(#rv-rm)">' + flow + spark + rings + '</g>', mist + birds], holes={}, bg='#46506c')
+    # a small ferry poled across the far water; masked so it passes behind the wader
+    ferry = ('<g style="animation: hx-proc 210s linear -66s infinite"><g transform="translate(0 434) scale(0.3)">'
+             '<g transform="translate(0 6) scale(1 -0.7)" opacity="0.3"><path d="' + BOAT + '" fill="#2a2836"></path></g>'
+             '<g style="animation: hx-rock 5s ease-in-out infinite">'
+             '<path d="M 74,-2 L 170,-7 M 74,1 L 170,6" stroke="#f3dcc0" stroke-opacity="0.35" stroke-width="2.4"></path>'
+             '<path d="' + BOAT + '" fill="#262431"></path>'
+             '<path d="' + BOAT_RIM + '" fill="none" stroke="#f6cf9c" stroke-opacity="0.55" stroke-width="3"></path>'
+             # the ferryman, leaning on a long pole
+             '<path d="M 18,-8 C 16,-26 15,-40 17,-52 C 18,-60 21,-64 24,-64 C 27,-64 30,-60 30,-52 L 34,-30 C 34,-20 32,-12 30,-8 Z" fill="#262431"></path>'
+             '<circle cx="24" cy="-72" r="7.5" fill="#262431"></circle>'
+             '<path d="M 46,-104 L -6,30" stroke="#262431" stroke-width="3.2" stroke-linecap="round"></path>'
+             '<path d="M 17,-52 C 18,-60 21,-64 24,-64 M 17.5,-75 C 19,-79 22,-80 24,-80" fill="none" stroke="#f6cf9c" stroke-opacity="0.5" stroke-width="2.4"></path>'
+             '</g></g></g>')
+    leaf = ('<g style="animation: hx-proc 140s linear -50s infinite"><g transform="translate(0 598)">'
+            '<g style="animation: hx-spin 7s ease-in-out infinite">'
+            '<ellipse cx="0" cy="3" rx="9" ry="1.6" fill="#141722" opacity="0.4"></ellipse>'
+            f'<g transform="scale(1.3)"><path d="{LEAF}" fill="#9a5a28"></path>'
+            '<path d="M -7,0 L 7,-0.6" stroke="#5a3016" stroke-width="0.6"></path>'
+            '<path d="M -7.4,-0.4 C -4,-3.6 3,-4.2 7.6,-0.8" fill="none" stroke="#ffd9a6" stroke-opacity="0.7" stroke-width="0.7"></path></g>'
+            '</g></g></g>')
+    fish = ''
+    for (cx, cy, rx, ry, dur, dl) in [(822, 470, 46, 4, 13, -3), (706, 530, 70, 6.5, 19, -11), (1500, 520, 52, 5, 23, -17)]:
+        for k in range(2):
+            fish += (f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="none" stroke="#f3dcc0" stroke-width="1" vector-effect="non-scaling-stroke" '
+                     f'style="transform-box: fill-box; transform-origin: center; animation: hx-ring2 {dur}s ease-out {f(dl - k * 0.7)}s infinite"></ellipse>')
+    wisps = ('<defs><radialGradient id="rv-wisp"><stop offset="0" stop-color="#f6d4c2" stop-opacity="0.2"></stop>'
+             '<stop offset="0.5" stop-color="#f6d4c2" stop-opacity="0.09"></stop><stop offset="1" stop-color="#f6d4c2" stop-opacity="0"></stop></radialGradient></defs>')
+    for (cx, cy, rx, ry, dur, dl) in [(380, 160, 340, 18, 70, 0), (930, 236, 260, 14, 90, -40), (1380, 292, 300, 15, 80, -22), (620, 304, 220, 11, 64, -10)]:
+        wisps += f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#rv-wisp)" style="animation: hx-drift {dur}s ease-in-out {dl}s infinite"></ellipse>'
+    return dict(base=b, layers=[wisps, mask + '<g mask="url(#rv-rm)">' + flow + spark + rings + fish + ferry + '</g>', mist + birds + leaf, ''.join(sway_reeds)],
+                holes={}, bg='#46506c')
+
+
+# ---- bat scene detail helpers (spliced into gen.py before def bat)
+def bare_branch(rnd, x, y, ang, length, width, depth, out, joints=None):
+    """Recursive dead branch as tapered quads; angle in degrees (180 = pointing left, 270 = up).
+    Side branches are kept between slightly drooping and steeply rising, and every limb tapers to a point."""
+    a = math.radians(ang)
+    segs = 4
+    px, py, pw = x, y, width
+    for k in range(segs):
+        L = length / segs
+        a += math.radians(rnd.uniform(-10, 10))
+        a = math.radians(min(205 if depth > 1 else 250, max(160, math.degrees(a))))
+        nx, ny = px + L * math.cos(a), py + L * math.sin(a)
+        nw = max(0.7, width * (1 - (k + 1) / segs * 0.9))
+        ox, oy = -math.sin(a), math.cos(a)
+        out.append((f'{f(px + ox * pw / 2)},{f(py + oy * pw / 2)} {f(nx + ox * nw / 2)},{f(ny + oy * nw / 2)} '
+                    f'{f(nx - ox * nw / 2)},{f(ny - oy * nw / 2)} {f(px - ox * pw / 2)},{f(py - oy * pw / 2)}'))
+        if depth > 0 and k in (0, 1, 2) and rnd.random() < 0.85:
+            na = math.degrees(a) + (rnd.uniform(28, 62) if rnd.random() < 0.72 else -rnd.uniform(12, 22))
+            bare_branch(rnd, nx, ny, na, length * rnd.uniform(0.3, 0.5), nw * 0.7, depth - 1, out)
+        if joints is not None:
+            joints.append((nx, ny, nw))
+        px, py, pw = nx, ny, nw
+    return px, py
+
+
+HANGING_BAT = ('M -1.6,0 L 1.6,0 L 2.6,4 C 7,7 8.2,14 7.2,22 C 6.6,27 4.4,30 2.8,31.2 L 3.8,35.4 L 1.4,33.2 L -1.4,33.2 '
+               'L -3.8,35.4 L -2.8,31.2 C -4.4,30 -6.6,27 -7.2,22 C -8.2,14 -7,7 -2.6,4 Z')
+HANGING_BAT_RIM = 'M -2.6,4 C -7,7 -8.2,14 -7.2,22 C -6.6,27 -4.4,30 -2.8,31.2'
 
 
 # ------------------------------------------------------------------ Nagel's bat
@@ -409,6 +787,8 @@ def bat(rnd):
           '<mask id="bt-mcl" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="700"><rect x="0" y="40" width="1600" height="420" fill="url(#bt-fade)"></rect></mask>'
           '<filter id="bt-b1" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.2"></feGaussianBlur></filter>'
           '<filter id="bt-b3" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"></feGaussianBlur></filter>'
+          '<filter id="bt-b6" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>'
+          '<radialGradient id="bt-mw"><stop offset="0" stop-color="#b8c6e6" stop-opacity="0.15"></stop><stop offset="1" stop-color="#b8c6e6" stop-opacity="0"></stop></radialGradient>'
           '<filter id="bt-b24" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="24"></feGaussianBlur></filter>'
           '<radialGradient id="bt-vig" cx="1000" cy="300" r="1050" gradientUnits="userSpaceOnUse"><stop offset="0.45" stop-color="#000" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity="0.7"></stop></radialGradient>'
           '</defs>')
@@ -424,6 +804,20 @@ def bat(rnd):
         o *= min(1, (dm / 420) ** 1.2) * (1 - y / 700)
         stars += f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(0.45 + rnd.random() ** 3 * 1.1)}" fill="#e8eeff" fill-opacity="{o:.2f}"></circle>'
     b += stars
+    # the milky way: a faint band of dense small stars with a darker dust lane, away from the moon
+    mw = ''
+    ax, ay, bx_, by_ = 40, 520, 1000, -40
+    L = math.hypot(bx_ - ax, by_ - ay); ux, uy = (bx_ - ax) / L, (by_ - ay) / L
+    for _ in range(520):
+        t = rnd.random(); o = rnd.gauss(0, 34)
+        x = ax + ux * L * t - uy * o; y = ay + uy * L * t + ux * o
+        if not (0 < x < 1600 and 0 < y < 560) or math.hypot(x - MX, y - MY) < 260:
+            continue
+        mw += f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(0.3 + rnd.random() ** 3 * 0.7)}" fill="#dfe6ff" fill-opacity="{f((0.12 + rnd.random() * 0.4) * (1 - y / 640))}"></circle>'
+    ang = math.degrees(math.atan2(uy, ux)); cx_, cy_ = (ax + bx_) / 2, (ay + by_) / 2
+    b += (f'<ellipse cx="{f(cx_)}" cy="{f(cy_)}" rx="{f(L / 2)}" ry="62" fill="url(#bt-mw)" transform="rotate({f(ang)} {f(cx_)} {f(cy_)})"></ellipse>'
+          + mw +
+          f'<ellipse cx="{f(cx_ + 40)}" cy="{f(cy_ - 10)}" rx="{f(L * 0.36)}" ry="9" fill="#04060d" opacity="0.35" filter="url(#bt-b6)" transform="rotate({f(ang + 1.5)} {f(cx_)} {f(cy_)})"></ellipse>')
     b += '<rect width="1600" height="700" fill="url(#bt-glow)"></rect>'
     b += '<rect width="1600" height="700" fill="#fff" filter="url(#bt-cl1)" mask="url(#bt-mcl)"></rect>'
     b += '<g mask="url(#bt-mnear)"><rect width="1600" height="700" fill="#fff" filter="url(#bt-cl2)" mask="url(#bt-mcl)" opacity="0.7"></rect></g>'
@@ -432,6 +826,12 @@ def bat(rnd):
           f'<circle cx="{MX}" cy="{MY}" r="{MR}" fill="#f2efe6"></circle>'
           f'<g clip-path="url(#bt-mclip)"><rect x="{MX - MR}" y="{MY - MR}" width="{2 * MR}" height="{2 * MR}" fill="#fff" filter="url(#bt-maria)" opacity="0.75"></rect>'
           f'<circle cx="{MX}" cy="{MY}" r="{MR}" fill="url(#bt-moon)"></circle></g>')
+    b += f'<circle cx="{MX}" cy="{MY}" r="164" fill="none" stroke="#cfd9ef" stroke-opacity="0.07" stroke-width="16" filter="url(#bt-b6)"></circle>'
+    # a dead branch reaching in from the top right, passing above the moon
+    polys, joints = [], []
+    bare_branch(rnd, 1650, 64, 185, 470, 21, 2, polys, joints)
+    b += '<g fill="#020308">' + ''.join(f'<polygon points="{p}"></polygon>' for p in polys) + '</g>'
+    hx_, hy_, hw_ = min(joints, key=lambda j: abs(j[0] - 1330))
     # far ridge with mist, then the forest
     def row(x0, x1, base, hfn, gap, W):
         polys, x = [], x0
@@ -470,7 +870,150 @@ def bat(rnd):
     batg = (f'<g style="animation: hx-wx 26s ease-in-out infinite"><g style="animation: hx-wy 9.5s ease-in-out infinite">'
             f'<g transform="translate(1080 318) scale(0.95)">{rings}'
             f'<g>{wings}</g><g transform="scale(-1 1)">{wings}</g><path d="{BATBODY}" fill="#040509"></path></g></g></g>')
-    return dict(base=b, layers=[tw + moth, batg], holes={}, bg='#0b1426')
+    hang = (f'<g transform="translate({f(hx_)} {f(hy_ + hw_ * 0.35)}) scale(0.95)"><g style="animation: hx-pend 6.5s ease-in-out infinite">'
+            f'<path d="{HANGING_BAT}" fill="#020308"></path><path d="{HANGING_BAT_RIM}" fill="none" stroke="#c8d4ea" stroke-opacity="0.45" stroke-width="0.9"></path></g></g>')
+    sky = ('<defs><radialGradient id="bt-cloud"><stop offset="0" stop-color="#8b9bb8" stop-opacity="0.5"></stop><stop offset="0.6" stop-color="#6f809f" stop-opacity="0.22"></stop>'
+           '<stop offset="1" stop-color="#6f809f" stop-opacity="0"></stop></radialGradient>'
+           '<linearGradient id="bt-meteor" x1="-90" y1="-42" x2="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop>'
+           '<stop offset="1" stop-color="#f4f7ff" stop-opacity="0.95"></stop></linearGradient></defs>')
+    for (y, rx, ry, dur, dl) in [(MY - 14, 190, 22, 230, -88), (MY + 30, 240, 26, 300, -190), (MY - 60, 150, 16, 260, -20)]:
+        sky += f'<g style="animation: hx-proc {dur}s linear {dl}s infinite"><ellipse cx="0" cy="{f(y)}" rx="{rx}" ry="{ry}" fill="url(#bt-cloud)"></ellipse></g>'
+    for (x, y, dur, dl) in [(230, 70, 13, -2), (620, 40, 21, -12)]:
+        sky += (f'<g transform="translate({x} {y})"><g style="animation: hx-shoot {dur}s linear {dl}s infinite">'
+                '<path d="M -90,-42 L 0,0" stroke="url(#bt-meteor)" stroke-width="1.6" stroke-linecap="round"></path></g></g>')
+    flies = ''
+    for _ in range(16):
+        x = rnd.uniform(700, 1500) if rnd.random() < 0.7 else rnd.uniform(60, 700)
+        y = rnd.uniform(540, 660)
+        dur = rnd.uniform(3.2, 7.5); fl = rnd.uniform(8, 15)
+        flies += (f'<g style="animation: hx-float {f(fl)}s ease-in-out {f(-rnd.uniform(0, fl))}s infinite">'
+                  f'<g style="animation: hx-blink {f(dur)}s linear {f(-rnd.uniform(0, dur))}s infinite">'
+                  f'<circle cx="{f(x)}" cy="{f(y)}" r="8" fill="url(#bt-fly)"></circle><circle cx="{f(x)}" cy="{f(y)}" r="1.5" fill="#f4ffc8"></circle></g></g>')
+    flies = ('<defs><radialGradient id="bt-fly"><stop offset="0" stop-color="#e6ff9a" stop-opacity="0.7"></stop><stop offset="1" stop-color="#e6ff9a" stop-opacity="0"></stop></radialGradient></defs>' + flies)
+    far_bat = (f'<g style="animation: hx-wx 31s ease-in-out -9s infinite"><g style="animation: hx-wy 7s ease-in-out -3s infinite">'
+               f'<g transform="translate(470 220) scale(0.3)">'
+               f'<g style="animation: hx-wing 0.36s ease-in-out infinite"><path d="{WING}" fill="#06070c"></path></g>'
+               f'<g transform="scale(-1 1)"><g style="animation: hx-wing 0.36s ease-in-out infinite"><path d="{WING}" fill="#06070c"></path></g></g>'
+               f'<path d="{BATBODY}" fill="#040509"></path></g></g></g>')
+    return dict(base=b, layers=[sky + tw + moth + far_bat, hang + flies, batg], holes={}, bg='#0b1426')
+
+
+# ---- Mary's room detail helpers (spliced into gen.py before def mary)
+# photopic luminous efficiency V(lambda), 400..700 nm every 25 nm (CIE 1924)
+V_LAMBDA = [(400, 0.0004), (425, 0.0073), (450, 0.038), (475, 0.1126), (500, 0.323), (525, 0.7932), (550, 0.995),
+            (575, 0.9154), (600, 0.631), (625, 0.321), (650, 0.107), (675, 0.0232), (700, 0.0041)]
+# CIE 1931 spectral locus (x, y) at selected wavelengths, for the horseshoe
+LOCUS = [(0.1741, 0.0050), (0.1666, 0.0089), (0.1440, 0.0297), (0.1241, 0.0578), (0.0913, 0.1327), (0.0687, 0.2007),
+         (0.0454, 0.2950), (0.0235, 0.4127), (0.0082, 0.5384), (0.0139, 0.7502), (0.0743, 0.8338), (0.1547, 0.8059),
+         (0.2296, 0.7543), (0.3016, 0.6923), (0.3731, 0.6245), (0.4441, 0.5547), (0.5125, 0.4866), (0.5752, 0.4242),
+         (0.6270, 0.3725), (0.6658, 0.3340), (0.6915, 0.3083), (0.7079, 0.2920), (0.7347, 0.2653)]
+
+
+def spectrum_chart(x, y, w, h):
+    """A framed print on the wall: the visible spectrum as Mary would see it (luminance only),
+    wavelength ticks, the V(lambda) curve beneath, and the CIE horseshoe to the right."""
+    o = (f'<rect x="{x - 10}" y="{y - 10}" width="{w + 20}" height="{h + 20}" fill="#1e1e1d"></rect>'
+         f'<rect x="{x - 7}" y="{y - 7}" width="{w + 14}" height="{h + 14}" fill="#dcdcd9"></rect>'
+         f'<rect x="{x - 10}" y="{y + h + 10}" width="{w + 20}" height="5" fill="#000" opacity="0.25" filter="url(#mr-b3)"></rect>')
+    sw = w * 0.6; sh = h * 0.2; sx, sy = x + 10, y + 14
+    stops = ''.join(f'<stop offset="{(l - 400) / 300:.3f}" stop-color="#{int(24 + 205 * v ** 0.42):02x}{int(24 + 205 * v ** 0.42):02x}{int(23 + 203 * v ** 0.42):02x}"></stop>'
+                    for l, v in V_LAMBDA)
+    o += (f'<defs><linearGradient id="mr-spec" x1="0" y1="0" x2="1" y2="0">{stops}</linearGradient></defs>'
+          f'<rect x="{sx}" y="{sy}" width="{f(sw)}" height="{f(sh)}" fill="url(#mr-spec)"></rect>'
+          f'<rect x="{sx}" y="{sy}" width="{f(sw)}" height="{f(sh)}" fill="none" stroke="#3a3a38" stroke-width="0.8"></rect>')
+    for l in range(400, 701, 50):
+        tx = sx + sw * (l - 400) / 300
+        o += (f'<line x1="{f(tx)}" y1="{f(sy + sh)}" x2="{f(tx)}" y2="{f(sy + sh + 4)}" stroke="#3a3a38" stroke-width="0.8"></line>'
+              f'<text x="{f(tx)}" y="{f(sy + sh + 11)}" font-family="Helvetica, Arial, sans-serif" font-size="6.4" fill="#4a4a48" text-anchor="middle">{l}</text>')
+    # V(lambda) plot
+    py0 = sy + sh + 20; ph = h - (py0 - y) - 14
+    pts = ' '.join(f'{f(sx + sw * (l - 400) / 300)},{f(py0 + ph - ph * v)}' for l, v in V_LAMBDA)
+    o += (f'<line x1="{sx}" y1="{f(py0 + ph)}" x2="{f(sx + sw)}" y2="{f(py0 + ph)}" stroke="#5a5a58" stroke-width="0.7"></line>'
+          f'<line x1="{sx}" y1="{f(py0)}" x2="{sx}" y2="{f(py0 + ph)}" stroke="#5a5a58" stroke-width="0.7"></line>'
+          f'<polyline points="{pts}" fill="none" stroke="#2a2a29" stroke-width="1.3" stroke-linejoin="round"></polyline>'
+          f'<text x="{f(sx + sw / 2)}" y="{f(y + h - 2)}" font-family="Helvetica, Arial, sans-serif" font-size="6.4" fill="#4a4a48" text-anchor="middle">wavelength (nm)</text>')
+    # CIE 1931 horseshoe
+    cx0 = x + w * 0.68; cw = w * 0.3; cy0 = y + h - 10; ch = h * 0.86
+    P = [(cx0 + cw * lx / 0.75, cy0 - ch * ly / 0.85) for lx, ly in LOCUS]
+    d = 'M ' + ' L '.join(f'{f(a)},{f(b)}' for a, b in P) + ' Z'
+    o += (f'<path d="{d}" fill="#c9c9c6" stroke="#2a2a29" stroke-width="1" stroke-linejoin="round"></path>'
+          f'<circle cx="{f(cx0 + cw * 0.3127 / 0.75)}" cy="{f(cy0 - ch * 0.329 / 0.85)}" r="1.6" fill="#2a2a29"></circle>'
+          f'<line x1="{f(cx0)}" y1="{f(cy0)}" x2="{f(cx0 + cw)}" y2="{f(cy0)}" stroke="#5a5a58" stroke-width="0.6"></line>'
+          f'<line x1="{f(cx0)}" y1="{f(cy0)}" x2="{f(cx0)}" y2="{f(cy0 - ch)}" stroke="#5a5a58" stroke-width="0.6"></line>')
+    return o
+
+
+def bookshelf(rnd, x0, x1, y, depth=10):
+    o = (f'<rect x="{x0 - 6}" y="{y}" width="{x1 - x0 + 12}" height="7" fill="#3a3a38"></rect>'
+         f'<rect x="{x0 - 6}" y="{y}" width="{x1 - x0 + 12}" height="1.4" fill="#c9c9c6" opacity="0.6"></rect>'
+         f'<rect x="{x0 - 6}" y="{y + 7}" width="{x1 - x0 + 12}" height="8" fill="#000" opacity="0.22" filter="url(#mr-b3)"></rect>')
+    x = x0
+    while x < x1 - 10:
+        if rnd.random() < 0.12 and x < x1 - 60:          # a small horizontal stack
+            for k in range(rnd.randint(2, 4)):
+                bw = rnd.uniform(40, 56); bh = rnd.uniform(6, 9)
+                g = int(rnd.uniform(70, 170))
+                o += f'<rect x="{f(x)}" y="{f(y - (k + 1) * bh)}" width="{f(bw)}" height="{f(bh - 0.6)}" fill="#{g:02x}{g:02x}{g - 2:02x}"></rect>'
+            x += 60
+            continue
+        bw = rnd.uniform(7, 16); bh = rnd.uniform(46, 76)
+        g = int(rnd.uniform(50, 185)); lean = 0 if rnd.random() > 0.1 else rnd.uniform(6, 12)
+        col = f'#{g:02x}{g:02x}{max(0, g - 2):02x}'
+        o += (f'<g transform="rotate({f(-lean)} {f(x + bw)} {y})"><rect x="{f(x)}" y="{f(y - bh)}" width="{f(bw)}" height="{f(bh)}" fill="{col}"></rect>'
+              f'<rect x="{f(x + 1.2)}" y="{f(y - bh + 6)}" width="{f(bw - 2.4)}" height="2" fill="#fff" opacity="0.18"></rect>'
+              f'<rect x="{f(x + 1.2)}" y="{f(y - 12)}" width="{f(bw - 2.4)}" height="2" fill="#000" opacity="0.2"></rect>'
+              f'<rect x="{f(x + bw - 1.4)}" y="{f(y - bh)}" width="1.4" height="{f(bh)}" fill="#000" opacity="0.25"></rect></g>')
+        x += bw + (4 if lean else 0.6)
+    return o
+
+
+def crt_tv(x, y, w, h):
+    """A small black-and-white television on the table (x, y: bottom-left)."""
+    sx, sy, sw, sh = x + w * 0.1, y - h * 0.86, w * 0.62, h * 0.66
+    o = (f'<ellipse cx="{f(x + w / 2)}" cy="{f(y + 2)}" rx="{f(w * 0.6)}" ry="3" fill="#000" opacity="0.35" filter="url(#mr-b3)"></ellipse>'
+         f'<rect x="{x}" y="{f(y - h)}" width="{w}" height="{h}" rx="5" fill="#2e2e2d"></rect>'
+         f'<rect x="{x}" y="{f(y - h)}" width="{w}" height="2" rx="1" fill="#bdbdba" opacity="0.5"></rect>'
+         f'<rect x="{f(sx - 3)}" y="{f(sy - 3)}" width="{f(sw + 6)}" height="{f(sh + 6)}" rx="7" fill="#141413"></rect>'
+         f'<rect x="{f(sx)}" y="{f(sy)}" width="{f(sw)}" height="{f(sh)}" rx="6" fill="url(#mr-scr)"></rect>')
+    kx = x + w * 0.84
+    for k in range(2):
+        o += (f'<circle cx="{f(kx)}" cy="{f(sy + 8 + k * 14)}" r="3.6" fill="#1a1a19"></circle>'
+              f'<circle cx="{f(kx - 0.8)}" cy="{f(sy + 7.2 + k * 14)}" r="1.4" fill="#9a9a97"></circle>')
+    o += (f'<rect x="{f(kx - 5)}" y="{f(sy + 32)}" width="10" height="1.2" fill="#9a9a97" opacity="0.5"></rect>'
+          f'<rect x="{f(kx - 5)}" y="{f(sy + 35)}" width="10" height="1.2" fill="#9a9a97" opacity="0.5"></rect>'
+          # rabbit-ear antenna
+          f'<path d="M {f(x + w / 2)},{f(y - h)} L {f(x + w / 2 - 18)},{f(y - h - 34)} M {f(x + w / 2)},{f(y - h)} L {f(x + w / 2 + 14)},{f(y - h - 38)}" '
+          'stroke="#2a2a29" stroke-width="1.3" stroke-linecap="round"></path>'
+          f'<ellipse cx="{f(x + w / 2)}" cy="{f(y - h)}" rx="6" ry="2.4" fill="#2a2a29"></ellipse>')
+    return o, (sx, sy, sw, sh)
+
+
+def potted_plant(rnd, x, y):
+    o = ''
+    for k in range(9):
+        a = math.radians(-90 + rnd.uniform(-62, 62)); L = rnd.uniform(26, 52)
+        ex, ey = x + L * math.cos(a), y - 22 + L * math.sin(a)
+        mx_, my_ = x + L * 0.5 * math.cos(a) + rnd.uniform(-4, 4), y - 22 + L * 0.5 * math.sin(a)
+        nxl, nyl = -math.sin(a) * 6, math.cos(a) * 6
+        o += (f'<path d="M {f(x)},{f(y - 20)} Q {f(mx_ + nxl)},{f(my_ + nyl)} {f(ex)},{f(ey)} Q {f(mx_ - nxl)},{f(my_ - nyl)} {f(x)},{f(y - 20)} Z" '
+              f'fill="#{int(rnd.uniform(58, 92)):02x}{int(rnd.uniform(58, 92)):02x}{int(rnd.uniform(56, 90)):02x}"></path>')
+    o += (f'<path d="M {x - 13},{y - 22} L {x + 13},{y - 22} L {x + 10},{y} L {x - 10},{y} Z" fill="#6e6e6b"></path>'
+          f'<rect x="{x - 14}" y="{y - 24}" width="28" height="4" fill="#848481"></rect>'
+          f'<path d="M {x - 13},{y - 22} L {x - 10},{y}" stroke="#d9d9d6" stroke-opacity="0.5" stroke-width="1"></path>')
+    return o
+
+
+def curtain(x0, x1, y0, y1, n=7):
+    """A sheer curtain: translucent vertical folds, darker in the valleys."""
+    o = f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" fill="#f4f4f2" opacity="0.22"></rect>'
+    w = (x1 - x0) / n
+    for k in range(n):
+        cx = x0 + w * (k + 0.5)
+        o += (f'<path d="M {f(cx - w * 0.12)},{y0} C {f(cx - w * 0.3)},{f(y0 + (y1 - y0) * 0.4)} {f(cx + w * 0.1)},{f(y0 + (y1 - y0) * 0.7)} {f(cx - w * 0.05)},{y1}" '
+              f'fill="none" stroke="#fff" stroke-opacity="0.2" stroke-width="{f(w * 0.42)}"></path>'
+              f'<path d="M {f(cx + w * 0.38)},{y0} C {f(cx + w * 0.22)},{f(y0 + (y1 - y0) * 0.4)} {f(cx + w * 0.6)},{f(y0 + (y1 - y0) * 0.7)} {f(cx + w * 0.42)},{y1}" '
+              f'fill="none" stroke="#4a4a48" stroke-opacity="0.09" stroke-width="{f(w * 0.2)}"></path>')
+    return o
 
 
 # ------------------------------------------------------------------ Mary's room (a grey interior; only the apple can turn red)
@@ -510,6 +1053,7 @@ def mary(rnd):
           '<filter id="mr-b3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"></feGaussianBlur></filter>'
           '<filter id="mr-b8" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="8"></feGaussianBlur></filter>'
           '<filter id="mr-b28" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="28"></feGaussianBlur></filter>'
+          '<radialGradient id="mr-scr" cx="0.45" cy="0.4" r="0.7"><stop offset="0" stop-color="#8a8a87"></stop><stop offset="0.7" stop-color="#4a4a48"></stop><stop offset="1" stop-color="#262625"></stop></radialGradient>'
           '<radialGradient id="mr-vig" cx="1000" cy="330" r="1000" gradientUnits="userSpaceOnUse"><stop offset="0.45" stop-color="#000" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity="0.62"></stop></radialGradient>'
           f'<radialGradient id="mr-apple" cx="{AX + 6}" cy="{AY - 6}" r="19" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b4b4b1"></stop><stop offset="0.55" stop-color="#7a7a77"></stop><stop offset="1" stop-color="#3a3a38"></stop></radialGradient>'
           '</defs>')
@@ -529,6 +1073,8 @@ def mary(rnd):
         b += panel(x0 + 18, 424, x0 + 178, 506)
     for (x0, x1) in [(30, 300), (600, 1040), (1446, 1700)]:
         b += panel(x0, 64, x1, 368, 0.8)
+    b += spectrum_chart(684, 118, 290, 172)
+    b += bookshelf(rnd, 56, 278, 206) + bookshelf(rnd, 56, 278, 322)
     b += f'<rect x="0" y="{FL - 22}" width="1600" height="22" fill="#3f3f3d"></rect><rect x="0" y="{FL - 22}" width="1600" height="2" fill="#a9a9a6" opacity="0.5"></rect>'
     # door, left
     b += ('<rect x="326" y="98" width="250" height="420" fill="#b2b2af" opacity="0.55"></rect>'
@@ -553,6 +1099,10 @@ def mary(rnd):
     b += f'<g filter="url(#mr-b1)">{bars}</g>'
     b += f'<rect x="{WX0}" y="{WY0}" width="{WX1 - WX0}" height="{WY1 - WY0}" fill="#fff" opacity="0.32" filter="url(#mr-b8)"></rect>'
     b += f'<rect x="{WX0 - 30}" y="{WY1 + 2}" width="{WX1 - WX0 + 60}" height="10" fill="#d2d2cf"></rect><rect x="{WX0 - 30}" y="{WY1 + 12}" width="{WX1 - WX0 + 60}" height="4" fill="#2a2a29" opacity="0.6"></rect>'
+    b += (f'<rect x="{WX0 - 70}" y="{WY0 - 44}" width="{WX1 - WX0 + 120}" height="4" rx="2" fill="#2e2e2d"></rect>'
+          f'<circle cx="{WX0 - 72}" cy="{WY0 - 42}" r="5" fill="#2e2e2d"></circle><circle cx="{WX1 + 52}" cy="{WY0 - 42}" r="5" fill="#2e2e2d"></circle>'
+          f'<rect x="{WX0 - 70}" y="{WY0 - 44}" width="{WX1 - WX0 + 120}" height="1.2" fill="#d6d6d3" opacity="0.5"></rect>')
+    b += potted_plant(rnd, 1300, WY1 + 2)
     # floor boards in perspective
     b += f'<rect y="{FL}" width="1600" height="{700 - FL}" fill="url(#mr-floor)"></rect>'
     lines = ''
@@ -580,10 +1130,18 @@ def mary(rnd):
     # plate, book, apple (grey)
     b += (f'<ellipse cx="{AX}" cy="{AY + 12}" rx="36" ry="6" fill="#2a2a29" opacity="0.6" filter="url(#mr-b1)"></ellipse>'
           f'<ellipse cx="{AX}" cy="{AY + 10}" rx="34" ry="5.5" fill="#d9d9d6"></ellipse><ellipse cx="{AX}" cy="{AY + 10}" rx="24" ry="3.4" fill="#b9b9b6"></ellipse>'
-          '<polygon points="1196,446 1262,446 1268,441 1202,441" fill="#e2e2df"></polygon><polygon points="1196,446 1262,446 1262,449 1196,449" fill="#8a8a87"></polygon>'
+          '<polygon points="1372,447 1402,445 1404,441 1374,442" fill="#e2e2df"></polygon><polygon points="1402,445 1434,447 1432,442 1404,441" fill="#d4d4d1"></polygon>'
+          '<polygon points="1372,447 1402,445 1434,447 1434,449 1372,449" fill="#8a8a87"></polygon>'
+          '<line x1="1378" y1="443.6" x2="1398" y2="442.8" stroke="#8a8a87" stroke-width="0.5"></line><line x1="1408" y1="442.8" x2="1428" y2="443.8" stroke="#8a8a87" stroke-width="0.5"></line>'
           f'<path d="M {AX},{AY - 12} C {AX + 8},{AY - 17} {AX + 17},{AY - 12} {AX + 17},{AY - 2} C {AX + 17},{AY + 9} {AX + 9},{AY + 14} {AX},{AY + 12} '
           f'C {AX - 9},{AY + 14} {AX - 17},{AY + 9} {AX - 17},{AY - 2} C {AX - 17},{AY - 12} {AX - 8},{AY - 17} {AX},{AY - 12} Z" fill="url(#mr-apple)"></path>'
           f'<path d="M {AX},{AY - 12} C {AX + 1},{AY - 18} {AX + 3},{AY - 21} {AX + 5},{AY - 23}" fill="none" stroke="#2a2a29" stroke-width="1.8" stroke-linecap="round"></path>')
+    tv, (TSX, TSY, TSW, TSH) = crt_tv(1162, 446, 80, 62)
+    b += tv
+    # what is on the screen: a grey apple in a lecture slide, with scan lines
+    b += (f'<g opacity="0.55"><circle cx="{f(TSX + TSW * 0.5)}" cy="{f(TSY + TSH * 0.56)}" r="{f(TSH * 0.24)}" fill="#c9c9c6"></circle>'
+          f'<rect x="{f(TSX + 5)}" y="{f(TSY + 5)}" width="{f(TSW * 0.5)}" height="2" fill="#c9c9c6"></rect></g>')
+    b += ''.join(f'<rect x="{f(TSX)}" y="{f(TSY + k * 2.2)}" width="{f(TSW)}" height="0.8" fill="#000" opacity="0.18"></rect>' for k in range(int(TSH / 2.2)))
     # Mary, from behind, rim-lit from the window
     b += f'<ellipse cx="{MXp - 40}" cy="{MYp + 96}" rx="120" ry="12" fill="#000" opacity="0.45" filter="url(#mr-b8)"></ellipse>'
     b += (f'<g transform="translate({MXp} {MYp})">'
@@ -620,7 +1178,34 @@ def mary(rnd):
            f'<path d="M {AX},{AY - 12} C {AX + 8},{AY - 17} {AX + 17},{AY - 12} {AX + 17},{AY - 2} C {AX + 17},{AY + 9} {AX + 9},{AY + 14} {AX},{AY + 12} '
            f'C {AX - 9},{AY + 14} {AX - 17},{AY + 9} {AX - 17},{AY - 2} C {AX - 17},{AY - 12} {AX - 8},{AY - 17} {AX},{AY - 12} Z" fill="url(#mr-red)"></path>'
            f'<ellipse cx="{AX + 7}" cy="{AY - 6}" rx="3.2" ry="4.4" fill="#fff" fill-opacity="0.4"></ellipse></g>')
-    return dict(base=b, layers=[light + dust, red], holes={}, bg='#5f5f5d')
+    tvl = (f'<defs><clipPath id="mr-scl"><rect x="{f(TSX)}" y="{f(TSY)}" width="{f(TSW)}" height="{f(TSH)}" rx="6"></rect></clipPath>'
+           f'<radialGradient id="mr-tvglow"><stop offset="0" stop-color="#fff" stop-opacity="0.16"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></radialGradient>'
+           '<linearGradient id="mr-band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset="0.5" stop-color="#fff" stop-opacity="0.35"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient></defs>'
+           '<g style="animation: hx-tvf 2.3s linear infinite">'
+           f'<ellipse cx="{f(TSX + TSW / 2)}" cy="{f(TSY + TSH / 2)}" rx="110" ry="70" fill="url(#mr-tvglow)"></ellipse>'
+           f'<rect x="{f(TSX)}" y="{f(TSY)}" width="{f(TSW)}" height="{f(TSH)}" rx="6" fill="#e8e8e5" opacity="0.28"></rect></g>'
+           f'<g clip-path="url(#mr-scl)"><g style="animation: hx-scan 3.1s linear infinite"><rect x="{f(TSX)}" y="{f(TSY - 50)}" width="{f(TSW)}" height="12" fill="url(#mr-band)"></rect></g></g>')
+    # a branch outside, seen only through the panes, swaying
+    mxw = (WX0 + WX1 - 22) / 2
+    panes = ''.join(f'<rect x="{f(a)}" y="{f(c)}" width="{f(b2 - a)}" height="{f(d2 - c)}"></rect>'
+                    for (a, b2) in [(WX0 + 3.5, mxw - 4), (mxw + 4, WX1 - 25.5)]
+                    for (c, d2) in [(WY0 + 3.5, WY0 + (WY1 - WY0) / 3 - 3), (WY0 + (WY1 - WY0) / 3 + 3, WY0 + 2 * (WY1 - WY0) / 3 - 3), (WY0 + 2 * (WY1 - WY0) / 3 + 3, WY1 - 3.5)])
+    leaves = ''
+    for _ in range(26):
+        t = rnd.uniform(0.15, 1)
+        lx = WX1 + 40 - 200 * t + rnd.uniform(-14, 14); ly = WY0 - 10 + 110 * t ** 1.4 + rnd.uniform(-22, 18)
+        leaves += f'<ellipse cx="{f(lx)}" cy="{f(ly)}" rx="{f(rnd.uniform(6, 11))}" ry="{f(rnd.uniform(3, 5))}" transform="rotate({f(rnd.uniform(-50, 50))} {f(lx)} {f(ly)})"></ellipse>'
+    branch = (f'<defs><clipPath id="mr-panes">{panes}</clipPath></defs><g clip-path="url(#mr-panes)" opacity="0.5">'
+              f'<g transform="translate({WX1 + 40} {WY0 - 10})"><g style="animation: hx-pend 8s ease-in-out infinite">'
+              f'<g transform="translate({-(WX1 + 40)} {-(WY0 - 10)})" fill="#a7a7a4">'
+              f'<path d="M {WX1 + 40},{WY0 - 14} C {WX1 - 30},{WY0 + 10} {WX1 - 100},{WY0 + 40} {WX1 - 170},{WY0 + 104}" fill="none" stroke="#a7a7a4" stroke-width="5" stroke-linecap="round"></path>'
+              f'<path d="M {WX1 - 60},{WY0 + 30} C {WX1 - 80},{WY0 + 10} {WX1 - 110},{WY0 + 4} {WX1 - 140},{WY0 + 8}" fill="none" stroke="#a7a7a4" stroke-width="2.6" stroke-linecap="round"></path>'
+              f'{leaves}</g></g></g></g>')
+    cur = (f'<g style="transform-box: fill-box; transform-origin: 50% 0; animation: hx-sway 9s ease-in-out infinite">'
+           + curtain(WX1 - 26, WX1 + 46, WY0 - 42, WY1 + 2, 6) + '</g>')
+    bird = ('<g transform="translate(1180 560)"><g style="animation: hx-birdsh 23s linear -4s infinite">'
+            '<path d="M -22,0 Q -11,-8 0,0 Q 11,-8 22,0 Q 11,-3 0,3 Q -11,-3 -22,0 Z" fill="#000" fill-opacity="0.22"></path></g></g>')
+    return dict(base=b, layers=[branch + cur, light + dust + bird, tvl + red], holes={}, bg='#5f5f5d')
 
 
 # ------------------------------------------------------------------ Putnam's brain in a vat
@@ -629,6 +1214,88 @@ CEREBRUM = ('M -100,10 C -108,-20 -96,-56 -64,-72 C -36,-86 4,-88 36,-78 C 70,-6
             'C -60,28 -66,22 -72,24 C -84,28 -96,24 -100,10 Z')
 CEREBELLUM = 'M 40,20 C 58,14 86,20 94,34 C 99,48 84,58 62,56 C 47,54 34,40 40,20 Z'
 STEM = 'M 24,22 C 34,30 38,48 36,68 L 30,92 L 19,90 C 22,72 20,52 10,32 Z'
+
+
+# ---- vat scene detail helpers (spliced into gen.py before def vat)
+def flask(x, y, h, liq='#3fd4c4'):
+    """Erlenmeyer flask standing on the bench at (x, y)."""
+    w = h * 0.62; nk = h * 0.14
+    body = (f'M {f(x - nk / 2)},{f(y - h)} L {f(x - nk / 2)},{f(y - h * 0.62)} L {f(x - w / 2)},{f(y - 3)} Q {f(x - w / 2)},{f(y)} {f(x - w / 2 + 4)},{f(y)} '
+            f'L {f(x + w / 2 - 4)},{f(y)} Q {f(x + w / 2)},{f(y)} {f(x + w / 2)},{f(y - 3)} L {f(x + nk / 2)},{f(y - h * 0.62)} L {f(x + nk / 2)},{f(y - h)} Z')
+    ly = y - h * 0.3
+    t = (h * 0.3) / (h * 0.62 - 3)
+    lx0 = x - w / 2 + (w / 2 - nk / 2) * t; lx1 = x + w / 2 - (w / 2 - nk / 2) * t
+    liquid = f'M {f(lx0)},{f(ly)} L {f(x - w / 2)},{f(y - 3)} Q {f(x - w / 2)},{f(y)} {f(x - w / 2 + 4)},{f(y)} L {f(x + w / 2 - 4)},{f(y)} Q {f(x + w / 2)},{f(y)} {f(x + w / 2)},{f(y - 3)} L {f(lx1)},{f(ly)} Z'
+    return (f'<path d="{liquid}" fill="{liq}" fill-opacity="0.45"></path>'
+            f'<line x1="{f(lx0)}" y1="{f(ly)}" x2="{f(lx1)}" y2="{f(ly)}" stroke="#c9fff8" stroke-opacity="0.6" stroke-width="1"></line>'
+            f'<path d="{body}" fill="#bff7f0" fill-opacity="0.06" stroke="#bff7f0" stroke-opacity="0.45" stroke-width="1.3" stroke-linejoin="round"></path>'
+            f'<rect x="{f(x - nk / 2 - 2)}" y="{f(y - h - 2)}" width="{f(nk + 4)}" height="3" rx="1.5" fill="#bff7f0" fill-opacity="0.4"></rect>'
+            f'<line x1="{f(x + nk / 2 + 1)}" y1="{f(y - h * 0.58)}" x2="{f(x + w / 2 - 3)}" y2="{f(y - 6)}" stroke="#fff" stroke-opacity="0.35" stroke-width="1.6"></line>')
+
+
+def beaker(x, y, w, h, fill_to=0.45, liq='#7dffb0'):
+    ly = y - h * fill_to
+    o = (f'<rect x="{f(x - w / 2)}" y="{f(ly)}" width="{f(w)}" height="{f(y - ly)}" fill="{liq}" fill-opacity="0.22"></rect>'
+         f'<line x1="{f(x - w / 2)}" y1="{f(ly)}" x2="{f(x + w / 2)}" y2="{f(ly)}" stroke="#c9fff8" stroke-opacity="0.6" stroke-width="1"></line>'
+         f'<path d="M {f(x - w / 2 - 3)},{f(y - h)} L {f(x - w / 2)},{f(y - h + 3)} L {f(x - w / 2)},{f(y)} L {f(x + w / 2)},{f(y)} L {f(x + w / 2)},{f(y - h)}" '
+         'fill="#bff7f0" fill-opacity="0.05" stroke="#bff7f0" stroke-opacity="0.45" stroke-width="1.3" stroke-linejoin="round"></path>')
+    for k in range(1, 5):
+        yy = y - h * k / 5
+        o += f'<line x1="{f(x - w / 2 + 2)}" y1="{f(yy)}" x2="{f(x - w / 2 + (8 if k % 2 == 0 else 5))}" y2="{f(yy)}" stroke="#bff7f0" stroke-opacity="0.5" stroke-width="0.8"></line>'
+    o += f'<line x1="{f(x + w / 2 - 4)}" y1="{f(y - h + 4)}" x2="{f(x + w / 2 - 4)}" y2="{f(y - 4)}" stroke="#fff" stroke-opacity="0.3" stroke-width="1.6"></line>'
+    return o
+
+
+def tube_rack(x, y, n=5):
+    o = (f'<rect x="{x}" y="{y - 24}" width="{n * 14 + 8}" height="4" fill="#1d2a2b"></rect><rect x="{x}" y="{y - 6}" width="{n * 14 + 8}" height="6" fill="#1d2a2b"></rect>'
+         f'<rect x="{x}" y="{y - 24}" width="2.4" height="24" fill="#1d2a2b"></rect><rect x="{x + n * 14 + 5.6}" y="{y - 24}" width="2.4" height="24" fill="#1d2a2b"></rect>')
+    cols = ['#7dffb0', '#3fd4c4', '#ffb54d', '#3fd4c4', '#a6fff2', '#7dffb0']
+    for k in range(n):
+        tx = x + 8 + k * 14; lv = 0.3 + (k * 37 % 50) / 100
+        o += (f'<rect x="{tx - 3.5}" y="{y - 40 + 40 * (1 - lv)}" width="7" height="{f(40 * lv - 4)}" fill="{cols[k % 6]}" fill-opacity="0.4"></rect>'
+              f'<path d="M {tx - 3.5},{y - 42} L {tx - 3.5},{y - 6} Q {tx},{y - 2} {tx + 3.5},{y - 6} L {tx + 3.5},{y - 42}" fill="none" stroke="#bff7f0" stroke-opacity="0.5" stroke-width="1"></path>')
+    o += f'<rect x="{x}" y="{y - 24}" width="{n * 14 + 8}" height="1" fill="#6fb4ab" opacity="0.5"></rect>'
+    return o
+
+
+def control_box(x, y, w, h):
+    """Instrument box on the bench: meter, knobs, LED row (LEDs and needle animated separately)."""
+    o = (f'<rect x="{x}" y="{y - h}" width="{w}" height="{h}" rx="4" fill="#162123"></rect>'
+         f'<rect x="{x}" y="{y - h}" width="{w}" height="1.6" rx="1" fill="#6f9592" opacity="0.6"></rect>'
+         f'<rect x="{x + 3}" y="{y - h + 3}" width="{w - 6}" height="{h - 6}" rx="3" fill="none" stroke="#0a1112" stroke-width="1.2"></rect>')
+    mx, my, mw, mh = x + 10, y - h + 10, w * 0.42, h * 0.56
+    o += (f'<rect x="{f(mx)}" y="{f(my)}" width="{f(mw)}" height="{f(mh)}" rx="2" fill="#d7e6d9"></rect>'
+          f'<path d="M {f(mx + 8)},{f(my + mh - 8)} A {f(mw / 2 - 8)} {f(mw / 2 - 8)} 0 0 1 {f(mx + mw - 8)},{f(my + mh - 8)}" fill="none" stroke="#2b3a3a" stroke-width="0.8"></path>')
+    pcx, pcy, pr = mx + mw / 2, my + mh - 8, mw / 2 - 8
+    for k in range(9):
+        a = math.radians(180 + 22.5 * k)
+        o += (f'<line x1="{f(pcx + pr * math.cos(a))}" y1="{f(pcy + pr * math.sin(a))}" x2="{f(pcx + (pr - (4 if k % 2 == 0 else 2.4)) * math.cos(a))}" '
+              f'y2="{f(pcy + (pr - (4 if k % 2 == 0 else 2.4)) * math.sin(a))}" stroke="#2b3a3a" stroke-width="0.8"></line>')
+    o += f'<path d="M {f(pcx + pr * math.cos(math.radians(315)))},{f(pcy + pr * math.sin(math.radians(315)))} A {f(pr)} {f(pr)} 0 0 1 {f(pcx + pr)},{f(pcy)}" fill="none" stroke="#c0392b" stroke-width="1.6"></path>'
+    kx0 = x + w * 0.6
+    for k in range(3):
+        kx = kx0 + k * (w * 0.13)
+        o += (f'<circle cx="{f(kx)}" cy="{f(y - h * 0.62)}" r="6.4" fill="#0b1314"></circle><circle cx="{f(kx)}" cy="{f(y - h * 0.62)}" r="4.6" fill="#2b3b3c"></circle>'
+              f'<line x1="{f(kx)}" y1="{f(y - h * 0.62)}" x2="{f(kx + 3.6 * math.cos(k * 1.7 - 1))}" y2="{f(y - h * 0.62 + 3.6 * math.sin(k * 1.7 - 1))}" stroke="#a9c4c1" stroke-width="1.1"></line>')
+    for k in range(6):
+        o += f'<circle cx="{f(kx0 - 2 + k * 9)}" cy="{f(y - h * 0.22)}" r="2.2" fill="#0b1314"></circle>'
+    return o, (pcx, pcy, pr), [(kx0 - 2 + k * 9, y - h * 0.22) for k in range(6)]
+
+
+def wall_poster(x, y, w, h):
+    """An out-of-focus anatomical chart: a brain in side view with leader lines."""
+    o = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#10292a"></rect>'
+         f'<rect x="{x + 6}" y="{y + 6}" width="{w - 12}" height="{h - 12}" fill="none" stroke="#3a7a73" stroke-opacity="0.4" stroke-width="1.2"></rect>'
+         f'<g transform="translate({x + w * 0.44} {y + h * 0.52}) scale({w / 330})" fill="none" stroke="#5fd0c4" stroke-opacity="0.55" stroke-width="2.4">'
+         f'<path d="{CEREBRUM}"></path><path d="{CEREBELLUM}"></path><path d="{STEM}"></path>'
+         '<path d="M -60,-50 C -30,-30 -10,-60 20,-40 M -80,-10 C -50,0 -30,-20 0,-6 M 30,-56 C 50,-30 70,-40 90,-20 M -40,20 C -10,10 20,20 50,10" stroke-opacity="0.35"></path></g>')
+    for k, (px_, py_) in enumerate([(0.25, 0.34), (0.5, 0.26), (0.7, 0.44), (0.38, 0.62)]):
+        lx = x + w * px_; ly = y + h * py_
+        side = x + w - 14 if px_ > 0.45 else x + 14
+        o += (f'<line x1="{f(lx)}" y1="{f(ly)}" x2="{f(side)}" y2="{f(ly - 10 + k * 3)}" stroke="#5fd0c4" stroke-opacity="0.35" stroke-width="1"></line>'
+              f'<rect x="{f(side - (22 if side > lx else 0))}" y="{f(ly - 13 + k * 3)}" width="22" height="3" fill="#5fd0c4" fill-opacity="0.3"></rect>')
+    o += f'<rect x="{x + 14}" y="{y + 14}" width="{w * 0.5}" height="5" fill="#5fd0c4" fill-opacity="0.35"></rect>'
+    return o
 
 
 def vat(rnd):
@@ -676,6 +1343,7 @@ def vat(rnd):
                       f'<rect x="{f(x + w * 0.7)}" y="{f(sy - h + 6)}" width="{f(w * 0.12)}" height="{f(h - 12)}" rx="2" fill="#5fd0c4" fill-opacity="{rnd.uniform(0.1, 0.28):.2f}"></rect>')
             x += w + rnd.uniform(6, 22)
     b += f'<g filter="url(#vt-b3)">{shelf}</g>'
+    b += f'<g filter="url(#vt-b3)" opacity="0.85">{wall_poster(690, 108, 200, 160)}</g>'
     # wall monitors: the world the brain is fed
     mons = [(1256, 168, 118, 90), (1386, 182, 104, 80)]
     for (x, y, w, h) in mons:
@@ -708,6 +1376,10 @@ def vat(rnd):
     b += '<rect x="0" y="566" width="1600" height="134" fill="url(#vt-bench)"></rect><rect x="0" y="566" width="1600" height="1.5" fill="#6fb4ab" opacity="0.35"></rect>'
     b += f'<ellipse cx="{CX}" cy="600" rx="190" ry="34" fill="#3fd4c4" opacity="0.28" filter="url(#vt-b30)"></ellipse>'
     b += f'<rect x="{CX - R * 0.7}" y="580" width="{R * 1.4}" height="110" fill="#3fd4c4" opacity="0.1" filter="url(#vt-b10)"></rect>'
+    # bench clutter: test tubes, a flask, a beaker; an instrument box on the right
+    b += tube_rack(846, 566) + flask(958, 566, 64) + beaker(1002, 566, 24, 42, 0.5)
+    cb, (NCX, NCY, NR), LEDS = control_box(1292, 566, 156, 64)
+    b += cb
     # the vat: liquid, caustics, back wall of the glass
     b += f'<rect x="{CX - R - 40}" y="{GT - 30}" width="{2 * R + 80}" height="{GB - GT + 60}" fill="#3fd4c4" opacity="0.18" filter="url(#vt-b30)"></rect>'
     b += (f'<g clip-path="url(#vt-glass)"><rect x="{CX - R}" y="{LS - 20}" width="{2 * R}" height="{GB - LS + 40}" fill="url(#vt-liq)"></rect>'
@@ -805,7 +1477,36 @@ def vat(rnd):
     glow = (f'<defs><radialGradient id="vt-pulse" cx="{CX}" cy="{BY}" r="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7ff2e4" stop-opacity="0.22"></stop>'
             '<stop offset="1" stop-color="#7ff2e4" stop-opacity="0"></stop></radialGradient></defs>'
             f'<rect width="1600" height="700" fill="url(#vt-pulse)" style="mix-blend-mode: screen; animation: hx-breathe 6s ease-in-out infinite"></rect>')
-    return dict(base=b, mid=m, mid_anim='hx-hover 7s ease-in-out infinite', layers=[glass + bub + pulses + mon + led + glow], holes={}, bg='#0b1a1d')
+    # graduations printed on the front of the glass
+    grad = ''
+    gx = CX - R + 16
+    for k, yy in enumerate(range(GB - 24, LS + 30, -15)):
+        big = k % 5 == 0
+        grad += f'<line x1="{gx}" y1="{yy}" x2="{gx + (16 if big else 8)}" y2="{yy}" stroke="#d6fff9" stroke-opacity="{0.55 if big else 0.35}" stroke-width="1.1"></line>'
+        if big and k:
+            grad += f'<text x="{gx + 20}" y="{yy + 3.5}" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#d6fff9" fill-opacity="0.5">{k // 5 * 2}L</text>'
+    # the scene on monitor A scrolls toward the viewer
+    xA, yA, wA, hA = mons[0]
+    hzA = yA + hA * 0.58
+    flowA = (f'<defs><clipPath id="vt-mA2"><rect x="{xA + 3}" y="{yA + 3}" width="{wA - 6}" height="{hA - 6}" rx="8"></rect></clipPath></defs><g clip-path="url(#vt-mA2)">'
+             + ''.join(f'<g style="animation: hx-gridflow 2.4s ease-in {f(-k * 0.8)}s infinite"><line x1="{xA + 4}" y1="{f(hzA)}" x2="{xA + wA - 4}" y2="{f(hzA)}" stroke="#a8ffc9" stroke-width="1.1"></line></g>' for k in range(3))
+             + '</g>')
+    needle = (f'<g transform="translate({f(NCX)} {f(NCY)})"><g style="animation: hx-needle 5.2s ease-in-out infinite">'
+              f'<line x1="0" y1="2" x2="0" y2="{f(-(NR - 3))}" stroke="#1a1a1a" stroke-width="1.1"></line></g><circle r="2.2" fill="#1a1a1a"></circle></g>')
+    leds = ''.join(f'<circle cx="{f(lx)}" cy="{f(ly)}" r="2.2" fill="{"#7dffb0" if k < 4 else "#ffb54d"}" style="animation: hx-blink 1.8s linear {f(k * 0.3)}s infinite"></circle>'
+                   for k, (lx, ly) in enumerate(LEDS))
+    # neural sparkles riding on the brain (same hover timing as the brain image)
+    spk = ('<defs><radialGradient id="vt-spk"><stop offset="0" stop-color="#e8fffb" stop-opacity="0.8"></stop><stop offset="1" stop-color="#7ff2e4" stop-opacity="0"></stop></radialGradient></defs>'
+           '<g style="animation: hx-hover 7s ease-in-out infinite">')
+    for _ in range(14):
+        a = rnd.uniform(0, math.tau); r_ = rnd.random() ** 0.5
+        sx_, sy_ = BX - 6 + 82 * r_ * math.cos(a), BY - 26 + 44 * r_ * math.sin(a)
+        dur = rnd.uniform(2.2, 4.6)
+        spk += (f'<g style="animation: hx-blink {f(dur)}s linear {f(-rnd.uniform(0, dur))}s infinite">'
+                f'<circle cx="{f(sx_)}" cy="{f(sy_)}" r="6" fill="url(#vt-spk)"></circle><circle cx="{f(sx_)}" cy="{f(sy_)}" r="1.2" fill="#f2fffd"></circle></g>')
+    spk += '</g>'
+    return dict(base=b, mid=m, mid_anim='hx-hover 7s ease-in-out infinite',
+                layers=[spk + glass + grad + bub + pulses + mon + flowA + led + needle + leds + glow], holes={}, bg='#0b1a1d')
 
 
 SCENES = {'cave': cave, 'river': river, 'bat': bat, 'mary': mary, 'vat': vat}

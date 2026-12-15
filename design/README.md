@@ -26,6 +26,10 @@ The hero illustrations. Each scene is drawn in code as SVG:
 - The backdrop is rendered once to a WebP in `hero/images/`, since live SVG filters were
   too slow to animate over.
 - The animated layers, which use no filters, are drawn live on top.
+- `gen.py` currently holds the unpublished second detail pass. `images/` and `canvas/`
+  still match the first published version, which is commit `e34b2f9`.
+- `shot2.js <scene> 3000,9000` takes screenshots at those times and reports frame rate.
+  `perf2.js <scene>` measures frame rate with suspect elements switched off.
 
 | Scene | Thought experiment |
 |---|---|
