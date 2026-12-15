@@ -86,7 +86,7 @@ export function fakeWorld() {
           const key = url.searchParams.get('on_conflict');
           const existing = upsert && key ? rows.find((r) => r[key] === item[key]) : undefined;
           if (existing) return Object.assign(existing, item);
-          const row = { ...(table === 'transcription_jobs' ? { id: `aaaaaaaa-bbbb-4ccc-8ddd-${String(++jobN).padStart(12, '0')}`, created_at: '2026-12-14T18:00:00Z', error: null } : {}), ...item };
+          const row = { ...(table === 'transcription_jobs' ? { id: `aaaaaaaa-bbbb-4ccc-8ddd-${String(++jobN).padStart(12, '0')}`, created_at: new Date().toISOString(), error: null } : {}), ...item };
           rows.push(row);
           return row;
         });

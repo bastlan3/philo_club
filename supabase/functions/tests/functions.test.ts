@@ -135,7 +135,9 @@ Deno.test('transcribe: status appends once, cleans up, and reports errors', asyn
   const done = await (await transcribe.handler(post({ action: 'status', job_id: id }, MEMBER), deps)).json();
   assertEquals(done.job.status, 'completed');
   const t = w.db.session_notes[0].transcript;
-  assertStringIncludes(t, '[00:00:01] Speaker A: Hello.\n\n--- Recording of 2026-12-14 18:00 UTC ---\n\n[00:00:00] Speaker A: First.\n[00:00:02] Speaker B: Second.');
+  // The header carries the job's creation time (jobs are created "now" in the fake).
+  const stamp = new Date(w.db.transcription_jobs[0].created_at).toISOString().slice(0, 16).replace('T', ' ');
+  assertStringIncludes(t, `[00:00:01] Speaker A: Hello.\n\n--- Recording of ${stamp} UTC ---\n\n[00:00:00] Speaker A: First.\n[00:00:02] Speaker B: Second.`);
   assert(!w.storage.has(`${SID}/1.webm`), 'audio deleted');
   assert(w.calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/v2/transcript/tx1')), 'provider copy deleted');
 
