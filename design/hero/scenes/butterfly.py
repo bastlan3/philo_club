@@ -16,9 +16,10 @@ META = {
 # @keyframes used only by this scene, named hx-butterfly-*.
 KEYFRAMES = """@keyframes hx-butterfly-flap{0%,100%{transform:scaleX(1)}12%{transform:scaleX(.18)}24%{transform:scaleX(.95)}36%{transform:scaleX(.22)}50%{transform:scaleX(1)}}@keyframes hx-butterfly-sway{0%,100%{transform:rotate(-1.1deg)}50%{transform:rotate(1.5deg)}}
 @keyframes hx-butterfly-a{0%,100%{transform:translate(0,0) rotate(-8deg)}18%{transform:translate(-22px,-14px) rotate(6deg)}37%{transform:translate(-8px,-30px) rotate(-14deg)}55%{transform:translate(16px,-12px) rotate(10deg)}74%{transform:translate(6px,8px) rotate(-4deg)}88%{transform:translate(-10px,4px) rotate(8deg)}}
-@keyframes hx-butterfly-b{0%{transform:translate(0,0)}14%{transform:translate(120px,-40px)}31%{transform:translate(260px,-6px)}47%{transform:translate(330px,-70px)}63%{transform:translate(210px,-110px)}80%{transform:translate(60px,-60px)}100%{transform:translate(0,0)}}
+@keyframes hx-butterfly-b{0%{transform:translate(0,0)}13%{transform:translate(110px,-26px)}29%{transform:translate(250px,4px)}46%{transform:translate(340px,-34px)}61%{transform:translate(230px,-50px)}79%{transform:translate(80px,-20px)}100%{transform:translate(0,0)}}
 @keyframes hx-butterfly-c{0%,100%{transform:translate(0,0)}20%{transform:translate(-40px,-50px)}38%{transform:translate(-90px,-20px)}55%{transform:translate(-60px,30px)}72%{transform:translate(10px,-10px)}86%{transform:translate(30px,20px)}}
-@keyframes hx-butterfly-bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-9px) rotate(7deg)}}"""
+@keyframes hx-butterfly-bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-9px) rotate(7deg)}}
+@keyframes hx-butterfly-fall{0%{transform:translate(0,0) rotate(0);opacity:0}4%{opacity:1}22%{transform:translate(-16px,70px) rotate(140deg)}42%{transform:translate(20px,150px) rotate(300deg)}60%{transform:translate(36px,236px) rotate(420deg);opacity:1}62%,100%{transform:translate(36px,238px) rotate(430deg);opacity:0}}@keyframes hx-butterfly-ring{0%,60%{transform:scale(.05);opacity:0}61%{opacity:.85}100%{transform:scale(1);opacity:0}}@keyframes hx-butterfly-egret{0%,100%{transform:scaleY(1)}50%{transform:scaleY(-.6)}}@keyframes hx-butterfly-rise{0%,100%{transform:translateY(0)}45%{transform:translateY(-1.5px)}}"""
 
 H = 345            # far shore / horizon of the pond
 VPX = 1180         # vanishing point x (eye level is H)
@@ -38,7 +39,7 @@ def leaf_path(x, y, ang, L, W):
     tx, ty = x + ux * L, y + uy * L
     c1 = (x + ux * L * 0.35 + nx * W, y + uy * L * 0.35 + ny * W)
     c2 = (x + ux * L * 0.35 - nx * W, y + uy * L * 0.35 - ny * W)
-    return f'M{f(x)},{f(y)}Q{f(c1[0])},{f(c1[1])} {f(tx)},{f(ty)}Q{f(c2[0])},{f(c2[1])} {f(x)},{f(y)}Z'
+    return f'M{f(x)},{f(y)}q{f(c1[0] - x)},{f(c1[1] - y)} {f(tx - x)},{f(ty - y)}q{f(c2[0] - tx)},{f(c2[1] - ty)} {f(x - tx)},{f(y - ty)}z'
 
 
 def frond(rnd, x, y, length, lean, leaf=1.0, dens=1.0):
@@ -58,14 +59,14 @@ def frond(rnd, x, y, length, lean, leaf=1.0, dens=1.0):
         i = min(n - 1, int(kk))
         px = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * (kk - i)
         py = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * (kk - i)
-        L = (6 + 7 * math.sin(min(1, t * 1.25) * math.pi) ** 0.5) * leaf * rnd.uniform(0.7, 1.25)
-        ang = 90 + side * rnd.uniform(6, 30) + lean * 8
+        L = (7 + 9 * math.sin(min(1, t * 1.2) * math.pi) ** 0.5) * leaf * rnd.uniform(0.7, 1.25)
+        ang = 90 + side * rnd.uniform(3, 20) + lean * 8
         leaves += leaf_path(px, py, ang, L, L * rnd.uniform(0.12, 0.2))
         if rnd.random() < 0.3:
             leaves += leaf_path(px, py, 90 - side * rnd.uniform(4, 16), L * 0.8, L * 0.14)
         if rnd.random() < 0.75:
             side = -side
-        t += rnd.uniform(0.012, 0.04) / dens
+        t += rnd.uniform(0.014, 0.036) / dens
     return stem, leaves
 
 
@@ -78,6 +79,8 @@ def lotus_pad(x, y, r, persp, rot, col, rim, vein_op=0.22):
         pts.append((x + rr * math.cos(a), y + rr * math.sin(a) * persp))
     d = f'M{f(x)},{f(y)}L' + ' '.join(f'{f(a)},{f(b)}' for a, b in pts) + 'Z'
     o = f'<path d="{d}" fill="{col}"></path>'
+    if r > 7:
+        o += f'<ellipse cx="{f(x - r * 0.15)}" cy="{f(y - r * persp * 0.35)}" rx="{f(r * 0.6)}" ry="{f(r * persp * 0.35)}" fill="#e8e2b8" opacity="0.18"></ellipse>'
     far = [p for p in pts if p[1] < y]
     if len(far) > 2:
         far.sort(key=lambda p: p[0])
@@ -92,27 +95,32 @@ def lotus_pad(x, y, r, persp, rot, col, rim, vein_op=0.22):
 
 
 def lotus_leaf(rnd, x, yw, h, r, tilt, lean=0.0):
-    """A lotus leaf standing on its stalk above the water: a shallow cup seen from a little above."""
+    """A lotus leaf standing on its stalk above the water: a wavy, shallow cup seen from a little above,
+    its pale underside showing below the near rim."""
     cx, cy = x + lean, yw - h
-    o = (f'<path d="M{f(x)},{f(yw)}C{f(x + lean * 0.1)},{f(yw - h * 0.4)} {f(x + lean * 0.7)},{f(yw - h * 0.7)} {f(cx)},{f(cy + r * 0.1)}" '
-         f'fill="none" stroke="#3f4b2c" stroke-width="{f(max(1.2, r * 0.06))}"></path>')
-    pts = []
-    for k in range(24):
-        a = 2 * math.pi * k / 24
-        rr = r * (1 + 0.06 * math.sin(k * 2.3 + x))
-        pts.append((rr * math.cos(a), rr * math.sin(a) * 0.34))
-    rim = catmull(pts)
-    under = catmull([(px, py + (r * 0.22 if py > -r * 0.1 else 0)) for px, py in pts])
+    o = (f'<path d="M{f(x)},{f(yw)}C{f(x + lean * 0.1)},{f(yw - h * 0.4)} {f(x + lean * 0.7)},{f(yw - h * 0.7)} {f(cx)},{f(cy + r * 0.2)}" '
+         f'fill="none" stroke="#45512f" stroke-width="{f(max(1.2, r * 0.055))}"></path>')
+    lobes, ph = rnd.choice((5, 6, 7)), rnd.uniform(0, 6.3)
+    rim, under = [], []
+    for k in range(26):
+        a = 2 * math.pi * k / 26
+        rr = r * (1 + 0.07 * math.sin(k * lobes * 2 * math.pi / 26 + ph))
+        px, py = rr * math.cos(a), rr * math.sin(a) * 0.34 + r * 0.05 * math.sin(a * 3 + ph)
+        rim.append((px, py))
+        under.append((px * 0.96, py + (r * 0.3 * math.sin(a) ** 0.8 if math.sin(a) > 0 else 0)))
     g = f'<g transform="translate({f(cx)} {f(cy)}) rotate({f(tilt)})">'
-    g += f'<path d="{under}" fill="#34432a"></path>'
-    g += f'<path d="{rim}" fill="url(#bf-lotus)"></path>'
+    g += f'<path d="{catmull(under)}" fill="url(#bf-lund)"></path>'
+    g += f'<path d="{catmull(rim)}" fill="url(#bf-lotus)"></path>'
     v = ''
-    for k in range(0, 24, 2):
-        px, py = pts[k]
-        v += f'M0,{f(r * 0.04)}L{f(px * 0.9)},{f(py * 0.9)}'
-    g += f'<path d="{v}" stroke="#d6dcae" stroke-opacity="0.22" stroke-width="{f(max(0.4, r * 0.015))}" fill="none"></path>'
-    g += f'<ellipse cx="0" cy="{f(r * 0.04)}" rx="{f(r * 0.07)}" ry="{f(r * 0.035)}" fill="#c9d29a" opacity="0.6"></ellipse>'
-    g += f'<path d="M{f(-r)},0C{f(-r * 0.5)},{f(-r * 0.36)} {f(r * 0.5)},{f(-r * 0.36)} {f(r)},0" fill="none" stroke="#e4e6b4" stroke-opacity="0.45" stroke-width="{f(max(0.6, r * 0.03))}"></path>'
+    for k in range(1, 26, 2):
+        px, py = rim[k]
+        v += f'M0,{f(r * 0.05)}L{f(px * 0.88)},{f(py * 0.88)}'
+    g += f'<path d="{v}" stroke="#d8e0b0" stroke-opacity="0.2" stroke-width="{f(max(0.4, r * 0.014))}" fill="none"></path>'
+    g += f'<ellipse cx="{f(-r * 0.35)}" cy="{f(-r * 0.12)}" rx="{f(r * 0.4)}" ry="{f(r * 0.1)}" fill="#e6ecc4" opacity="0.22" filter="url(#bf-b2)"></ellipse>'
+    g += f'<ellipse cx="0" cy="{f(r * 0.05)}" rx="{f(r * 0.06)}" ry="{f(r * 0.03)}" fill="#cdd49c" opacity="0.7"></ellipse>'
+    far = [p for p in rim if p[1] < 0]
+    far.sort(key=lambda p: p[0])
+    g += f'<path d="M{pts_str(far)}" fill="none" stroke="#e8eabc" stroke-opacity="0.45" stroke-width="{f(max(0.6, r * 0.025))}"></path>'
     return o + g + '</g>'
 
 
@@ -226,7 +234,7 @@ def sleeper():
           '</g>')
     o += soft_folds(['M168,-58C192,-44 216,-36 254,-36', 'M200,-58C212,-42 222,-26 226,4', 'M232,-48C246,-40 256,-34 264,-24',
                      'M282,-32C285,-20 286,-8 284,3', 'M186,-30C198,-18 208,-6 210,5', 'M240,-20C250,-10 254,-2 256,5', 'M266,-38C276,-30 282,-22 286,-12'])
-    o += ('<path d="M60,-74C72,-62 92,-46 114,-34C130,-26 144,-20 156,-16" fill="none" stroke="#4a3022" stroke-width="6"></path>'
+    o += ('<path d="M60,-74C70,-64 82,-54 96,-46C106,-40 116,-35 124,-32" fill="none" stroke="#4a3022" stroke-width="6" stroke-opacity="0.85"></path>'
           '<path d="M58,-70C70,-58 90,-42 112,-30" fill="none" stroke="#f6ecd4" stroke-width="1.2" stroke-opacity="0.8"></path>'
           '<path d="M158,-61C153,-40 152,-20 156,7L167,7C163,-20 164,-40 170,-62Z" fill="#5a3a26"></path>'
           '<path d="M160,-58C156,-40 155,-22 158,5" fill="none" stroke="#c49a62" stroke-opacity="0.45" stroke-width="1"></path>'
@@ -312,7 +320,7 @@ def scene(rnd):
     d += f'''<linearGradient id="bf-sky" x1="0" y1="0" x2="0" y2="{H}" gradientUnits="userSpaceOnUse">
 <stop offset="0" stop-color="#8d8a70"></stop><stop offset="0.36" stop-color="#c4b68e"></stop><stop offset="0.74" stop-color="#e8d6aa"></stop><stop offset="1" stop-color="#f1e1b8"></stop></linearGradient>
 <radialGradient id="bf-sun" cx="{SUN[0]}" cy="{SUN[1]}" r="820" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff8e2" stop-opacity="1"></stop>
-<stop offset="0.1" stop-color="#ffecc0" stop-opacity="0.75"></stop><stop offset="0.42" stop-color="#f4d49a" stop-opacity="0.25"></stop><stop offset="1" stop-color="#f0d39c" stop-opacity="0"></stop></radialGradient>
+<stop offset="0.1" stop-color="#ffe9b6" stop-opacity="0.85"></stop><stop offset="0.42" stop-color="#f6d08a" stop-opacity="0.32"></stop><stop offset="1" stop-color="#f0d39c" stop-opacity="0"></stop></radialGradient>
 <linearGradient id="bf-water" x1="0" y1="{H}" x2="0" y2="700" gradientUnits="userSpaceOnUse">
 <stop offset="0" stop-color="#f0deb0"></stop><stop offset="0.1" stop-color="#dfcc9c"></stop><stop offset="0.45" stop-color="#9c9470"></stop><stop offset="1" stop-color="#3b3a2a"></stop></linearGradient>
 <linearGradient id="bf-robe" x1="0" y1="-88" x2="0" y2="6" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#efe3c4"></stop><stop offset="0.45" stop-color="#d4c6a3"></stop><stop offset="1" stop-color="#8e8670"></stop></linearGradient>
@@ -322,7 +330,7 @@ def scene(rnd):
 <linearGradient id="bf-bol" x1="0" y1="-21" x2="0" y2="1" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6f8a78"></stop><stop offset="1" stop-color="#2b3a32"></stop></linearGradient>
 <linearGradient id="bf-col" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b0704a"></stop><stop offset="0.25" stop-color="#7e3f28"></stop><stop offset="0.7" stop-color="#4a2218"></stop><stop offset="1" stop-color="#2e140e"></stop></linearGradient>
 <linearGradient id="bf-roof" x1="0" y1="0" x2="1600" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0.55" stop-color="#8a8572"></stop><stop offset="0.8" stop-color="#55544a"></stop><stop offset="1" stop-color="#3a3a34"></stop></linearGradient>
-<linearGradient id="bf-lotus" x1="0" y1="-1" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#8ea464"></stop><stop offset="1" stop-color="#5b7442"></stop></linearGradient><linearGradient id="bf-petal" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f8efe2"></stop><stop offset="0.6" stop-color="#f1cfcc"></stop><stop offset="1" stop-color="#d9798c"></stop></linearGradient><linearGradient id="bf-int" x1="900" y1="0" x2="1620" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff0c8" stop-opacity="0.5"></stop><stop offset="0.45" stop-color="#fff0c8" stop-opacity="0.12"></stop><stop offset="1" stop-color="#fff0c8" stop-opacity="0"></stop></linearGradient>
+<linearGradient id="bf-lotus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a6244"></stop><stop offset="0.7" stop-color="#7d9862"></stop><stop offset="1" stop-color="#93a86e"></stop></linearGradient><linearGradient id="bf-lund" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="#9aa67e"></stop><stop offset="1" stop-color="#55623e"></stop></linearGradient><linearGradient id="bf-petal" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f8efe2"></stop><stop offset="0.6" stop-color="#f1cfcc"></stop><stop offset="1" stop-color="#d9798c"></stop></linearGradient><linearGradient id="bf-int" x1="900" y1="0" x2="1620" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff0c8" stop-opacity="0.5"></stop><stop offset="0.45" stop-color="#fff0c8" stop-opacity="0.12"></stop><stop offset="1" stop-color="#fff0c8" stop-opacity="0"></stop></linearGradient>
 <linearGradient id="bf-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset="0.45" stop-color="#fff"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
 <filter id="bf-cl" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.0014 0.008" numOctaves="4" seed="9"></feTurbulence>
 <feColorMatrix values="0 0 0 0 1  0 0 0 0 0.95  0 0 0 0 0.82  2.4 0 0 0 -1.1"></feColorMatrix></filter>
@@ -331,12 +339,14 @@ def scene(rnd):
 <feColorMatrix values="0 0 0 0 0.2  0 0 0 0 0.25  0 0 0 0 0.17  2.4 0 0 0 -1.05"></feColorMatrix></filter>
 <filter id="bf-gul" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.007" numOctaves="3" seed="12"></feTurbulence>
 <feColorMatrix values="0 0 0 0 0.25  0 0 0 0 0.27  0 0 0 0 0.22  2.6 0 0 0 -1.2"></feColorMatrix></filter>
+<filter id="bf-moss" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="3" seed="21"></feTurbulence><feColorMatrix values="0 0 0 0 0.42  0 0 0 0 0.44  0 0 0 0 0.3  2.2 0 0 0 -1.15"></feColorMatrix></filter>
 <filter id="bf-bark" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.09 0.02" numOctaves="3" seed="6"></feTurbulence>
 <feColorMatrix values="0 0 0 0 0.62  0 0 0 0 0.52  0 0 0 0 0.36  2.4 0 0 0 -1.15"></feColorMatrix></filter>
 <filter id="bf-wav" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.12" numOctaves="2" seed="2" result="t"></feTurbulence>
 <feDisplacementMap in="SourceGraphic" in2="t" scale="14" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap><feGaussianBlur stdDeviation="1.4"></feGaussianBlur></filter>
 <filter id="bf-streak" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.003 0.07" numOctaves="2" seed="31"></feTurbulence>
 <feColorMatrix values="0 0 0 0 1  0 0 0 0 0.95  0 0 0 0 0.82  2 0 0 0 -1"></feColorMatrix></filter>
+<filter id="bf-b05" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.6"></feGaussianBlur></filter>
 <filter id="bf-b1" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1"></feGaussianBlur></filter>
 <filter id="bf-b2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"></feGaussianBlur></filter>
 <filter id="bf-b6" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
@@ -346,40 +356,61 @@ def scene(rnd):
 '''
     # mountain ranges, far to near: peaks (centre, height, left width, right width), colour, shade, roughness
     ranges = [
-        ([(120, 80, 90, 120), (505, 168, 52, 78), (610, 112, 40, 60), (760, 146, 58, 46), (985, 104, 70, 96), (1170, 80, 90, 80),
-          (1370, 116, 60, 84), (1560, 76, 100, 90)], '#aaa68e', '#8e8b76', 5),
-        ([(40, 56, 80, 90), (400, 112, 38, 56), (575, 72, 50, 60), (880, 96, 40, 52), (1080, 62, 60, 80), (1275, 80, 46, 62), (1470, 52, 70, 90)],
+        ([(120, 80, 110, 140), (505, 150, 70, 96), (640, 104, 56, 70), (770, 132, 74, 62), (985, 98, 86, 110), (1170, 76, 100, 96),
+          (1370, 106, 76, 96), (1560, 72, 110, 100)], '#aca78f', '#8e8b76', 5),
+        ([(40, 56, 90, 100), (400, 100, 50, 66), (575, 68, 60, 70), (880, 88, 52, 62), (1080, 58, 70, 90), (1275, 74, 56, 72), (1470, 50, 80, 96)],
          '#8b8e74', '#6c705b', 4),
         ([(250, 42, 120, 160), (690, 58, 90, 120), (845, 38, 70, 90), (1320, 36, 120, 140), (1560, 30, 100, 100)], '#5f6a4e', '#48523c', 3),
     ]
     hills = ''
+    hz = ['#efdcae', '#ead6a6', '#e2cf9e']
     for i, (peaks, col, shade, rough) in enumerate(ranges):
         prof = range_profile(rnd, peaks, H + 4, rough)
         top = min(y for _, y in prof)
         d += (f'<linearGradient id="bf-h{i}" x1="0" y1="{f(top)}" x2="0" y2="{H}" gradientUnits="userSpaceOnUse">'
-              f'<stop offset="0" stop-color="{col}"></stop><stop offset="0.55" stop-color="{col}" stop-opacity="0.9"></stop>'
-              f'<stop offset="1" stop-color="#eedcae"></stop></linearGradient>')
+              f'<stop offset="0" stop-color="{col}"></stop><stop offset="0.5" stop-color="{col}"></stop>'
+              f'<stop offset="1" stop-color="{hz[i]}"></stop></linearGradient>')
+        # each mountain is its own mass, the taller ones behind, with haze settling at its foot
+        for j, pk in enumerate(sorted(peaks, key=lambda p: -p[1])):
+            pp = [(x, y) for x, y in range_profile(rnd, [pk], H + 4, rough) if y < H + 3]
+            if len(pp) < 3:
+                continue
+            P = f'{f(pp[0][0])},{H + 6} {pts_str(pp)} {f(pp[-1][0])},{H + 6}'
+            cid = f'bf-p{i}{j}'
+            tone = rnd.uniform(-0.06, 0.06)
+            hills += (f'<clipPath id="{cid}"><polygon points="{P}"></polygon></clipPath>'
+                      f'<polygon points="{P}" fill="url(#bf-h{i})"></polygon>'
+                      f'<g clip-path="url(#{cid})"><polygon points="{P}" fill="{shade}" opacity="{0.7 + tone:.2f}" '
+                      f'transform="translate({10 - i * 2} {5 - i})" filter="url(#bf-b{"6" if i == 0 else "2"})"></polygon></g>')
+            c, a, wl, wr = pk
+            hills += (f'<ellipse cx="{f(c)}" cy="{f(H + 4 - a * 0.05)}" rx="{f((wl + wr) * 1.5)}" ry="{f(a * 0.42)}" fill="{hz[i]}" '
+                      f'opacity="{0.75 - i * 0.12:.2f}" filter="url(#bf-b12)"></ellipse>')
         P = f'-20,{H + 6} {pts_str(prof)} 1620,{H + 6}'
         d += f'<clipPath id="bf-hc{i}"><polygon points="{P}"></polygon></clipPath>'
-        hills += f'<polygon points="{P}" fill="url(#bf-h{i})"></polygon><g clip-path="url(#bf-hc{i})">'
-        # light from the upper left: an offset darker copy leaves lit rims on the left-facing slopes
-        hills += f'<polygon points="{P}" fill="{shade}" opacity="0.75" transform="translate({9 - i * 2} {4 - i})" filter="url(#bf-b{"6" if i == 0 else "2"})"></polygon>'
-        hills += f'<rect width="1600" height="{H + 6}" fill="#fff" filter="url(#bf-gul)" opacity="{[0.35, 0.45, 0.55][i]}"></rect>'
+        hills += f'<g clip-path="url(#bf-hc{i})"><rect width="1600" height="{H + 6}" fill="#fff" filter="url(#bf-gul)" opacity="{[0.3, 0.4, 0.5][i]}"></rect>'
         if i == 2:
             hills += f'<rect width="1600" height="{H + 6}" fill="#fff" filter="url(#bf-tex)" opacity="0.7"></rect>'
-        # haze lying at the foot of each range
-        hills += f'<rect x="-40" y="{H - 70 + i * 12}" width="1680" height="{90 - i * 14}" fill="url(#bf-mistv)"></rect>'
-        hills += '</g>'
+        hills += f'<rect x="-40" y="{H - 50 + i * 10}" width="1680" height="{70 - i * 12}" fill="url(#bf-mistv)"></rect></g>'
         if i == 2:
-            # a forested crest: overlapping crowns along the ridge, and a few pines
             crowns = ''
             for (x, y) in prof:
                 if y < H - 3 and rnd.random() < 0.8:
                     r = rnd.uniform(1.6, 4.2)
                     crowns += f'M{f(x - r)},{f(y + r * 0.8)}a{f(r)},{f(r * 1.1)} 0 0 1 {f(2 * r)},0z'
             hills += f'<path d="{crowns}" fill="#56614a" filter="url(#bf-b1)"></path>'
-        if i < 2:
-            hills += f'<rect x="-40" y="{H - 30}" width="1680" height="40" fill="#f2e2b8" opacity="0.5" filter="url(#bf-b12)"></rect>'
+            pines = ''
+            for px in (648, 674, 706):
+                py = min(y for x, y in prof if abs(x - px) < 6) + 2
+                ht = rnd.uniform(12, 17)
+                lean = rnd.uniform(-4, 4)
+                pines += f'<path d="M{f(px - 0.7)},{f(py)}Q{f(px + lean * 0.2)},{f(py - ht * 0.5)} {f(px + lean)},{f(py - ht)}L{f(px + lean + 0.5)},{f(py - ht)}Q{f(px + lean * 0.3 + 0.6)},{f(py - ht * 0.5)} {f(px + 0.7)},{f(py)}Z"></path>'
+                for k in range(3):
+                    t = 0.45 + k * 0.25
+                    tx, ty = px + lean * t + rnd.uniform(-2, 2), py - ht * t
+                    wd = (4.2 - k * 1.1) * rnd.uniform(1.2, 1.8)
+                    for _ in range(5):
+                        pines += f'<ellipse cx="{f(tx + rnd.uniform(-wd, wd) * 0.7)}" cy="{f(ty + rnd.uniform(-0.6, 0.8))}" rx="{f(rnd.uniform(1.2, 2.4))}" ry="{f(rnd.uniform(0.7, 1.2))}"></ellipse>'
+            hills += f'<g fill="#4f5944" opacity="0.75" filter="url(#bf-b05)">{pines}</g>'
     d += ('<linearGradient id="bf-mistv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e3ba" stop-opacity="0"></stop>'
           '<stop offset="1" stop-color="#f3e3ba" stop-opacity="0.85"></stop></linearGradient>')
     d += '</defs>'
@@ -463,8 +494,8 @@ def scene(rnd):
     # ceiling, back lintel, back columns
     pav += f'<polygon points="880,150 1620,150 1620,{f(top_b)} {f(cols_b[0] - 20)},{f(top_b)}" fill="#2e2119"></polygon>'
     raf = ''
-    for i in range(30):
-        xf = 880 + i * 26
+    for i in range(28):
+        xf = 936 + i * 26
         raf += f'M{f(xf)},192L{f(xf + (VPX - xf) * k)},{f(top_b)}'
     pav += f'<path d="{raf}" stroke="#5a4232" stroke-width="2.2" opacity="0.6"></path>'
     pav += f'<rect x="{f(cols_b[0] - 12)}" y="{f(top_b - 3)}" width="{f(1620 - cols_b[0])}" height="13" fill="#3e2419"></rect>'
@@ -476,13 +507,15 @@ def scene(rnd):
     pav += f'<path d="M{pts_str(eave)} L1620,0 L1004,0 C962,40 902,88 860,118Z" fill="url(#bf-roof)"></path>'
     tiles = ''
     for i in range(42):
-        x0 = 898 + i * 17.5
+        x0 = 898 + i * 17.5 + math.sin(i * 2.7) * 1.4
         top_x = 1004 + (x0 - 898) * 0.92
         tiles += f'M{f(x0)},{f(152 if x0 > 930 else 150)}C{f(x0 + 4)},100 {f(top_x - 8)},40 {f(top_x)},0'
     pav += f'<path d="{tiles}" stroke="#2c2c27" stroke-width="6" opacity="0.4" fill="none" filter="url(#bf-b1)"></path>'
     pav += f'<path d="{tiles}" stroke="#c8bd9c" stroke-width="1.6" opacity="0.3" fill="none" transform="translate(-3.5 0)" filter="url(#bf-b1)"></path>'
     pav += '<path d="M860,118C902,88 962,40 1004,0" fill="none" stroke="#2e2d28" stroke-width="9"></path><path d="M858,116C900,86 960,38 1002,-2" fill="none" stroke="#d8cba4" stroke-width="1.6" opacity="0.6"></path>'
-    pav += f'<rect width="1600" height="160" fill="#fff" filter="url(#bf-tex)" opacity="0.35" clip-path="url(#bf-rfc)"></rect>'
+    pav += (f'<rect width="1600" height="160" fill="#fff" filter="url(#bf-tex)" opacity="0.35" clip-path="url(#bf-rfc)"></rect>'
+            f'<rect width="1600" height="160" fill="#fff" filter="url(#bf-moss)" opacity="0.55" clip-path="url(#bf-rfc)"></rect>'
+            '<ellipse cx="960" cy="60" rx="160" ry="90" fill="#ffe7b0" opacity="0.16" filter="url(#bf-b20)" clip-path="url(#bf-rfc)"></ellipse>')
     d_roof = f'<clipPath id="bf-rfc"><path d="M{pts_str(eave)} L1620,0 L1004,0 C962,40 902,88 860,118Z"></path></clipPath>'
     pav = d_roof + pav
     pav += f'<path d="M{pts_str(eave)} L1620,176 L1300,178 L1100,176 L960,170 L900,158 Z" fill="#2a1e17"></path>'
@@ -492,7 +525,8 @@ def scene(rnd):
         if x0 > 1625:
             break
         yy = 150 + 6 * math.sin(min(1, (x0 - 860) / 160) * math.pi / 2)
-        ends += f'M{f(x0 - 5)},{f(yy + 1)}a5,5 0 0 0 10,0z'
+        er = 5 + math.sin(i * 1.9) * 0.5
+        ends += f'M{f(x0 - er)},{f(yy + 1 + math.sin(i * 3.1) * 0.6)}a{f(er)},{f(er)} 0 0 0 {f(2 * er)},0z'
     pav += f'<path d="{ends}" fill="#3e3d37"></path><path d="{ends}" fill="none" stroke="#bfb393" stroke-width="0.8" opacity="0.5"></path>'
     rends = ''
     for i in range(46):
@@ -526,6 +560,10 @@ def scene(rnd):
     b += mat
     b += f'<g transform="translate({SX} {SY}) scale({SS})">{sleeper()}</g>'
 
+    for (rx_, ry_, rw, rh) in [(892, 532, 34, 12), (918, 536, 18, 7), (1608, 532, 30, 10)]:
+        b += (f'<path d="M{rx_ - rw / 2},{ry_} C{rx_ - rw * 0.4},{ry_ - rh} {rx_ + rw * 0.2},{ry_ - rh * 1.1} {rx_ + rw / 2},{ry_} Z" fill="#5c5748"></path>'
+              f'<path d="M{rx_ - rw * 0.45},{ry_ - rh * 0.3} C{rx_ - rw * 0.35},{ry_ - rh * 0.9} {rx_},{ry_ - rh * 1.05} {rx_ + rw * 0.15},{ry_ - rh * 0.95}" fill="none" stroke="#e8d8b0" stroke-opacity="0.45" stroke-width="1.2"></path>'
+              f'<ellipse cx="{rx_}" cy="{ry_ + 1}" rx="{rw * 0.6}" ry="1.6" fill="#f0e2bc" opacity="0.3"></ellipse>')
     # standing lotus leaves, blooms and buds
     lot = ''
     for (x, yw, h, r, tilt, lean) in [(1590, 640, 90, 46, -6, -10), (1400, 620, 70, 40, 5, 6), (1520, 600, 100, 34, -8, -14), (1340, 650, 50, 44, 3, 0),
@@ -539,25 +577,37 @@ def scene(rnd):
     b += lot
 
     # ---- the willow, backlit, framing the left
-    trunk = ('M10,700 C34,600 66,520 112,430 C150,352 160,282 190,204 C212,146 246,92 296,40 L326,46 C288,96 262,150 246,212 '
-             'C230,290 210,362 182,440 C156,520 146,600 156,700 Z')
-    b += f'<path d="{trunk}" fill="#2c271f"></path>'
-    b += f'<clipPath id="bf-tc"><path d="{trunk}"></path></clipPath><rect width="400" height="700" fill="#fff" filter="url(#bf-bark)" clip-path="url(#bf-tc)" opacity="0.5"></rect>'
-    b += '<path d="M326,46C288,96 262,150 246,212C230,290 210,362 182,440" fill="none" stroke="#f2d49a" stroke-width="3" opacity="0.45" filter="url(#bf-b2)"></path>'
-    branches = [('M300,40 C380,20 470,24 560,46 C620,60 680,58 760,46', 4), ('M246,120 C330,98 420,108 500,130', 2.6),
-                ('M196,200 C140,170 90,150 20,150', 2.6), ('M326,46 C380,0 440,-10 520,-6', 3.4), ('M500,40 C560,10 640,4 720,10', 2)]
+    left = [(0, 700), (30, 610), (70, 520), (104, 446), (132, 380), (150, 320), (166, 262), (186, 206), (214, 150), (250, 98), (296, 44)]
+    right = [(330, 50), (292, 98), (268, 146), (254, 196), (246, 238), (236, 290), (220, 352), (196, 424), (170, 500), (152, 580), (150, 700)]
+    trunk = catmull(left + right)
+    fork = catmull([(196, 214), (170, 160), (140, 110), (104, 72), (60, 44), (66, 36), (112, 62), (150, 98), (184, 146), (214, 196)])
+    b += f'<path d="{trunk}" fill="#2a251d"></path><path d="{fork}" fill="#2a251d"></path>'
+    b += (f'<clipPath id="bf-tc"><path d="{trunk}"></path><path d="{fork}"></path></clipPath>'
+          '<rect width="400" height="700" fill="#fff" filter="url(#bf-bark)" clip-path="url(#bf-tc)" opacity="0.55"></rect>')
+    b += ('<path d="M330,50C292,98 268,146 254,196C246,238 236,290 220,352C208,392 196,424 186,452" fill="none" stroke="#f2d49a" stroke-width="3.4" opacity="0.5" filter="url(#bf-b2)"></path>'
+          '<path d="M214,196C184,146 150,98 112,62" fill="none" stroke="#f2d49a" stroke-width="2" opacity="0.35" filter="url(#bf-b2)"></path>')
+    branches = [('M300,44 C380,20 470,24 560,46 C620,60 680,58 760,46', 4.2), ('M250,110 C330,92 420,104 500,128', 2.8),
+                ('M140,110 C100,96 60,98 10,112', 2.6), ('M326,46 C380,0 440,-10 520,-6', 3.6), ('M500,40 C560,10 640,4 720,10', 2.2),
+                ('M66,40 C40,30 20,30 -10,40', 2.4), ('M420,30 C460,60 520,80 600,90', 1.8)]
     for bd, w in branches:
-        b += f'<path d="{bd}" fill="none" stroke="#2c271f" stroke-width="{w}"></path>'
-    for depth, (n, col, op) in enumerate([(50, '#7d8a5a', 0.55), (60, '#4f5e34', 0.9)]):
-        fr_stems, fr_leaves = '', ''
+        b += f'<path d="{bd}" fill="none" stroke="#2a251d" stroke-width="{w}" stroke-linecap="round"></path>'
+    # foliage gathered along the branches, glowing where the sun comes through
+    clumps = ''
+    for _ in range(46):
+        x = rnd.uniform(-20, 780)
+        y = rnd.uniform(-20, 70) if x > 220 else rnd.uniform(0, 140)
+        dsun = math.hypot(x - SUN[0], y - SUN[1])
+        col = '#a4a862' if dsun < 220 else ('#6f7a46' if dsun < 420 else '#4e5c34')
+        clumps += f'<ellipse cx="{f(x)}" cy="{f(y)}" rx="{f(rnd.uniform(20, 60))}" ry="{f(rnd.uniform(8, 22))}" fill="{col}" opacity="{f(rnd.uniform(0.35, 0.7))}"></ellipse>'
+    b += f'<g filter="url(#bf-b6)">{clumps}</g>'
+    for depth, (n, col, op, blur) in enumerate([(40, '#86915e', 0.6, 'b2'), (34, '#56653a', 0.9, 'b05')]):
+        fr_leaves = ''
         for _ in range(n):
             x = rnd.uniform(0, 780)
-            y = rnd.uniform(0, 50) if x > 280 else rnd.uniform(100, 180)
-            st, lv = frond(rnd, x, y, rnd.uniform(110, 300) * (0.8 if depth == 0 else 1), rnd.uniform(-0.6, 0.6), 1.0, 0.8)
-            fr_stems += st
+            y = rnd.uniform(0, 50) if x > 260 else rnd.uniform(30, 140)
+            _, lv = frond(rnd, x, y, rnd.uniform(110, 300) * (0.85 if depth == 0 else 1), rnd.uniform(-0.6, 0.6), 1.0, 0.8)
             fr_leaves += lv
-        b += (f'<g opacity="{op}"{" filter=\"url(#bf-b1)\"" if depth == 0 else ""}><path d="{fr_stems}" fill="none" stroke="#3c4a2e" stroke-width="0.6" stroke-opacity="0.5"></path>'
-              f'<path d="{fr_leaves}" fill="{col}"></path></g>')
+        b += f'<path d="{fr_leaves}" fill="{col}" opacity="{op}" filter="url(#bf-{blur})"></path>'
     # light shafts from the sun through the willow
     rays = ''
     for (a0, a1, op) in [(28, 31, 0.16), (36, 38, 0.12), (44, 47.5, 0.14), (55, 57, 0.1), (20, 22, 0.1)]:
@@ -570,14 +620,28 @@ def scene(rnd):
                   '<mask id="bf-mray" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="700"><rect width="1600" height="700" fill="url(#bf-rayg)"></rect></mask></defs>', 1)
     b += f'<ellipse cx="{SUN[0]}" cy="{SUN[1]}" rx="120" ry="110" fill="#fff6dc" opacity="0.35" filter="url(#bf-b20)"></ellipse>'
     b += '<path d="M0,520 C120,530 300,580 420,700 L0,700Z" fill="#26261d"></path>'
+    b += '<rect width="1600" height="700" fill="#f0b860" opacity="0.06"></rect>'
     b += '<rect width="1600" height="700" fill="url(#bf-vig)"></rect>' + grain_rect()
 
     # ---- animated layers
     layers = []
     mist = ('<defs><radialGradient id="bf-mist"><stop offset="0" stop-color="#f8edd0" stop-opacity="0.55"></stop>'
             '<stop offset="1" stop-color="#f8edd0" stop-opacity="0"></stop></radialGradient></defs>')
-    for (cx, cy, rx, ry, dur, dl) in [(420, 302, 380, 22, 60, 0), (1000, 320, 420, 18, 80, -30), (700, 262, 260, 14, 70, -12)]:
+    for (cx, cy, rx, ry, dur, dl) in [(530, 304, 270, 20, 60, 0), (580, 326, 240, 12, 47, -30), (590, 262, 230, 14, 70, -12)]:
         mist += f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#bf-mist)" style="animation:hx-drift {dur}s ease-in-out {dl}s infinite"></ellipse>'
+    # egrets crossing far off, slowly
+    for (y, sc, dur, dl) in [(182, 0.9, 170, -60), (196, 0.75, 170, -64)]:
+        mist += (f'<g style="animation:hx-proc {dur}s linear {dl}s infinite"><g transform="translate(0 {y}) scale({sc})">'
+                 '<path d="M-6,0C-3,-1 3,-1 6,0C3,1.4 -3,1.4 -6,0ZM6,0L9,-1.6L10.4,-1.2L8,0.6Z" fill="#f6f0e0"></path><path d="M-6,0L-11,1" stroke="#6a6250" stroke-width="0.6"></path>'
+                 '<path d="M-2,0C-4,-6 -8,-9 -13,-10C-9,-6 -6,-3 2,0ZM-2,0C-4,6 -8,9 -13,10C-9,6 -6,3 2,0Z" fill="#efe8d4" '
+                 f'style="transform-box:fill-box;transform-origin:50% 50%;animation:hx-butterfly-egret 1.6s ease-in-out {f(dl / 9)}s infinite"></path></g></g>')
+    # glints on the water under the sun
+    for _ in range(14):
+        x, y = rnd.uniform(260, 620), rnd.uniform(352, 430)
+        w = 4 + (y - H) * 0.3 * rnd.uniform(0.5, 1.2)
+        dur = rnd.uniform(1.8, 3.6)
+        mist += (f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(0.8 + (y - H) * 0.012)}" rx="0.5" fill="#fff6dc" fill-opacity="0.8" '
+                 f'style="animation:hx-tw {f(dur)}s ease-in-out {f(-rnd.uniform(0, dur))}s infinite"></rect>')
     layers.append(mist)
     sw = ''
     for i in range(14):
@@ -587,7 +651,33 @@ def scene(rnd):
         dur = rnd.uniform(5, 8)
         sw += (f'<g style="transform-box:fill-box;transform-origin:50% 0;animation:hx-butterfly-sway {f(dur)}s ease-in-out {f(-rnd.uniform(0, dur))}s infinite">'
                f'<path d="{lv}" fill="{rnd.choice(("#5a6a3a", "#66753e", "#4f6036"))}"></path></g>')
-    layers.append(sw)
+    # willow leaves letting go, and the rings where they touch the water
+    fall = ''
+    for (x, y, dur, dl, col) in [(520, 150, 17, -3, '#8c8f4c'), (660, 175, 23, -14, '#7a8644'), (1440, 420, 29, -8, 'url(#bf-petal)')]:
+        if col.startswith('url'):
+            leafd = 'M0,-5C3,-3 3,3 0,5C-3,3 -3,-3 0,-5Z'
+        else:
+            leafd = 'M0,-6C1.6,-3 1.6,3 0,6C-1.6,3 -1.6,-3 0,-6Z'
+        sc = 0.4 if col.startswith('url') else 1
+        fall += (f'<g transform="translate({x} {y}) scale(1 {sc})"><g style="animation:hx-butterfly-fall {dur}s linear {dl}s infinite">'
+                 f'<path d="{leafd}" fill="{col}" transform="scale(1 {f(1 / sc)})"></path></g></g>')
+        lx, ly = x + 36, y + 238 * sc + 2
+        for k in range(2):
+            fall += (f'<ellipse cx="{lx}" cy="{f(ly)}" rx="{24 + k * 10}" ry="{f((24 + k * 10) * (0.1 + (ly - H) / 1200))}" fill="none" stroke="#fbf0d4" stroke-width="0.9" '
+                     f'vector-effect="non-scaling-stroke" style="transform-box:fill-box;transform-origin:center;animation:hx-butterfly-ring {dur}s ease-out {f(dl - k * 0.5)}s infinite"></ellipse>')
+    layers.append(sw + fall)
+    # dappled sun through the willow, on the floor of the pavilion and on the water
+    dap = ('<defs><radialGradient id="bf-dap"><stop offset="0" stop-color="#fff0c4" stop-opacity="0.5"></stop>'
+           '<stop offset="1" stop-color="#fff0c4" stop-opacity="0"></stop></radialGradient></defs>')
+    for (x, y, rx, ry, dur, dl) in [(922, 470, 26, 5, 5.3, -1), (962, 452, 18, 4, 4.1, -3), (1004, 476, 22, 4, 6.2, -2), (884, 486, 20, 4, 4.7, -4),
+                                    (240, 382, 60, 5, 6.8, -2), (330, 400, 44, 4, 5.1, -4), (150, 412, 50, 5, 7.3, -1)]:
+        dap += f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="url(#bf-dap)" style="animation:hx-breathe {dur}s ease-in-out {dl}s infinite"></ellipse>'
+    # the sleeper breathing: the lit line of his back rises and falls
+    top = [p for p in ROBE[3:16]]
+    sliver = catmull(top + [(x, y + 3.2) for x, y in reversed(top)])
+    breath = (f'<g transform="translate({SX} {SY}) scale({SS})"><path d="{sliver}" fill="#f6ecd2" '
+              f'style="animation:hx-butterfly-rise 5.4s ease-in-out infinite"></path></g>')
+    layers.append(dap + breath)
     fl = 'hx-butterfly-flap 1.15s ease-in-out'
     flw = 'hx-butterfly-flap .7s ease-in-out'
     bf = '<defs>' + wing_defs() + '</defs>'

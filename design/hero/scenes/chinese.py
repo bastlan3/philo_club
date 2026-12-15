@@ -21,10 +21,11 @@ META = {
 
 # @keyframes used only by this scene (hx-chinese-*). One story loop of 24 s drives the slips, the
 # reach and the visitor outside; the lamp and the pen run on their own shorter loops.
-KEYFRAMES = """@keyframes hx-chinese-reach{0%,55%{transform:translate(0,0)}62%,66%{transform:translate(44px,-26px)}73%,100%{transform:translate(0,0)}}@keyframes hx-chinese-flat{0%,56%{opacity:1}58%,75%{opacity:0}79%,100%{opacity:1}}@keyframes hx-chinese-held{0%,56%{opacity:0}59%,65.8%{opacity:1}66%,100%{opacity:0}}
-@keyframes hx-chinese-out{0%,65.8%{opacity:0;transform:translateY(0)}66%{opacity:1;transform:translateY(0)}71%{opacity:1;transform:translateY(-58px)}71.2%,100%{opacity:0;transform:translateY(-58px)}}@keyframes hx-chinese-in{0%,77%{transform:translateY(-62px)}83%,86%{transform:translateY(0)}89%,100%{transform:translateY(30px)}}@keyframes hx-chinese-inf{0%,77%{opacity:0}77.3%,96%{opacity:1}100%{opacity:0}}
-@keyframes hx-chinese-land{0%,86%{transform:scaleY(1)}89%,100%{transform:scaleY(.22)}}@keyframes hx-chinese-feet{0%,28%{transform:translateX(-260px)}36%,64%{transform:translateX(0)}68%,72%{transform:translateX(12px)}76%,88%{transform:translateX(-4px)}97%,100%{transform:translateX(300px)}}
+KEYFRAMES = """@keyframes hx-chinese-reach{0%,55%{transform:translate(0,0)}62%,66%{transform:translate(20px,-26px)}73%,100%{transform:translate(0,0)}}@keyframes hx-chinese-flat{0%,56%{opacity:1}58%,75%{opacity:0}79%,100%{opacity:1}}@keyframes hx-chinese-held{0%,56%{opacity:0}59%,65.8%{opacity:1}66%,100%{opacity:0}}
+@keyframes hx-chinese-out{0%,65.8%{opacity:0;transform:translateY(0)}66%{opacity:1;transform:translateY(0)}71%{opacity:1;transform:translateY(-30px)}71.2%,100%{opacity:0;transform:translateY(-30px)}}@keyframes hx-chinese-in{0%,77%{transform:translateY(-30px)}83%,100%{transform:translateY(0)}}@keyframes hx-chinese-inf{0%,77%{opacity:0}77.3%,96%{opacity:1}100%{opacity:0}}
+@keyframes hx-chinese-land{0%,86%{transform:scaleY(1)}88.5%,100%{transform:scaleY(.25)}}@keyframes hx-chinese-feet{0%,28%{transform:translateX(-260px)}36%,64%{transform:translateX(0)}68%,72%{transform:translateX(12px)}76%,88%{transform:translateX(-4px)}97%,100%{transform:translateX(300px)}}
 @keyframes hx-chinese-slot{0%,65%,72%,77%,87%,100%{opacity:0}67%,70%,79%,85%{opacity:1}}@keyframes hx-chinese-write{0%,100%{transform:translate(0,0)}20%{transform:translate(1.6px,-.8px)}40%{transform:translate(3px,.4px)}55%{transform:translate(1.2px,1px)}75%{transform:translate(4px,-.6px)}90%{transform:translate(2px,.6px)}}
+@keyframes hx-chinese-trace{0%,100%{transform:translate(0,0)}58%,62%{transform:translate(9px,-1px)}70%{transform:translate(-1px,5px)}84%{transform:translate(0,0)}}@keyframes hx-chinese-lift{0%,78.5%,89%,100%{transform:rotate(0);opacity:0}79%{transform:rotate(0);opacity:1}81%{transform:rotate(16deg)}83.5%{transform:rotate(5deg)}85.5%{transform:rotate(9deg)}88%{transform:rotate(0);opacity:1}}
 @keyframes hx-chinese-flick{0%,100%{opacity:.86}4%{opacity:.7}6%{opacity:.92}31%{opacity:.84}33%{opacity:.62}34%{opacity:.9}61%{opacity:.88}74%{opacity:.8}76%{opacity:.95}}"""
 
 # ------------------------------------------------------------------ geometry
@@ -231,6 +232,15 @@ def book_row(rnd, x0, x1, ybase, hmax, s, lean_ok=True):
     return o
 
 
+def slip_row(x, y, w, h, glyphs, paper, ink=0.8):
+    """A wide slip with characters written in a row."""
+    gs = min(h * 0.7, (w - 6) / (len(glyphs) * 1.08))
+    x0 = x + (w - gs * 1.08 * len(glyphs) + gs * 0.08) / 2
+    o = f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" fill="{paper}"></rect>'
+    o += f'<rect x="{f(x)}" y="{f(y + h - 1.4)}" width="{f(w)}" height="1.4" fill="#000" opacity="0.18"></rect>'
+    return o + ''.join(use(g, x0 + i * gs * 1.08, y + (h - gs) / 2, gs / 100, fill='#1d140e', op=ink) for i, g in enumerate(glyphs))
+
+
 def slip(x, y, w, h, rot, glyphs=None, ink=0.75, paper='#e4d6b8'):
     """A paper slip (top-left x,y) with an optional list of (glyph id) in a column."""
     o = f'<g transform="rotate({f(rot)} {f(x + w / 2)} {f(y + h / 2)})">'
@@ -245,8 +255,9 @@ def slip(x, y, w, h, rot, glyphs=None, ink=0.75, paper='#e4d6b8'):
 DOX0, DOX1 = 1190, 1390                     # door (wall plane)
 SLX0, SLX1, SLY = 1250, 1330, 356           # letter slot (opening top edge)
 MX, MY = 1140, 532                          # the man's seat
-TX, TY = 44, -26                            # the reach: hand from the desk to the slot
-SW, SH = 40, 58                             # slip size at the slot
+TX, TY = 20, -26                            # the reach: hand from the desk to the slot
+SW, SH = 50, 26                             # answer slip size at the slot
+SLIP_C, SLIP_C2 = '#c68c4c', '#b98044'     # slip paper as the lamp lights it there
 OSX = (SLX0 + SLX1) / 2 - SW / 2
 
 
@@ -279,9 +290,9 @@ def scene(rnd):
           '<stop offset="0.5" stop-color="#fff" stop-opacity="0.04"></stop><stop offset="0.8" stop-color="#000" stop-opacity="0.12"></stop><stop offset="1" stop-color="#000" stop-opacity="0.55"></stop></linearGradient>'
           '<linearGradient id="cb-sv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.12"></stop><stop offset="0.5" stop-color="#000" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity="0.45"></stop></linearGradient>'
           # light: multiply map, falls off from the lamp
-          f'<radialGradient id="cb-lmap" cx="{LX + 50}" cy="{LY + 60}" r="1000" gradientUnits="userSpaceOnUse">'
-          '<stop offset="0" stop-color="#fff4e0"></stop><stop offset="0.1" stop-color="#f4cc94"></stop><stop offset="0.24" stop-color="#b07a48"></stop>'
-          '<stop offset="0.42" stop-color="#5a3a22"></stop><stop offset="0.66" stop-color="#28190f"></stop><stop offset="1" stop-color="#120b07"></stop></radialGradient>'
+          f'<radialGradient id="cb-lmap" cx="{LX + 110}" cy="{LY + 70}" r="1050" fx="{LX + 40}" fy="{LY + 50}" gradientUnits="userSpaceOnUse">'
+          '<stop offset="0" stop-color="#fff4e0"></stop><stop offset="0.1" stop-color="#f6d29c"></stop><stop offset="0.24" stop-color="#c08a54"></stop>'
+          '<stop offset="0.42" stop-color="#5e3e25"></stop><stop offset="0.66" stop-color="#28190f"></stop><stop offset="1" stop-color="#120b07"></stop></radialGradient>'
           f'<radialGradient id="cb-glow" cx="{LX + 20}" cy="{LY + 40}" r="300" gradientUnits="userSpaceOnUse">'
           '<stop offset="0" stop-color="#ffcf8a" stop-opacity="0.5"></stop><stop offset="0.35" stop-color="#ff9e48" stop-opacity="0.14"></stop><stop offset="1" stop-color="#ff8a30" stop-opacity="0"></stop></radialGradient>'
           '<radialGradient id="cb-vig" cx="1120" cy="360" r="1000" gradientUnits="userSpaceOnUse"><stop offset="0.42" stop-color="#000" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity="0.6"></stop></radialGradient>'
@@ -329,7 +340,7 @@ def scene(rnd):
         t = k / 11
         x = la[0] + (lb[0] - la[0]) * t; y = la[1] + (lb[1] + 40 - la[1]) * t
         bc += f'<rect x="{f(x)}" y="{f(y)}" width="{f(52 + 8 * t)}" height="4.5" fill="#3e2614"></rect><rect x="{f(x)}" y="{f(y)}" width="{f(52 + 8 * t)}" height="1" fill="#c08850" opacity="0.3"></rect>'
-    b += f'<defs><clipPath id="cb-bcclip"><polygon points="{pts([P(BX0, -40, sB), P(BX1, -40, sB), P(BX1, FL, sB), P(BX0, FL, sB)])}"></polygon></clipPath></defs>' + bc
+    b += f'<defs><filter id="cb-soft" x="-2%" y="-2%" width="104%" height="104%"><feGaussianBlur stdDeviation="0.7"></feGaussianBlur></filter><clipPath id="cb-bcclip"><polygon points="{pts([P(BX0, -40, sB), P(BX1, -40, sB), P(BX1, FL, sB), P(BX0, FL, sB)])}"></polygon></clipPath></defs>' + f'<g filter="url(#cb-soft)">{bc}</g>'
 
     # ---------------- narrow bookcase right of the door
     rc = ''
@@ -359,12 +370,17 @@ def scene(rnd):
             a, e = P(x0, y0, sP), P(x0 + cw - 4, y0 + ch - 4, sP)
             pr += f'<rect x="{f(a[0])}" y="{f(a[1])}" width="{f(e[0] - a[0])}" height="{f(e[1] - a[1])}" fill="#140c07"></rect>'
             pr += f'<rect x="{f(a[0])}" y="{f(a[1])}" width="{f(e[0] - a[0])}" height="5" fill="#000" opacity="0.5"></rect>'
-            n = rnd.choice([0, 1, 2, 2, 3, 4])
+            n = rnd.choice([0, 3, 5, 8, 10, 12])
+            xx = a[0] + rnd.uniform(2, 6); lean = rnd.uniform(-10, 10)
             for k in range(n):
-                hh = rnd.uniform(10, 24); ww = rnd.uniform(14, e[0] - a[0] - 6)
-                xx = a[0] + rnd.uniform(2, e[0] - a[0] - ww - 2)
-                pr += (f'<rect x="{f(xx)}" y="{f(e[1] - hh)}" width="{f(ww)}" height="{f(hh)}" fill="{rnd.choice(["#cdbd9c", "#d8c8a6", "#bfae8c", "#e0d2b2"])}" '
-                       f'transform="rotate({f(rnd.uniform(-7, 7))} {f(xx + ww / 2)} {f(e[1])})"></rect>')
+                hh = rnd.uniform(14, 26)
+                if xx > e[0] - 4:
+                    break
+                pr += (f'<rect x="{f(xx)}" y="{f(e[1] - hh)}" width="1.6" height="{f(hh)}" fill="{rnd.choice(["#b8a684", "#cdbd9c", "#a8987a", "#d6c6a4"])}" '
+                       f'transform="rotate({f(lean + rnd.uniform(-3, 3))} {f(xx)} {f(e[1])})"></rect>')
+                xx += rnd.uniform(1.8, 3.6)
+            if n and rnd.random() < 0.5:     # one slip lying flat on top, its characters showing
+                pr += (f'<rect x="{f(a[0] + 4)}" y="{f(e[1] - 30)}" width="{f(e[0] - a[0] - 10)}" height="9" fill="#cdbd9c" transform="rotate({f(rnd.uniform(-8, 8))} {f(a[0] + 10)} {f(e[1] - 26)})"></rect>')
             # little brass label holder under each hole
             pr += f'<rect x="{f((a[0] + e[0]) / 2 - 7)}" y="{f(e[1] + 1)}" width="14" height="4" fill="#a8844a" opacity="0.7"></rect>'
     pr += f'<rect x="{f(P(PX0, PY0, sP)[0])}" y="{f(P(PX0, PY0, sP)[1])}" width="{f(P(PX1, 0, sP)[0] - P(PX0, 0, sP)[0])}" height="2" fill="#d8a870" opacity="0.4"></rect>'
@@ -419,8 +435,8 @@ def scene(rnd):
     b += f'<ellipse cx="{(DOX0 + DOX1) / 2}" cy="{FL + 6}" rx="110" ry="7" fill="#9ab8cc" opacity="0.16" filter="url(#cb-b5)"></ellipse>'
     # dropped slips on the floor
     for (x, y, r) in [(1300, 664, 12), (1230, 690, -20), (980, 650, 30), (1470, 640, 4)]:
-        b += f'<g transform="translate({x} {y}) rotate({r}) scale(1 0.32)"><rect x="-16" y="-26" width="32" height="48" fill="#d4c4a2"></rect>' \
-             f'{column(G, [rnd.randrange(18) for _ in range(3)], -6, -20, 12, fill="#1d140e", op=0.6)}</g>'
+        b += f'<g transform="translate({x} {y}) rotate({r}) scale(1 0.32)"><rect x="-16" y="-26" width="32" height="48" fill="#8a7458"></rect>' \
+             f'{column(G, [rnd.randrange(18) for _ in range(3)], -6, -20, 12, fill="#1d140e", op=0.5)}</g>'
     b += f'<ellipse cx="{MX + 60}" cy="690" rx="170" ry="26" fill="#000" opacity="0.5" filter="url(#cb-b12)"></ellipse>'
     # waste basket of discarded slips
     b += ('<path d="M 1440,642 L 1500,642 L 1494,700 L 1446,700 Z" fill="#3a2a1a"></path>'
@@ -524,7 +540,25 @@ def scene(rnd):
            '<ellipse cx="1199" cy="400" rx="7" ry="2" fill="#0a0705"></ellipse><rect x="1194" y="393" width="10" height="7" fill="#241a12"></rect>'
            '<path d="M 1189,412 L 1194,402" stroke="#ffd8a0" stroke-opacity="0.35" stroke-width="1.2"></path>'
            '<path d="M 1108,414 L 1166,408" stroke="#2a3a2a" stroke-width="2.4" stroke-linecap="round"></path><path d="M 1108,413 L 1166,407" stroke="#e8c080" stroke-width="0.6" stroke-opacity="0.5"></path>')
+    # loose slips under the lamp, a crumpled one, ink stains
+    for (x, y, r, keys) in [(918, 417, -6, 3), (956, 421, 9, 2), (1404, 420, -14, 3)]:
+        it += (f'<g transform="translate({x} {y}) rotate({r}) scale(1 0.34)"><rect x="-17" y="-24" width="34" height="48" fill="#d8c29a"></rect>'
+               f'{column(G, [rnd.randrange(18) for _ in range(keys)], -6, -20, 12, fill="#1d140e", op=0.75)}</g>')
+    it += ('<path d="M 1418,404 C 1414,398 1420,392 1428,394 C 1436,392 1438,400 1434,404 C 1430,408 1420,408 1418,404 Z" fill="#b8a07a"></path>'
+           '<path d="M 1420,400 L 1428,398 M 1424,404 L 1432,398" stroke="#5a4630" stroke-width="0.8"></path>'
+           '<ellipse cx="1176" cy="416" rx="7" ry="1.6" fill="#0e0806" opacity="0.6"></ellipse><ellipse cx="1214" cy="419" rx="4" ry="1" fill="#0e0806" opacity="0.5"></ellipse>')
     b += it
+    # tally marks scratched into the plaster beside the door: he has been here a long time
+    tl_ = ''
+    for row in range(5):
+        for grp in range(4 if row < 4 else 2):
+            x0 = 1132 + grp * 13; y0 = 168 + row * 22
+            for k in range(4):
+                xx = x0 + k * 2.4 + rnd.uniform(-0.4, 0.4)
+                tl_ += f'<path d="M {f(xx)},{f(y0 + rnd.uniform(-1, 1))} l {f(rnd.uniform(-0.8, 0.8))},{f(14 + rnd.uniform(-1.5, 1.5))}"></path>'
+            tl_ += f'<path d="M {f(x0 - 2)},{f(y0 + 11)} l 12,-8"></path>'
+    b += (f'<g stroke="#1a0e06" stroke-width="1.2" stroke-opacity="0.55" fill="none" transform="translate(0.8 0.8)">{tl_}</g>'
+          f'<g stroke="#d8b088" stroke-width="0.9" stroke-opacity="0.45" fill="none">{tl_}</g>')
 
     # ---------------- lamp: brass stand, green enamel shade over the book
     A, O = (962, 254), (992, 291.5)
@@ -580,16 +614,14 @@ def scene(rnd):
              f'<rect x="{SLX0 - 6}" y="{SLY - 4}" width="{SLX1 - SLX0 + 12}" height="16" fill="#9fc0d6" opacity="0.25"></rect></g>')
     ans = [LG['ming'], LG['bai']]
     q = [LG['ni'], LG['ming'], LG['bai'], LG['ma']]
-    out = (f'<defs><clipPath id="cl-below"><rect x="{SLX0 - 20}" y="{SLY + 6}" width="{SLX1 - SLX0 + 40}" height="120"></rect></clipPath></defs>'
+    out = (f'<defs><clipPath id="cl-below"><rect x="{SLX0 - 20}" y="{SLY + 6}" width="{SLX1 - SLX0 + 40}" height="80"></rect></clipPath></defs>'
            f'<g clip-path="url(#cl-below)"><g style="animation: hx-chinese-out 24s linear infinite">'
-           + slip(OSX, SLY + 4, SW, SH, 0, ans, paper='#efe2c4') + '</g></g>')
-    inc = (f'<g clip-path="url(#cl-below)"><g style="animation: hx-chinese-in 24s ease-in infinite">'
+           + slip_row(OSX, SLY + 7, SW, SH, ans, SLIP_C) + '</g></g>')
+    inc = (f'<g clip-path="url(#cl-below)"><g style="animation: hx-chinese-in 24s ease-in-out infinite">'
            f'<g style="transform-box: fill-box; transform-origin: 50% 100%; animation: hx-chinese-land 24s ease-in infinite">'
-           f'<g style="animation: hx-chinese-inf 24s linear infinite">' + slip(OSX - 2, SLY + 4, SW + 4, SH + 6, 0, q, paper='#e9dcbd') + '</g></g></g></g>'
-           '<polygon points="1232,394 1350,394 1352,404 1230,404" fill="#4a2e18"></polygon>'
-           '<rect x="1230" y="394" width="122" height="1.4" fill="#f0c080" opacity="0.45"></rect>')
+           f'<g style="animation: hx-chinese-inf 24s linear infinite">' + slip_row((SLX0 + SLX1) / 2 - 35, SLY + 7, 70, 27, q, SLIP_C2) + '</g></g></g></g>')
     arm = right_arm(ans)
-    return dict(base=b, layers=[light + dust, feet + slotl + out + inc + arm], holes={}, bg=META['bg'])
+    return dict(base=b, layers=[light + dust, feet + slotl + out + inc + page_lift() + left_hand() + arm], holes={}, bg=META['bg'])
 
 
 # ------------------------------------------------------------------ the man, from behind (relative to MX, MY)
@@ -598,7 +630,7 @@ FACE = [(-27, -228), (-36, -218), (-39, -204), (-36, -192), (-26, -184), (-14, -
 TORSO = [(-22, -180), (-54, -174), (-72, -160), (-74, -132), (-64, -98), (-58, -60), (-58, -20), (-64, 4), (66, 4), (60, -20), (60, -60), (64, -98),
          (74, -132), (74, -160), (58, -176), (24, -181)]
 L_SLEEVE = [(-52, -176), (-80, -168), (-96, -146), (-98, -120), (-86, -106), (-70, -118), (-62, -150)]
-L_FORE = [(-96, -122), (-90, -138), (-76, -152), (-64, -158), (-58, -150), (-70, -136), (-82, -112)]
+L_FORE = [(-102, -136), (-96, -158), (-88, -174), (-78, -180), (-72, -172), (-82, -156), (-90, -130)]
 
 
 def man(rnd):
@@ -611,10 +643,7 @@ def man(rnd):
           f'<clipPath id="cb-ls"><path d="{smooth(L_SLEEVE)}"></path></clipPath></defs>')
     # left forearm reaching forward to the book, finger on a line of the rules
     o += f'<path d="{smooth(L_FORE)}" fill="#a88e70"></path>'
-    o += '<path d="M -92,-130 C -84,-144 -72,-154 -62,-158" stroke="#ffe2b0" stroke-width="2" stroke-opacity="0.55" fill="none"></path>'
-    o += ('<path d="M -68,-156 C -64,-166 -54,-170 -46,-166 C -42,-160 -46,-152 -54,-150 C -60,-148 -66,-150 -68,-156 Z" fill="#b8825a"></path>'
-          '<path d="M -50,-166 C -46,-172 -42,-176 -38,-180" stroke="#c89068" stroke-width="3.6" stroke-linecap="round"></path>'
-          '<path d="M -66,-160 C -62,-168 -54,-172 -48,-168" stroke="#ffd8a8" stroke-width="1.4" stroke-opacity="0.6" fill="none"></path>')
+    o += '<path d="M -100,-140 C -96,-156 -90,-170 -84,-178" stroke="#ffe2b0" stroke-width="2" stroke-opacity="0.55" fill="none"></path>'
     # torso: dark waistcoat with a satin back, lit from the left
     o += f'<path d="{smooth(TORSO)}" fill="#2e2822"></path>'
     o += (f'<g clip-path="url(#cb-torso)"><rect x="-100" y="-200" width="200" height="220" fill="url(#cb-fig)"></rect>'
@@ -640,7 +669,7 @@ def man(rnd):
     o += f'<g clip-path="url(#cb-face)"><path d="M -36,-222 C -42,-206 -40,-192 -30,-184" stroke="#ffd0a0" stroke-width="5" stroke-opacity="0.65" fill="none" filter="url(#cb-b2)"></path></g>'
     # head, hair (dark, grey at the side)
     o += f'<path d="{smooth(HEAD)}" fill="#2c2018"></path>'
-    o += (f'<g clip-path="url(#cb-head)"><rect x="-40" y="-270" width="80" height="90" fill="#fff" filter="url(#cb-hair)" opacity="0.28"></rect>'
+    o += (f'<g clip-path="url(#cb-head)"><rect x="-40" y="-270" width="80" height="90" fill="#fff" filter="url(#cb-hair)" opacity="0.16"></rect>'
           '<ellipse cx="-24" cy="-236" rx="18" ry="30" fill="#c89060" opacity="0.55" filter="url(#cb-b5)"></ellipse>'
           '<ellipse cx="-10" cy="-258" rx="24" ry="8" fill="#e0a870" opacity="0.35" filter="url(#cb-b2)"></ellipse>'
           '<ellipse cx="26" cy="-214" rx="20" ry="36" fill="#000" opacity="0.45" filter="url(#cb-b5)"></ellipse>'
@@ -670,29 +699,48 @@ R_SLEEVE = [(54, -177), (80, -170), (96, -150), (98, -124), (90, -108), (76, -11
 R_FORE = [(70, -96), (82, -118), (90, -132), (100, -136), (104, -128), (96, -112), (88, -90)]
 
 
+def left_hand():
+    """The left hand on the rulebook, a finger following the line it is matching."""
+    return (f'<g transform="translate({MX} {MY})"><g style="animation: hx-chinese-trace 7.4s ease-in-out infinite">'
+            # curled fingers, back of the hand, then the index finger laid along the line
+            '<path d="M -80,-186 C -78,-191 -70,-193 -64,-190 C -61,-187 -62,-183 -66,-182 Z" fill="#94603a"></path>'
+            '<path d="M -90,-172 C -90,-180 -84,-186 -74,-187 C -67,-187 -63,-184 -63,-179 C -64,-174 -70,-171 -78,-170 C -84,-169 -89,-169 -90,-172 Z" fill="#b8804e"></path>'
+            '<path d="M -66,-184 C -62,-187 -57,-190 -52,-191 C -50,-191 -49,-189 -51,-188 C -55,-186 -60,-183 -64,-180 Z" fill="#be8654"></path>'
+            '<path d="M -89,-175 C -87,-182 -81,-186 -73,-187 M -66,-185 C -61,-188 -56,-190 -52,-191" stroke="#ffe0b8" stroke-width="1.1" stroke-opacity="0.75" fill="none"></path>'
+            '<path d="M -80,-179 L -70,-181 M -78,-175 L -69,-177" stroke="#7a4a2a" stroke-width="0.7" stroke-opacity="0.45" fill="none"></path>'
+            '<path d="M -88,-170 C -80,-168 -70,-170 -64,-176" stroke="#3a2010" stroke-width="1.3" stroke-opacity="0.5" fill="none"></path></g></g>')
+
+
+def page_lift():
+    """A corner of the rulebook's page lifts in the draught when the slot is pushed open."""
+    return ('<g style="transform-box: fill-box; transform-origin: 100% 100%; animation: hx-chinese-lift 24s ease-out infinite">'
+            '<path d="M 1006,388 Q 994,386 983,391 L 984,368 Q 994,378 1006,388 Z" fill="#e6c894"></path>'
+            '<path d="M 984,370 Q 994,379 1005,388" stroke="#7a5a36" stroke-width="0.8" stroke-opacity="0.6" fill="none"></path></g>')
+
+
 def right_arm(ans):
     """The writing arm: forearm, hand, pen and the answer slip (moving), under the upper sleeve (static)."""
     o = ('<defs><linearGradient id="cl-sl" x1="50" y1="0" x2="100" y2="0" gradientUnits="userSpaceOnUse">'
-         '<stop offset="0" stop-color="#8a765c"></stop><stop offset="0.5" stop-color="#6a5a46"></stop><stop offset="1" stop-color="#3e3226"></stop></linearGradient>'
+         '<stop offset="0" stop-color="#a07a52"></stop><stop offset="0.5" stop-color="#6e5236"></stop><stop offset="1" stop-color="#3a2a1c"></stop></linearGradient>'
          '<linearGradient id="cl-fa" x1="70" y1="0" x2="104" y2="0" gradientUnits="userSpaceOnUse">'
-         '<stop offset="0" stop-color="#b08260"></stop><stop offset="1" stop-color="#5a3a26"></stop></linearGradient></defs>')
+         '<stop offset="0" stop-color="#9a6040"></stop><stop offset="1" stop-color="#4a2a16"></stop></linearGradient></defs>')
     o += f'<g transform="translate({MX} {MY})"><g style="animation: hx-chinese-reach 24s ease-in-out infinite">'
     # slip lying under the hand (being written)
-    o += ('<g style="animation: hx-chinese-flat 24s linear infinite"><polygon points="80,-114 122,-114 118,-122 84,-122" fill="#e9dcbe"></polygon>'
+    o += ('<g style="animation: hx-chinese-flat 24s linear infinite"><polygon points="80,-114 122,-114 118,-122 84,-122" fill="#b88a58"></polygon>'
           + ''.join(f'<rect x="{f(92 + k * 7.5)}" y="-119" width="5" height="1.6" fill="#1d140e" opacity="0.7"></rect>' for k in range(2)) + '</g>')
     # slip held up to the slot (lands exactly where the slot's slip starts)
     o += ('<g style="animation: hx-chinese-held 24s linear infinite">'
-          + slip(OSX - TX - MX, SLY + 4 - TY - MY, SW, SH, 0, ans, paper='#efe2c4') + '</g>')
+          + slip_row(OSX - TX - MX, SLY + 7 - TY - MY, SW, SH, ans, SLIP_C) + '</g>')
     o += f'<path d="{smooth(R_FORE)}" fill="url(#cl-fa)"></path>'
     o += ('<g style="animation: hx-chinese-write 1.7s ease-in-out infinite">'
-          '<path d="M 88,-130 C 92,-140 104,-142 110,-136 C 114,-128 108,-120 100,-120 C 92,-120 86,-124 88,-130 Z" fill="#a8704a"></path>'
+          '<path d="M 88,-130 C 92,-140 104,-142 110,-136 C 114,-128 108,-120 100,-120 C 92,-120 86,-124 88,-130 Z" fill="#94603c"></path>'
           '<path d="M 90,-134 C 94,-140 102,-142 106,-140" stroke="#ffd8a8" stroke-width="1.2" stroke-opacity="0.5" fill="none"></path>'
           '<path d="M 104,-124 L 116,-154" stroke="#1a120c" stroke-width="2.2" stroke-linecap="round"></path>'
           '<path d="M 103,-126 L 115,-154" stroke="#e8c080" stroke-width="0.7" stroke-opacity="0.5"></path></g>')
     o += '</g>'
     # upper sleeve, static, over the forearm's root
     o += f'<path d="{smooth(R_SLEEVE)}" fill="url(#cl-sl)"></path>'
-    o += '<path d="M 60,-174 C 70,-160 72,-140 70,-118" stroke="#f0d0a0" stroke-width="2" stroke-opacity="0.35" fill="none"></path>'
+    o += '<path d="M 60,-174 C 70,-160 72,-140 70,-118" stroke="#e0b080" stroke-width="2" stroke-opacity="0.3" fill="none"></path>'
     o += '<path d="M 80,-160 C 88,-144 90,-128 86,-112 M 72,-150 C 78,-140 80,-128 78,-118" stroke="#2a2018" stroke-width="1.6" stroke-opacity="0.5" fill="none"></path>'
     o += '<path d="M 76,-114 C 82,-108 88,-106 92,-108 L 90,-116 Z" fill="#4a3a2a"></path>'
     o += '</g>'
