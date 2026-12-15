@@ -1,0 +1,27 @@
+<section class="hero hero-cave" id="hero" aria-labelledby="hero-h">
+  {%- comment -%}
+    The illustration. assets/js/hero.js picks one of five scenes at random (or ?scene=name)
+    and loads only that scene's files; without JavaScript the cave is shown.
+  {%- endcomment %}
+  <div class="hero-art" id="hero-art" role="img" aria-label="Firelight flickers on a rough cave wall. Shadows of a statue, a horse, an amphora, an eagle and a tree pass slowly across it, watched by seated prisoners.">
+    <div class="hero-stage" id="hero-stage">
+      <noscript>
+        <img class="hero-layer" src="{{ '/assets/hero/cave-base.webp' | relative_url }}" alt="">
+        <img class="hero-layer hero-screen" src="{{ '/assets/hero/cave-glow.svg' | relative_url }}" alt="">
+        <img class="hero-layer" src="{{ '/assets/hero/cave.svg' | relative_url }}" alt="">
+      </noscript>
+    </div>
+  </div>
+  <div class="hero-shade"></div>
+  <div class="hero-text">
+    <div class="hero-intro">
+      <p class="hero-eyebrow">{{ site.title | escape }}</p>
+      <h1 id="hero-h">We read one text, then argue about it for ninety minutes.</h1>
+      <p class="hero-lede">{{ site.description | strip | escape }} {{ site.meeting.when | escape }}, {{ site.meeting.where | escape }}.</p>
+    </div>
+    <p class="hero-caption">
+      <span class="hero-caption-title"><span id="hero-title">Plato’s cave</span><span class="hero-caption-source"> · <span id="hero-source">Republic VII</span></span></span>
+      <span id="hero-line">Prisoners take the shadows on the wall for the world itself.</span>
+    </p>
+  </div>
+</section>

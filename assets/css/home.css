@@ -1,0 +1,409 @@
+/* Home page: the illustrated hero (_includes/hero.html, assets/js/hero.js, assets/hero/)
+   and the sessions below it. Follows design/canvas/Main.dc.html (desktop) and
+   Phone.dc.html / Mobile.dc.html (phone, light and dark). */
+
+/* ---------- Hero ----------
+   The hero is always dark, whatever the site theme: its colours are fixed. */
+
+.hero-cave  { --hero-bg: #110704; --hero-focus: -60%; }
+.hero-river { --hero-bg: #46506c; --hero-focus: -76%; }
+.hero-bat   { --hero-bg: #0b1426; --hero-focus: -66%; }
+.hero-mary  { --hero-bg: #5f5f5d; --hero-focus: -74.4%; }
+.hero-vat   { --hero-bg: #0b1a1d; --hero-focus: -75%; }
+
+.hero {
+  position: relative;
+  height: 640px;
+  overflow: hidden;
+  background: var(--hero-bg);
+  color: #F6EFE3;
+  font-family: "Inter", var(--sans);
+}
+
+.hero-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--hero-bg);
+}
+
+.hero-stage {
+  position: absolute;
+  inset: 0;
+  animation: hero-fade 1.4s ease-out both;
+}
+.hero-stage.is-loading { animation: none; opacity: 0; }
+
+.hero-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* Layers that blend with the backdrop below them (a blend inside an SVG image
+   would only see that image's own content). */
+.hero-screen { mix-blend-mode: screen; }
+.hero-soft-light { mix-blend-mode: soft-light; }
+.hero-hover { animation: hero-hover 7s ease-in-out infinite; }
+
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(10, 7, 5, .38) 0%, rgba(10, 7, 5, 0) 18%, rgba(10, 7, 5, 0) 44%, rgba(10, 7, 5, .84) 100%),
+    linear-gradient(90deg, rgba(10, 7, 5, .42) 0%, rgba(10, 7, 5, 0) 58%);
+}
+
+.hero-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 32px 52px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+
+.hero-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 660px;
+}
+
+.hero p { margin: 0; }
+
+.hero-eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #F2B98C;
+}
+
+.hero h1 {
+  margin: 0;
+  font-family: "Newsreader", var(--serif);
+  font-weight: 400;
+  font-size: clamp(40px, 2rem + 2.6vw, 58px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: #F6EFE3;
+  text-wrap: balance;
+}
+
+.hero-lede {
+  max-width: 540px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: #E6DCCB;
+}
+
+.hero-caption {
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(246, 239, 227, .35);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #D9CEBC;
+}
+.hero-caption-title {
+  font-family: "Newsreader", var(--serif);
+  font-style: italic;
+  font-size: 17px;
+  color: #F6EFE3;
+}
+.hero-caption-source {
+  font-style: normal;
+  font-family: "Inter", var(--sans);
+  font-size: 12px;
+  color: #BFB3A0;
+}
+
+@keyframes hero-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hero-hover { 0%, 100% { transform: translateY(-5px); } 50% { transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stage, .hero-layer { animation: none !important; }
+}
+
+/* ---------- Sessions ---------- */
+
+:root { --home-cancel: #8A3B12; }
+@media (prefers-color-scheme: dark) {
+  :root { --home-cancel: #F0A574; }
+}
+
+body[data-page="home"] main.wrap {
+  max-width: 1040px;
+  padding: 0 32px 96px;
+  font-family: "Inter", var(--sans);
+}
+
+/* Next session: label and date on the left, the session on the right. The card's
+   pieces (filled in by pages.js) are laid out directly on this grid. */
+.home-next {
+  margin-top: 72px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 32px;
+  padding: 40px 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+}
+#next-session, #next-session > .card { display: contents; }
+.home-next > h2,
+#next-session .meta { grid-column: 1 / span 3; }
+#next-session > *,
+#next-session > .card > * { grid-column: 4 / -1; }
+
+.home-next > h2 {
+  grid-row: 1;
+  margin: 0;
+  font-family: "Inter", var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#next-session .notice { margin: 0; }
+
+#next-session h3 {
+  grid-row: 1 / span 2;
+  margin: 0 0 16px;
+  font-family: "Newsreader", var(--serif);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+#next-session h3 a { color: var(--ink); text-decoration: none; }
+#next-session h3 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+
+#next-session .meta {
+  grid-row: 2 / span 3;
+  align-self: start;
+  margin: 14px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+#next-session .meta div { display: block; }
+#next-session .meta dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#next-session .meta div:first-child dd {
+  margin-bottom: 4px;
+  font-family: "Newsreader", var(--serif);
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+/* "Reading" label and list form one box, as "Read before" in the design. */
+#next-session h4,
+#next-session .readings {
+  max-width: 620px;
+  background: var(--surface);
+}
+#next-session h4 {
+  margin: 0;
+  padding: 16px 20px 0;
+  border-radius: 6px 6px 0 0;
+  font-family: "Inter", var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#next-session .readings {
+  margin: 0;
+  padding: 10px 20px 16px;
+  border-radius: 0 0 6px 6px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#next-session .readings li { margin: 0; font-size: 15px; line-height: 1.5; }
+#next-session .readings cite { font-family: "Newsreader", var(--serif); font-size: 17px; }
+#next-session .reading-note { color: var(--muted); }
+
+/* After that: the heading row carries the link to all sessions on its right. */
+.home-later {
+  margin-top: 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 12px;
+}
+#later-section {
+  grid-column: 1 / -1;
+  grid-row: 1 / span 2;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  align-items: baseline;
+}
+#later-section h2 {
+  grid-column: 1;
+  margin: 0;
+  font-family: "Newsreader", var(--serif);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+#later-section .session-list { grid-column: 1 / -1; }
+.home-all {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.home-later:has(#later-section[hidden]) .home-all { grid-column: 1; }
+
+#later {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#later .session-item {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 24px;
+  align-items: baseline;
+  padding: 22px 0;
+  border-top: 1px solid var(--rule);
+}
+#later .session-item:last-child { border-bottom: 1px solid var(--rule); }
+#later .session-item time {
+  padding: 0;
+  font-family: "Inter", var(--sans);
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#later .session-item > div { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 4px; }
+#later .session-item a {
+  font-family: "Newsreader", var(--serif);
+  font-size: 22px;
+  line-height: 1.3;
+  color: var(--ink);
+  text-decoration: none;
+}
+#later .session-item a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+#later .session-item-reading { flex-basis: 100%; font-size: 14px; color: var(--muted); }
+#later .is-cancelled time { color: var(--home-cancel); text-decoration: line-through; }
+#later .is-cancelled a { color: var(--muted); text-decoration: line-through; }
+#later .tag-cancelled {
+  padding: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--home-cancel);
+}
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 640px) {
+  .hero {
+    height: auto;
+    overflow: visible;
+    background: #14100D;
+  }
+  .hero-art { position: relative; inset: auto; height: 430px; }
+  /* The scene keeps its proportions and is shifted to centre its subject. */
+  .hero-stage {
+    inset: 0 auto auto 50%;
+    height: 100%;
+    aspect-ratio: 1600 / 700;
+    transform: translateX(var(--hero-focus));
+  }
+  .hero-shade {
+    bottom: auto;
+    height: 430px;
+    background: linear-gradient(180deg, rgba(20, 16, 13, .3) 0%, rgba(20, 16, 13, 0) 16%, rgba(20, 16, 13, 0) 62%, #14100D 100%);
+  }
+  .hero-text {
+    position: relative;
+    margin-top: -36px;
+    padding: 0 20px 30px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+  .hero-intro { gap: 14px; }
+  .hero-eyebrow { font-size: 12px; }
+  .hero h1 { font-size: 36px; line-height: 1.06; text-wrap: wrap; }
+  .hero-lede { font-size: 16px; line-height: 1.55; }
+  .hero-caption {
+    width: auto;
+    gap: 3px;
+    border-top-color: rgba(246, 239, 227, .28);
+  }
+  .hero-caption-title { font-size: 16px; }
+
+  body[data-page="home"] main.wrap { padding: 30px 20px 36px; }
+
+  .home-next {
+    margin-top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 0 0;
+    border-bottom: 0;
+  }
+  .home-next > h2 { font-size: 12px; }
+  #next-session h3 { order: 1; margin: 0; font-size: 27px; }
+  #next-session .meta {
+    order: 2;
+    margin: 0;
+    gap: 0;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  #next-session .meta div:first-child dd { margin: 0; font-family: inherit; font-size: inherit; line-height: inherit; color: var(--ink); }
+  #next-session h4 { order: 3; margin-bottom: -12px; padding: 14px 16px 0; border-radius: 8px 8px 0 0; font-size: 11px; }
+  #next-session .readings { order: 4; padding: 6px 16px 14px; border-radius: 0 0 8px 8px; gap: 6px; }
+  #next-session .readings li { font-size: 14px; }
+  #next-session .readings cite { font-size: 16px; }
+
+  .home-later { margin-top: 34px; }
+  #later-section h2 { font-size: 23px; }
+  .home-all { font-size: 14px; }
+  #later { margin-top: 6px; }
+  #later .session-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 14px 0;
+  }
+  #later .session-item time { font-size: 13px; }
+  #later .session-item a { font-size: 18px; }
+  #later .session-item-reading { display: none; }
+  #later .tag-cancelled { font-size: 13px; }
+}
