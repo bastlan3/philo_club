@@ -15,7 +15,7 @@ META = {
             'planks and fresh pale ones. A new plank sways on a rope hoist over a gap in the hull, a shipwright '
             'swings an adze beside a pile of old timbers, gulls glide and the harbour water glints.'),
     'bg': '#2a2026',
-    'phone_x': (858, 1494),
+    'phone_x': (837, 1473),
 }
 
 # @keyframes used only by this scene, named hx-theseus-*.
@@ -83,9 +83,9 @@ SHEER_T = sorted(sample([SHEER], 60))
 HULL = (f'M {BOW_G[0]},{BOW_G[1]} C 1020,387 1300,389 {STERN_G[0]},{STERN_G[1]} L 1474,358 '
         f'C 1470,398 1434,432 1372,{K} L 934,{K} C 914,438 906,424 904,408 C 902,394 897,382 {BOW_G[0]},{BOW_G[1]} Z')
 # stern post: rises from the keel, sweeps up and curls forward over the stern (the aphlaston)
-POST = sample([((1372, K - 1), (1442, 432), (1478, 396), (1484, 352)),
-               ((1484, 352), (1489, 318), (1492, 290), (1484, 270)),
-               ((1484, 270), (1477, 252), (1460, 246), (1450, 256)),
+POST = sample([((1372, K - 1), (1442, 432), (1476, 396), (1481, 352)),
+               ((1481, 352), (1485, 318), (1487, 290), (1480, 270)),
+               ((1480, 270), (1474, 252), (1460, 246), (1450, 256)),
                ((1450, 256), (1443, 263), (1448, 274), (1457, 272))], 18)
 NSTRAKE = 8
 
@@ -188,6 +188,7 @@ def scene(rnd):
     PT, PF, PB = 446, 470, 508  # slipway: back edge, front edge, foot of the front face
     WX, WY = 1062, PF - 1      # shipwright's feet
     AX, AY = 1250, 270         # apex of the sheerlegs
+    DX = -18                   # the whole slipway group is nudged left by this
     d = '<defs>' + GRAIN + f'''
 <linearGradient id="ts-sky" x1="0" y1="0" x2="0" y2="{H}" gradientUnits="userSpaceOnUse">
 <stop offset="0" stop-color="#2a2a40"></stop><stop offset="0.3" stop-color="#5b4b5c"></stop><stop offset="0.58" stop-color="#b07d66"></stop><stop offset="0.82" stop-color="#e8ad72"></stop><stop offset="1" stop-color="#f7d79c"></stop></linearGradient>
@@ -412,11 +413,11 @@ def scene(rnd):
           '<path d="M 909,394 C 913,386 924,385 930,393" fill="none" stroke="#8c2e1e" stroke-width="1.4"></path>')
     # the forefoot: heavy timbers the ram is cast over, then the bronze ram with its three fins
     b += '<path d="M 934,440 C 920,439 912,432 906,420 L 916,418 C 920,428 926,434 940,436 Z" fill="#241c17"></path>'
-    ram = 'M 914,419 C 900,420 884,423 870,427 L 851,433 L 870,439 C 884,443 900,445 914,446 Z'
+    ram = 'M 914,419 C 900,420 886,423 874,427 L 856,433 L 874,439 C 886,443 900,445 914,446 Z'
     b += f'<path d="{ram}" fill="#5c4a2c"></path>'
     b += ('<path d="M 912,428.6 C 896,429.4 880,430.6 860,432.4 M 912,438 C 896,437.6 880,436.6 860,434.4" stroke="#241c10" stroke-width="1.4" fill="none"></path>'
           '<path d="M 912,426.6 C 896,427.4 880,428.6 862,430.6 M 912,436 C 896,435.6 880,434.6 862,433" stroke="#e8c27a" stroke-width="0.8" fill="none" stroke-opacity="0.55"></path>'
-          '<path d="M 914,420 C 900,421 884,424 870,428 L 852,432.8" stroke="#ffe0a0" stroke-width="1.3" fill="none" stroke-opacity="0.85"></path>'
+          '<path d="M 914,420 C 900,421 886,424 874,428 L 857,432.8" stroke="#ffe0a0" stroke-width="1.3" fill="none" stroke-opacity="0.85"></path>'
           '<path d="M 912,444 C 898,444 884,442 872,439.6" stroke="#4f7a64" stroke-width="2.4" fill="none" stroke-opacity="0.5"></path>'
           '<path d="M 914,419 L 914,446" stroke="#2c2214" stroke-width="2.4"></path>')
     # steering oar lashed at the stern quarter
@@ -521,7 +522,7 @@ def scene(rnd):
     b += pile
 
     # ---- foreground water below the slipway, with a broken reflection of the lit wall
-    b = b[:q0] + '<g id="ts-q">' + b[q0:] + '</g>'
+    b = b[:q0] + f'<g id="ts-q" transform="translate({DX} 0)">' + b[q0:] + '</g>'
     b += (f'<clipPath id="ts-below"><rect x="0" y="{PB}" width="1600" height="{700 - PB}"></rect></clipPath>'
           f'<g clip-path="url(#ts-below)"><g filter="url(#ts-refl)" opacity="0.7"><use href="#ts-q" transform="translate(0 {2 * PB}) scale(1 -1)"></use></g></g>')
     b += f'<rect x="0" y="0" width="1600" height="700" fill="url(#ts-lightx)"></rect>'
@@ -583,7 +584,7 @@ def scene(rnd):
             '<path d="M 0,-3.4 C 14,-4.6 30,-1.6 54,-0.6 L 44,1.2 L 52,2.6 C 30,2.6 14,3 0,3.4 Z" fill="#a33a22"></path>'
             '<path d="M 0,-3.4 C 14,-4.6 30,-1.6 54,-0.6" stroke="#ffb27a" stroke-width="0.8" stroke-opacity="0.75" fill="none"></path>'
             '<path d="M 8,1 C 20,1.4 30,1.2 44,1.2" stroke="#5a1a10" stroke-width="0.8" stroke-opacity="0.5" fill="none"></path></g></g>')
-    smoke = ('<defs><radialGradient id="ts-smk"><stop offset="0" stop-color="#c8b6a6" stop-opacity="0.95"></stop>'
+    smoke = ('<defs><radialGradient id="ts-smk"><stop offset="0" stop-color="#e6d2bc" stop-opacity="0.95"></stop>'
              '<stop offset="1" stop-color="#9a8c86" stop-opacity="0"></stop></radialGradient></defs>')
     for i in range(5):
         smoke += (f'<g transform="translate(1146 {PF - 22})"><ellipse cx="0" cy="0" rx="8" ry="6" fill="url(#ts-smk)" '
@@ -601,5 +602,5 @@ def scene(rnd):
         fl = rnd.uniform(9, 16); tw_ = rnd.uniform(2.5, 5)
         motes += (f'<g style="animation: hx-float {f(fl)}s ease-in-out {f(-rnd.uniform(0, fl))}s infinite"><circle cx="{f(x)}" cy="{f(y)}" r="{f(rnd.uniform(0.5, 0.9))}" fill="#ffe8c0" '
                   f'style="animation: hx-tw {f(tw_)}s ease-in-out {f(-rnd.uniform(0, tw_))}s infinite"></circle></g>')
-    layers = [sail + birds, glint + lap, smoke + hang + flag + adze + chips + motes]
+    layers = [sail + birds, glint + lap, f'<g transform="translate({DX} 0)">' + smoke + hang + flag + adze + chips + motes + '</g>']
     return dict(base=b, layers=layers, holes={}, bg=META['bg'])

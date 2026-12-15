@@ -320,11 +320,10 @@ def scene(rnd):
     # the rails catch the lamp
     gl = ''
     for o in (-GAUGE / 2, GAUGE / 2):
-        gl += f'<path d="{strip(thin(MAIN, 14, TRAM_Z - 4), o - 0.02, o + 0.02, 0.17)}" fill="#ffe7bc"></path>'
-    glint = ('<defs><linearGradient id="tr-gm" x1="0" y1="{0}" x2="0" y2="700" gradientUnits="userSpaceOnUse">'
-             '<stop offset="0" stop-color="#fff"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>'
-             '<mask id="tr-glm" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="700"><rect y="{0}" width="1600" height="400" fill="url(#tr-gm)"></rect></mask></defs>').format(int(Hy))
-    glint += f'<g mask="url(#tr-glm)" style="animation: hx-trolley-glint 16s ease-in-out infinite">{gl}</g>'
+        gl += f'<path d="{strip(thin(MAIN, 14, TRAM_Z - 4), o - 0.02, o + 0.02, 0.17)}"></path>'
+    glint = (f'<defs><linearGradient id="tr-gm" x1="0" y1="{f(Hy)}" x2="0" y2="560" gradientUnits="userSpaceOnUse">'
+             '<stop offset="0" stop-color="#ffe7bc" stop-opacity="0.2"></stop><stop offset="0.12" stop-color="#ffe7bc"></stop><stop offset="1" stop-color="#ffe7bc" stop-opacity="0"></stop></linearGradient></defs>'
+             f'<g fill="url(#tr-gm)" style="animation: hx-trolley-glint 16s ease-in-out infinite">{gl}</g>')
     # 2. mist banks drifting across the line
     mist = ('<defs><radialGradient id="tr-mist"><stop offset="0" stop-color="#d6d4cc" stop-opacity="0.42"></stop>'
             '<stop offset="0.55" stop-color="#d6d4cc" stop-opacity="0.16"></stop><stop offset="1" stop-color="#d6d4cc" stop-opacity="0"></stop></radialGradient></defs>')
