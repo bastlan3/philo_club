@@ -1,21 +1,19 @@
 ---
 title: Home
 page_id: home
+hero: hero.html
+extra_css: [home.css]
+extra_js: [hero.js]
 ---
-<section class="intro">
-  <h1>{{ site.title }}</h1>
-  <p class="lede">{{ site.description }}</p>
-  <p class="small">{{ site.meeting.when }} · {{ site.meeting.where }}. Ut enim ad minim veniam, quis nostrud exercitation.</p>
-</section>
-
-<section aria-labelledby="next-heading">
+<section class="home-next" aria-labelledby="next-heading">
   <h2 id="next-heading">Next session</h2>
   <div id="next-session" aria-busy="true"><p class="notice">Loading…</p></div>
 </section>
 
-<section aria-labelledby="later-heading" id="later-section" hidden>
-  <h2 id="later-heading">Later</h2>
-  <ul class="session-list" id="later"></ul>
-</section>
-
-<p><a href="{{ '/sessions/' | relative_url }}">All sessions →</a></p>
+<div class="home-later">
+  <section aria-labelledby="later-heading" id="later-section" hidden>
+    <h2 id="later-heading">After that</h2>
+    <ul class="session-list" id="later"></ul>
+  </section>
+  <p class="home-all"><a href="{{ '/sessions/' | relative_url }}">All sessions →</a></p>
+</div>

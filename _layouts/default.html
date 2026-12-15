@@ -6,6 +6,8 @@
   <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'{% if site.supabase.url != "" %} {{ site.supabase.url }} {{ site.supabase.url | replace: 'https://', 'wss://' }}{% endif %}; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="preload" href="{{ '/assets/fonts/inter-latin-wght-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ '/assets/fonts/newsreader-latin-opsz-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
   <link rel="icon" href="{{ '/assets/favicon.svg' | relative_url }}" type="image/svg+xml">
   {% seo %}
@@ -22,15 +24,19 @@
   <script defer src="{{ '/assets/vendor/supabase-2.120.0.js' | relative_url }}"></script>
   <script defer src="{{ '/assets/js/fallback.js' | relative_url }}"></script>
   <script type="module" src="{{ '/assets/js/pages.js' | relative_url }}"></script>
+  {%- for css in page.extra_css %}
+  <link rel="stylesheet" href="{{ css | prepend: '/assets/css/' | relative_url }}">
+  {%- endfor %}
+  {%- for js in page.extra_js %}
+  <script type="module" src="{{ js | prepend: '/assets/js/' | relative_url }}"></script>
+  {%- endfor %}
 </head>
 <body data-page="{{ page.page_id | default: 'static' }}">
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="site-header">
     <div class="wrap">
-      <a class="site-title" href="{{ '/' | relative_url }}">
-        <span class="site-mark" aria-hidden="true">¶</span>{{ site.title }}
-      </a>
+      <a class="site-title" href="{{ '/' | relative_url }}">{{ site.title }}</a>
       <nav aria-label="Main">
         <ul>
           {% assign nav = "/sessions/|Sessions|,/readings/|Readings|,/notes/|Notes|members,/about/|About|,/members/|Members|admin" | split: "," %}
@@ -47,6 +53,8 @@
     </div>
   </header>
 
+  {% if page.hero %}{% include {{ page.hero }} %}{% endif %}
+
   <main id="main" class="wrap" tabindex="-1">
     {% if page.page_id %}<noscript><p class="notice notice-error">This page needs JavaScript to load the club's sessions.</p></noscript>{% endif %}
     {{ content }}
@@ -54,8 +62,9 @@
 
   <footer class="site-footer">
     <div class="wrap">
+      <p>{{ site.title }}</p>
       <p>
-        {% if site.contact_email != "" %}<a href="mailto:{{ site.contact_email }}">Contact</a>{% endif %}
+        {% if site.contact_email != "" %}Questions: <a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a>{% endif %}
         {% if page.editable and site.repository %}{% if site.contact_email != "" %} · {% endif %}<a href="https://github.com/{{ site.repository }}/edit/{{ site.branch | default: 'main' }}/{{ page.path }}">Edit this page</a>{% endif %}
       </p>
     </div>
