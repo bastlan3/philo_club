@@ -24,200 +24,256 @@ VPX = 1180         # vanishing point x (eye level is H)
 SUN = (360, 120)
 
 
-def fx(v):
-    return f(v)
-
-
 def pts_str(pts):
     return ' '.join(f'{f(x)},{f(y)}' for x, y in pts)
 
 
 # ------------------------------------------------------------------ landscape helpers
-def hill_profile(rnd, peaks, base, step=5, rough=3.0, seed=0.0):
-    """y(x) of a range of rounded peaks (gaussian bumps) with fine roughness."""
-    ph = [rnd.uniform(0, 6.3) for _ in range(4)]
-    out = []
-    x = -20
-    while x <= 1620:
-        h = 0.0
-        for (c, a, w) in peaks:
-            d = (x - c) / w
-            h = max(h, a * math.exp(-d * d)) + 0.18 * a * math.exp(-d * d) * 0.0
-        h += sum(a * 0.35 * math.exp(-((x - c) / (w * 2.2)) ** 2) for (c, a, w) in peaks) * 0.5
-        h += rough * (math.sin(x * 0.05 + ph[0]) * 0.6 + math.sin(x * 0.13 + ph[1]) * 0.3 + math.sin(x * 0.31 + ph[2]) * 0.2)
-        out.append((x, base - max(0, h)))
-        x += step
-    return out
-
-
 def leaf_path(x, y, ang, L, W):
     """A narrow willow leaf hanging from (x, y) at angle ang (degrees, 90 = straight down)."""
     a = math.radians(ang)
     ux, uy = math.cos(a), math.sin(a)
     nx, ny = -uy, ux
     tx, ty = x + ux * L, y + uy * L
-    c1 = (x + ux * L * 0.3 + nx * W, y + uy * L * 0.3 + ny * W)
-    c2 = (x + ux * L * 0.3 - nx * W, y + uy * L * 0.3 - ny * W)
+    c1 = (x + ux * L * 0.35 + nx * W, y + uy * L * 0.35 + ny * W)
+    c2 = (x + ux * L * 0.35 - nx * W, y + uy * L * 0.35 - ny * W)
     return f'M{f(x)},{f(y)}Q{f(c1[0])},{f(c1[1])} {f(tx)},{f(ty)}Q{f(c2[0])},{f(c2[1])} {f(x)},{f(y)}Z'
 
 
 def frond(rnd, x, y, length, lean, leaf=1.0, dens=1.0):
-    """A hanging willow frond from (x, y): thin stem path + leaves path."""
+    """A hanging willow frond from (x, y): thin stem path + streaming leaves path."""
     pts = []
     n = 14
+    wob = rnd.uniform(0, 6)
     for k in range(n + 1):
         t = k / n
-        pts.append((x + lean * t * t * length * 0.25 + math.sin(t * 3 + x) * 2, y + length * t))
+        pts.append((x + lean * t * t * length * 0.25 + math.sin(t * 3.4 + wob) * 3, y + length * t))
     stem = 'M' + ' '.join(f'{f(a)},{f(b)}' for a, b in pts[::2])
     leaves = ''
-    t = 0.04
+    t = 0.03
     side = 1
-    while t < 1:
-        k = t * n
-        i = min(n - 1, int(k))
-        px = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * (k - i)
-        py = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * (k - i)
-        L = (5.5 + 5 * math.sin(t * math.pi) ** 0.6) * leaf * rnd.uniform(0.75, 1.2)
-        ang = 90 + side * rnd.uniform(14, 38) + lean * 10
-        leaves += leaf_path(px, py, ang, L, L * 0.17)
-        side = -side
-        t += rnd.uniform(0.018, 0.034) / dens
+    while t < 0.99:
+        kk = t * n
+        i = min(n - 1, int(kk))
+        px = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * (kk - i)
+        py = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * (kk - i)
+        L = (6 + 7 * math.sin(min(1, t * 1.25) * math.pi) ** 0.5) * leaf * rnd.uniform(0.7, 1.25)
+        ang = 90 + side * rnd.uniform(6, 30) + lean * 8
+        leaves += leaf_path(px, py, ang, L, L * rnd.uniform(0.12, 0.2))
+        if rnd.random() < 0.3:
+            leaves += leaf_path(px, py, 90 - side * rnd.uniform(4, 16), L * 0.8, L * 0.14)
+        if rnd.random() < 0.75:
+            side = -side
+        t += rnd.uniform(0.012, 0.04) / dens
     return stem, leaves
 
 
-def lotus_pad(x, y, r, persp, rot, col, rim, vein_op=0.25):
-    """A floating lotus leaf: foreshortened disc with a notch, rim light and faint radial veins."""
-    ry = r * persp
+def lotus_pad(x, y, r, persp, rot, col, rim, vein_op=0.22):
+    """A floating lotus leaf: foreshortened disc with a notch, a lit far rim and faint radial veins."""
     pts = []
     for k in range(29):
         a = math.radians(rot + 8 + k * (344 / 28))
-        rr = r * (1 + 0.04 * math.sin(k * 1.7))
+        rr = r * (1 + 0.045 * math.sin(k * 1.7 + rot))
         pts.append((x + rr * math.cos(a), y + rr * math.sin(a) * persp))
     d = f'M{f(x)},{f(y)}L' + ' '.join(f'{f(a)},{f(b)}' for a, b in pts) + 'Z'
     o = f'<path d="{d}" fill="{col}"></path>'
-    # upper rim catching the light, veins
-    arc = pts[2:16] if math.sin(math.radians(rot)) > 0 else pts[14:28]
-    o += f'<path d="M{" ".join(f"{f(a)},{f(b)}" for a, b in pts[15:28])}" fill="none" stroke="{rim}" stroke-width="{f(max(0.6, r * 0.05))}" stroke-opacity="0.55"></path>'
+    far = [p for p in pts if p[1] < y]
+    if len(far) > 2:
+        far.sort(key=lambda p: p[0])
+        o += f'<path d="M{" ".join(f"{f(a)},{f(b)}" for a, b in far)}" fill="none" stroke="{rim}" stroke-width="{f(max(0.6, r * 0.045))}" stroke-opacity="0.5"></path>'
     if r > 12:
         v = ''
-        for k in range(0, 28, 3):
+        for k in range(1, 28, 3):
             a, b = pts[k]
-            v += f'M{f(x)},{f(y)}L{f(x + (a - x) * 0.92)},{f(y + (b - y) * 0.92)}'
+            v += f'M{f(x)},{f(y)}L{f(x + (a - x) * 0.9)},{f(y + (b - y) * 0.9)}'
         o += f'<path d="{v}" stroke="{rim}" stroke-opacity="{vein_op}" stroke-width="{f(max(0.4, r * 0.012))}" fill="none"></path>'
     return o
 
 
-# ------------------------------------------------------------------ the butterfly (top-down, body at origin, head up)
-FORE = 'M0.8,-1.5C3,-8 10,-13.5 18.5,-15.2C19.8,-11 18.4,-4.8 15.2,-0.6C10.5,0.8 5,0.9 0.8,0.2Z'
-HIND = 'M0.8,0.4C6,0.2 11.6,1.6 12.8,5.6C13.2,9.2 10.6,12 8.4,13L7.6,19.6L6,13.6C3.6,14.6 1.8,11 0.8,6.8Z'
-FORE_MARK = ('M1.6,-2.6C5,-7.4 10,-11.6 15.4,-13.2M3.2,-1C7,-4.2 11.4,-7 16.6,-8.4M14.6,-14.6C16.8,-10 16.4,-5 14,-1.4'
-             'M5.6,-0.4C8.4,-1.6 11.4,-2.6 14.8,-2.8')
-HIND_MARK = 'M2,1.4C5,2.2 8.4,3.6 11.6,6.2M11.8,9.6C9.6,12 6.6,12.4 4,11.2'
-BODY = 'M0,-6.6C1,-6.6 1.3,-4 1,-1C0.9,3 0.7,8 0,10.4C-0.7,8 -0.9,3 -1,-1C-1.3,-4 -1,-6.6 0,-6.6Z'
-ANT = 'M-0.3,-6.4C-1.4,-10 -2.6,-12.4 -4,-13.6M0.3,-6.4C1.4,-10 2.6,-12.4 4,-13.6'
+def lotus_leaf(rnd, x, yw, h, r, tilt, lean=0.0):
+    """A lotus leaf standing on its stalk above the water: a shallow cup seen from a little above."""
+    cx, cy = x + lean, yw - h
+    o = (f'<path d="M{f(x)},{f(yw)}C{f(x + lean * 0.1)},{f(yw - h * 0.4)} {f(x + lean * 0.7)},{f(yw - h * 0.7)} {f(cx)},{f(cy + r * 0.1)}" '
+         f'fill="none" stroke="#3f4b2c" stroke-width="{f(max(1.2, r * 0.06))}"></path>')
+    pts = []
+    for k in range(24):
+        a = 2 * math.pi * k / 24
+        rr = r * (1 + 0.06 * math.sin(k * 2.3 + x))
+        pts.append((rr * math.cos(a), rr * math.sin(a) * 0.34))
+    rim = catmull(pts)
+    under = catmull([(px, py + (r * 0.22 if py > -r * 0.1 else 0)) for px, py in pts])
+    g = f'<g transform="translate({f(cx)} {f(cy)}) rotate({f(tilt)})">'
+    g += f'<path d="{under}" fill="#34432a"></path>'
+    g += f'<path d="{rim}" fill="url(#bf-lotus)"></path>'
+    v = ''
+    for k in range(0, 24, 2):
+        px, py = pts[k]
+        v += f'M0,{f(r * 0.04)}L{f(px * 0.9)},{f(py * 0.9)}'
+    g += f'<path d="{v}" stroke="#d6dcae" stroke-opacity="0.22" stroke-width="{f(max(0.4, r * 0.015))}" fill="none"></path>'
+    g += f'<ellipse cx="0" cy="{f(r * 0.04)}" rx="{f(r * 0.07)}" ry="{f(r * 0.035)}" fill="#c9d29a" opacity="0.6"></ellipse>'
+    g += f'<path d="M{f(-r)},0C{f(-r * 0.5)},{f(-r * 0.36)} {f(r * 0.5)},{f(-r * 0.36)} {f(r)},0" fill="none" stroke="#e4e6b4" stroke-opacity="0.45" stroke-width="{f(max(0.6, r * 0.03))}"></path>'
+    return o + g + '</g>'
 
 
-def butterfly_defs(prefix, wing, vein, spot):
-    w = (f'<g id="{prefix}w"><path d="{HIND}" fill="{wing}"></path><path d="{FORE}" fill="{wing}"></path>'
-         f'<path d="{FORE_MARK}{HIND_MARK}" fill="none" stroke="{vein}" stroke-width="1.1" stroke-linecap="round"></path>'
-         f'<path d="M18.5,-15.2C19.8,-11 18.4,-4.8 15.2,-0.6M12.8,5.6C13.2,9.2 10.6,12 8.4,13" fill="none" stroke="{vein}" stroke-width="2"></path>'
-         f'<circle cx="9.6" cy="11" r="1.1" fill="{spot}"></circle></g>')
-    return w
+PETAL = 'M0,0C-{w},-{a} -{v},-{b} 0,-{l}C{v},-{b} {w},-{a} 0,0Z'
 
 
-def butterfly(prefix, flap_dur, flap_delay, body='#2a2418'):
+def lotus_flower(x, yw, h, s, lean=0.0, bud=False):
+    """A lotus bloom (or bud) on its stalk."""
+    cx, cy = x + lean, yw - h
+    o = f'<path d="M{f(x)},{f(yw)}C{f(x)},{f(yw - h * 0.5)} {f(cx)},{f(cy + h * 0.3)} {f(cx)},{f(cy)}" fill="none" stroke="#45502f" stroke-width="{f(1.4 * s)}"></path>'
+    o += f'<g transform="translate({f(cx)} {f(cy)}) scale({f(s)})">'
+    if bud:
+        o += '<path d="M0,2C-6,-2 -6,-12 0,-22C6,-12 6,-2 0,2Z" fill="url(#bf-petal)"></path><path d="M0,1C-2,-6 -2,-14 0,-21" fill="none" stroke="#b86a78" stroke-opacity="0.5" stroke-width="0.6"></path>'
+        return o + '</g>'
+    pet = lambda l, w: PETAL.format(l=f(l), w=f(w), v=f(w * 0.7), a=f(l * 0.35), b=f(l * 0.85))
+    for ang, l, w, op in [(-62, 15, 6, 0.8), (62, 15, 6, 0.8), (-38, 18, 6.5, 0.9), (38, 18, 6.5, 0.9), (-14, 20, 6.5, 1), (14, 20, 6.5, 1)]:
+        o += f'<path d="{pet(l, w)}" fill="url(#bf-petal)" opacity="{op}" transform="rotate({ang})"></path>'
+    o += '<ellipse cx="0" cy="-5" rx="4.6" ry="2.4" fill="#e2c25a"></ellipse>'
+    for ang in (-24, 0, 24):
+        o += f'<path d="{pet(16, 6)}" fill="url(#bf-petal)" transform="translate(0 2) rotate({ang}) scale(1 0.85)"></path>'
+    o += '<path d="M-5,-1C-3,-8 -1,-12 0,-15M5,-1C3,-8 1,-12 0,-15" fill="none" stroke="#c87888" stroke-opacity="0.35" stroke-width="0.6"></path>'
+    return o + '</g>'
+
+
+# ------------------------------------------------------------------ butterflies (top-down, body at origin, head up)
+# a swallowtail (Papilio xuthus: pale yellow, black veins and borders, blue and orange spots by the tail)
+SW_FORE = 'M0.8,-1.6C3,-8.4 10,-14 19.4,-15.6C20.6,-11.4 18.8,-4.8 15.4,-0.4C10.6,1 5,1 0.8,0.2Z'
+SW_HIND = 'M0.8,0.4C6,0.2 11.8,1.4 13.2,5.4C13.8,9 11.4,12 8.8,13.2L8.2,20L6.2,13.8C3.8,14.8 1.8,11 0.8,6.8Z'
+SW_MARK = ('M1.6,-2.8C5,-7.6 10,-11.8 15.6,-13.4M3,-1.2C6.6,-4.4 11,-7.2 16.4,-8.6M5.6,-0.4C8.6,-1.8 11.6,-2.8 15.2,-3'
+           'M2,1.4C5,2.2 8.6,3.6 11.8,6.2M1.6,4.6C3.6,6.6 5.6,9 7,12')
+SW_BORDER = 'M19.4,-15.6C20.6,-11.4 18.8,-4.8 15.4,-0.4M13.2,5.4C13.8,9 11.4,12 8.8,13.2'
+# a small white (Pieris: rounded wings, grey tips, one dark spot)
+PW_FORE = 'M0.8,-1.4C2.6,-7.6 8.6,-12.4 14.6,-12.6C16.4,-9.6 15.6,-4.6 13,-0.8C9,0.6 4.6,0.8 0.8,0.2Z'
+PW_HIND = 'M0.8,0.4C5.4,0 10.4,1.4 11.6,5C12,8.6 9,11.2 5.6,11.2C3,10.8 1.4,8 0.8,5Z'
+BF_BODY = 'M0,-6.6C1,-6.6 1.3,-4 1,-1C0.9,3 0.7,8 0,10.4C-0.7,8 -0.9,3 -1,-1C-1.3,-4 -1,-6.6 0,-6.6Z'
+BF_ANT = 'M-0.3,-6.4C-1.4,-10 -2.6,-12.4 -4,-13.6M0.3,-6.4C1.4,-10 2.6,-12.4 4,-13.6'
+
+
+def wing_defs():
+    sw = ('<g id="bf-ws"><path d="' + SW_HIND + '" fill="#e9dca8"></path><path d="' + SW_FORE + '" fill="#f1e6b8"></path>'
+          '<path d="' + SW_MARK + '" fill="none" stroke="#231d14" stroke-width="1.15" stroke-linecap="round"></path>'
+          '<path d="' + SW_BORDER + '" fill="none" stroke="#231d14" stroke-width="2.6"></path>'
+          '<path d="M18.6,-12.6l.1,1.6M17.8,-8l.1,1.6M16.4,-3.6l.1,1.4M12.2,8.4l.6,1.2" stroke="#f1e6b8" stroke-width="1"></path>'
+          '<path d="M9,11.4C10.6,10.6 11.8,9.4 12.4,8" fill="none" stroke="#5a78a8" stroke-width="1.2"></path>'
+          '<circle cx="3.6" cy="11.6" r="1.3" fill="#d86a2c"></circle></g>')
+    pw = ('<g id="bf-wp"><path d="' + PW_HIND + '" fill="#ece8d8"></path><path d="' + PW_FORE + '" fill="#f6f3e6"></path>'
+          '<path d="M14.6,-12.6C16.4,-9.6 15.6,-6 14.6,-4.6C12,-7 10.6,-10 10,-12.4Z" fill="#5c5a52"></path>'
+          '<circle cx="9.2" cy="-5.2" r="1.2" fill="#4a4840"></circle><path d="M1.2,-1C3,-3 5,-4.4 7,-5" stroke="#b8b4a0" stroke-width="0.6" fill="none"></path></g>')
+    return sw + pw
+
+
+def butterfly(wing, flap, delay, body='#231d14'):
     """One butterfly at the origin; each wing pair flaps as scaleX around the body."""
-    anim = f'animation:hx-butterfly-flap {f(flap_dur)}s ease-in-out {f(flap_delay)}s infinite'
-    return (f'<g style="{anim}"><use href="#{prefix}w"></use></g>'
-            f'<g transform="scale(-1 1)"><g style="{anim}"><use href="#{prefix}w"></use></g></g>'
-            f'<path d="{BODY}" fill="{body}"></path><path d="{ANT}" fill="none" stroke="{body}" stroke-width="0.5"></path>')
+    anim = f'animation:{flap} infinite;animation-delay:{f(delay)}s'
+    return (f'<g style="{anim}"><use href="#{wing}"></use></g>'
+            f'<g transform="scale(-1 1)"><g style="{anim}"><use href="#{wing}"></use></g></g>'
+            f'<path d="{BF_BODY}" fill="{body}"></path><path d="{BF_ANT}" fill="none" stroke="{body}" stroke-width="0.5"></path>')
 
 
 # ------------------------------------------------------------------ the sleeper (local coords: floor contact y=0, head at left)
-BODY = [(44, -36), (46, -50), (54, -62), (62, -72), (70, -82), (80, -88), (94, -86), (110, -78), (128, -68), (146, -61),
-        (162, -59), (180, -61), (198, -61), (216, -56), (234, -49), (254, -43), (272, -37), (290, -29), (300, -21), (303, -11),
-        (298, -3), (280, 3), (240, 5), (200, 6), (160, 6), (120, 5), (84, 4), (56, 2), (40, -8)]
+ROBE = [(44, -36), (46, -50), (54, -62), (62, -72), (70, -82), (80, -88), (94, -86), (110, -78), (128, -68), (146, -61),
+        (162, -59), (180, -62), (198, -63), (216, -58), (236, -50), (256, -45), (270, -42), (284, -36), (293, -28), (297, -18),
+        (296, -7), (290, 2), (260, 5), (220, 6), (180, 6), (140, 5), (100, 4), (64, 3), (46, -6)]
 SLEEVE_R = [(76, -86), (96, -81), (116, -71), (132, -61), (141, -49), (145, -35), (148, -22), (152, -14), (141, -9), (130, -5),
             (118, -1), (104, 3), (95, -4), (97, -19), (99, -35), (93, -52), (82, -66), (72, -78)]
 SLEEVE_L = [(56, -60), (44, -59), (31, -51), (19, -41), (11, -30), (7, -19), (11, -11), (24, -9), (37, -14), (47, -23), (54, -35), (58, -48)]
-FOREARM = [(17, -36), (25, -48), (32, -61), (37, -70), (44, -68), (40, -57), (33, -43), (27, -33)]
-HAND_L = [(35, -70), (40, -76), (46, -80), (52, -79), (53, -75), (49, -71), (44, -66), (38, -64)]
-HAND_R = [(140, -18), (147, -14), (153, -8), (156, -2), (150, 0), (142, -3), (137, -9)]
-SHOES = [(293, -20), (304, -21), (313, -17), (318, -10), (316, -3), (305, 0), (296, -4)]
+FOREARM = [(16, -35), (23, -47), (30, -60), (36, -70), (44, -69), (40, -57), (33, -44), (28, -33)]
+HAND_L = [(35, -71), (39, -78), (45, -83), (52, -83), (54, -78), (50, -72), (44, -67), (38, -65)]
+HAND_R = [(139, -16), (145, -14), (151, -10), (156, -5), (158, -1), (151, 0), (144, -2), (138, -7)]
+SHOE_A = [(290, -12), (300, -13), (310, -10), (318, -7), (323, -8), (321, -3), (312, 1), (296, 1), (289, -4)]
+SHOE_B = [(292, -24), (302, -25), (311, -21), (317, -16), (312, -12), (298, -12), (291, -17)]
 # head, drawn upright around its centre, then tilted onto the hand
-FACE = [(6, -14), (-2, -15), (-10, -11), (-13, -3), (-12, 5), (-8, 11), (-1, 15), (4, 16), (8, 12), (10, 6), (11, 0), (11, -5), (9, -10)]
-HAIR = [(-13, -2), (-12, -10), (-6, -16), (2, -17), (8, -14), (10, -9), (6, -11), (1, -10), (-4, -7), (-7, -2), (-9, 4), (-12, 4)]
-BUN = [(-8, -16), (-6, -22), (0, -24), (5, -21), (4, -15)]
-BEARD = [(2, 10), (6, 9), (9, 11), (9, 16), (7, 22), (4, 28), (2, 22), (0, 16)]
+FACE = [(6, -14), (-2, -15), (-10, -11), (-13, -3), (-12, 5), (-8, 11), (-2, 14.5), (3, 15.5), (7, 12.5), (9.6, 7), (10.6, 1), (10.8, -4), (9, -10)]
+HAIR = [(-13, -1), (-12.6, -9), (-7, -15.4), (1, -16.8), (7.6, -14.4), (10, -9.6), (6, -10.4), (0.6, -9.6), (-4, -7), (-7.4, -2), (-9, 3.6), (-12, 3.6)]
+BUN = [(-7, -15), (-5.4, -20), (-0.6, -21.6), (3.6, -19.4), (3.6, -15)]
+BEARD = [(1.6, 10.4), (5.4, 10), (8.4, 11.6), (8.2, 15.6), (6.4, 20), (3.6, 24.6), (2.2, 19.6), (0.6, 15)]
 
 
 def poly(pts):
     return catmull(pts)
 
 
+def soft_folds(folds, dark='#4f4a3e', light='#fff4da', w=3.2, op=0.34):
+    return ''.join(f'<path d="{d}" stroke="{dark}" stroke-opacity="{op}" stroke-width="{w}" fill="none" stroke-linecap="round" filter="url(#bf-b1)"></path>'
+                   f'<path d="{d}" stroke="{light}" stroke-opacity="{op * 1.3:.2f}" stroke-width="{w * 0.5:.1f}" fill="none" stroke-linecap="round" '
+                   f'transform="translate(-2 -1.4)" filter="url(#bf-b1)"></path>' for d in folds)
+
+
 def sleeper():
     o = ''
-    # bolster under the left elbow
+    # a lacquered ear-cup by the bolster, and the bolster under the left elbow
+    o += ('<ellipse cx="-22" cy="7" rx="9" ry="3.4" fill="#1c1210"></ellipse><ellipse cx="-22" cy="5.6" rx="7.4" ry="2.4" fill="#8a2c1c"></ellipse>'
+          '<path d="M-32,5.4h3M-15,5.4h3" stroke="#1c1210" stroke-width="2"></path><ellipse cx="-23" cy="5.2" rx="3.6" ry="1" fill="#d27a50" opacity="0.5"></ellipse>')
     o += ('<ellipse cx="26" cy="-10" rx="31" ry="11" fill="url(#bf-bol)"></ellipse>'
-          '<ellipse cx="-4" cy="-10" rx="4.5" ry="10.5" fill="#2b3a33"></ellipse>'
-          '<path d="M-3,-19C10,-22 40,-22 54,-17" fill="none" stroke="#a9bba6" stroke-opacity="0.4" stroke-width="1.6"></path>')
-    body = poly(BODY)
+          '<ellipse cx="-4" cy="-10" rx="4.5" ry="10.5" fill="#2b3a33"></ellipse><ellipse cx="-4" cy="-10" rx="2" ry="5" fill="#a08a50" opacity="0.6"></ellipse>'
+          '<path d="M-3,-19C10,-22 40,-22 54,-17" fill="none" stroke="#b7c7b0" stroke-opacity="0.45" stroke-width="1.6" filter="url(#bf-b1)"></path>')
+    # the feet, behind the hem
+    o += f'<path d="{poly(SHOE_B)}" fill="#1e1813"></path>'
+    o += f'<path d="{poly(SHOE_A)}" fill="#2a221b"></path><path d="M298,-12C306,-13 313,-10 319,-7" fill="none" stroke="#8a7a62" stroke-width="1" stroke-opacity="0.6"></path>'
+    body = poly(ROBE)
     o += f'<path d="{body}" fill="url(#bf-robe)"></path>'
     o += f'<clipPath id="bf-bc"><path d="{body}"></path></clipPath><g clip-path="url(#bf-bc)">'
-    # modelling: shadowed front and creases, lit back, shoulder, hip and thigh
+    # modelling: the front in shadow, lit back, shoulder, hip and the bent knee
     o += ('<g filter="url(#bf-b6)">'
-          '<ellipse cx="170" cy="2" rx="140" ry="14" fill="#5d574a" opacity="0.7"></ellipse>'
-          '<path d="M150,-56C168,-40 186,-24 230,-12" stroke="#6f6857" stroke-width="10" fill="none" opacity="0.6"></path>'
-          '<path d="M244,-40C250,-26 254,-14 252,4" stroke="#6f6857" stroke-width="9" fill="none" opacity="0.55"></path>'
-          '<path d="M78,-86C110,-78 140,-62 170,-60C200,-60 230,-50 280,-34" stroke="#fbf1d8" stroke-width="9" fill="none" opacity="0.75"></path>'
-          '<ellipse cx="205" cy="-50" rx="28" ry="7" fill="#fff6e0" opacity="0.6"></ellipse>'
-          '<ellipse cx="262" cy="-30" rx="18" ry="6" fill="#fff6e0" opacity="0.45"></ellipse>'
+          '<ellipse cx="170" cy="4" rx="150" ry="16" fill="#5d574a" opacity="0.75"></ellipse>'
+          '<path d="M150,-56C168,-40 186,-26 226,-16" stroke="#6f6857" stroke-width="12" fill="none" opacity="0.55"></path>'
+          '<path d="M262,-34C268,-20 272,-8 270,6" stroke="#665f4f" stroke-width="10" fill="none" opacity="0.6"></path>'
+          '<path d="M78,-86C110,-78 140,-62 170,-62C200,-62 230,-52 288,-34" stroke="#fdf3da" stroke-width="10" fill="none" opacity="0.8"></path>'
+          '<ellipse cx="206" cy="-50" rx="30" ry="8" fill="#fff8e4" opacity="0.6"></ellipse>'
+          '<ellipse cx="250" cy="-30" rx="20" ry="10" fill="#fff8e4" opacity="0.45"></ellipse>'
           '</g>')
-    folds = ['M170,-56C196,-42 220,-30 262,-24', 'M200,-56C214,-40 226,-22 234,2', 'M262,-34C268,-22 272,-10 274,3',
-             'M282,-28C285,-18 286,-8 285,3', 'M186,-30C200,-20 212,-8 216,4', 'M166,-34C176,-20 180,-8 180,5']
-    o += ('<g fill="none" stroke-linecap="round">' + ''.join(
-        f'<path d="{d}" stroke="#4f4a3e" stroke-opacity="0.4" stroke-width="2.6" filter="url(#bf-b1)"></path>'
-        f'<path d="{d}" stroke="#fff4da" stroke-opacity="0.5" stroke-width="1" transform="translate(-1.8 -1.2)"></path>' for d in folds) + '</g>')
-    # cross collar (right over left), sash with a jade pendant, hem border
-    o += ('<path d="M60,-74C72,-62 88,-48 104,-38C122,-26 140,-16 156,-8" fill="none" stroke="#4a3022" stroke-width="6"></path>'
-          '<path d="M58,-70C70,-58 86,-44 102,-34" fill="none" stroke="#f6ecd4" stroke-width="1.2" stroke-opacity="0.8"></path>'
-          '<path d="M158,-60C153,-40 152,-20 156,6L167,6C163,-20 164,-40 170,-60Z" fill="#5a3a26"></path>'
-          '<path d="M160,-58C156,-40 155,-22 158,4" fill="none" stroke="#c49a62" stroke-opacity="0.5" stroke-width="1"></path>'
-          '<path d="M300,-24C297,-14 296,-6 297,2" fill="none" stroke="#4a3022" stroke-width="5"></path>'
+    o += soft_folds(['M168,-58C192,-44 216,-36 254,-36', 'M200,-58C212,-42 222,-26 226,4', 'M232,-48C246,-40 256,-34 264,-24',
+                     'M282,-32C285,-20 286,-8 284,3', 'M186,-30C198,-18 208,-6 210,5', 'M240,-20C250,-10 254,-2 256,5', 'M266,-38C276,-30 282,-22 286,-12'])
+    o += ('<path d="M60,-74C70,-64 82,-54 96,-46" fill="none" stroke="#4a3022" stroke-width="6"></path>'
+          '<path d="M58,-70C68,-60 80,-50 94,-42" fill="none" stroke="#f6ecd4" stroke-width="1.2" stroke-opacity="0.8"></path>'
+          '<path d="M158,-61C153,-40 152,-20 156,7L167,7C163,-20 164,-40 170,-62Z" fill="#5a3a26"></path>'
+          '<path d="M160,-58C156,-40 155,-22 158,5" fill="none" stroke="#c49a62" stroke-opacity="0.45" stroke-width="1"></path>'
+          '<path d="M292,-30C296,-18 297,-8 292,3" fill="none" stroke="#4a3022" stroke-width="5"></path>'
           '</g>')
-    o += '<path d="M166,-10C170,-4 170,0 168,4" stroke="#5a3a26" stroke-width="1.4" fill="none"></path><circle cx="168" cy="1" r="3.2" fill="#9fb59a"></circle><circle cx="168" cy="1" r="1" fill="#5d7462"></circle>'
-    o += f'<path d="{poly(SHOES)}" fill="#2a221b"></path><path d="M298,-19C306,-21 312,-18 316,-12" fill="none" stroke="#7a6a58" stroke-width="1" stroke-opacity="0.7"></path>'
+    o += '<path d="M166,-8C170,-2 170,2 168,5" stroke="#5a3a26" stroke-width="1.4" fill="none"></path><circle cx="168" cy="3" r="3.2" fill="#a7bc9f"></circle><circle cx="168" cy="3" r="1" fill="#5d7462"></circle>'
+    # the bamboo book slipping from the right hand: a rolled bundle and a run of slips spread on the mat
+    slats = ''
+    for i in range(30):
+        x = 160 + i * 2.8
+        slats += f'M{f(x)},{f(-4.6 + i * 0.1)}L{f(x - 1.4)},{f(8.4 + i * 0.05)}'
+    o += ('<path d="M158,-5L244,-2L243,10L156,9Z" fill="#cdb37c"></path>'
+          f'<path d="{slats}" stroke="#7d6640" stroke-width="0.55" stroke-opacity="0.8"></path>'
+          '<path d="M157,-1L244,2M156,5L243,7" stroke="#4a3626" stroke-width="0.7"></path>'
+          '<path d="M158,-5L244,-2" stroke="#efdcaa" stroke-width="0.8" stroke-opacity="0.8"></path>'
+          '<path d="M143,-10C138,-10 136,8 142,9L162,9C166,8 166,-10 160,-10Z" fill="#b89d68"></path>'
+          '<ellipse cx="141.4" cy="-0.6" rx="4.2" ry="9.2" fill="#d8c08a"></ellipse>'
+          '<path d="M141.4,-7C139,-4 139,3 141.4,6C143.4,3 143.4,-3 141.4,-5" fill="none" stroke="#7d6640" stroke-width="0.6"></path>')
     # right arm in its wide sleeve, hanging like a folded wing over the front of the robe
     sr = poly(SLEEVE_R)
     o += f'<path d="{sr}" fill="url(#bf-sleeve)"></path>'
     o += f'<clipPath id="bf-src"><path d="{sr}"></path></clipPath><g clip-path="url(#bf-src)">'
-    o += ('<g filter="url(#bf-b2)"><path d="M92,-52C100,-30 102,-12 106,4" stroke="#6f6857" stroke-width="8" fill="none" opacity="0.55"></path>'
-          '<path d="M80,-84C104,-76 126,-64 140,-46" stroke="#fff8e4" stroke-width="7" fill="none" opacity="0.6"></path></g>')
-    o += ''.join(f'<path d="{d}" fill="none" stroke="#5a5446" stroke-opacity="0.45" stroke-width="1.8" filter="url(#bf-b1)"></path>'
-                 f'<path d="{d}" fill="none" stroke="#fff4da" stroke-opacity="0.45" stroke-width="0.8" transform="translate(-1.4 -0.8)"></path>'
-                 for d in ['M100,-62C112,-46 118,-26 116,-2', 'M112,-62C124,-46 130,-30 130,-6', 'M124,-60C134,-46 140,-32 142,-14'])
+    o += ('<g filter="url(#bf-b2)"><path d="M92,-52C100,-30 102,-12 106,4" stroke="#6f6857" stroke-width="9" fill="none" opacity="0.55"></path>'
+          '<path d="M80,-84C104,-76 126,-64 140,-46" stroke="#fff8e4" stroke-width="8" fill="none" opacity="0.65"></path></g>')
+    o += soft_folds(['M100,-62C112,-46 118,-26 116,-2', 'M112,-62C124,-46 130,-30 130,-6', 'M124,-60C134,-46 140,-32 142,-14'], w=2.6)
     o += '<path d="M152,-14L141,-9L130,-5L118,-1L104,3" fill="none" stroke="#4a3022" stroke-width="7"></path></g>'
-    o += f'<path d="{poly(HAND_R)}" fill="url(#bf-skin2)"></path><path d="M144,-6C147,-4 150,-2 152,-1" fill="none" stroke="#8d5f42" stroke-width="0.7"></path>'
+    o += f'<path d="{poly(HAND_R)}" fill="url(#bf-skin2)"></path><path d="M146,-6C149,-4 152,-2 155,-1M144,-4C147,-2 150,-0.6 152,0" fill="none" stroke="#8d5f42" stroke-width="0.6" stroke-opacity="0.7"></path>'
     # left arm: sleeve fallen back to the elbow, bare forearm, hand under the cheek
     sl = poly(SLEEVE_L)
     o += f'<path d="{sl}" fill="url(#bf-sleeve)"></path>'
-    o += ('<path d="M44,-56C34,-46 24,-32 20,-14M52,-48C42,-36 34,-24 30,-12" fill="none" stroke="#5a5446" stroke-opacity="0.4" stroke-width="1.8" filter="url(#bf-b1)"></path>'
-          '<path d="M11,-30C16,-36 22,-40 28,-42" fill="none" stroke="#4a3022" stroke-width="5"></path>')
-    o += f'<path d="{poly(FOREARM)}" fill="url(#bf-skin2)"></path>'
+    o += soft_folds(['M44,-56C34,-46 24,-32 20,-14', 'M52,-48C42,-36 34,-24 30,-12'], w=2.4)
+    o += '<path d="M11,-30C16,-36 22,-40 28,-42" fill="none" stroke="#4a3022" stroke-width="5"></path>'
+    o += f'<path d="{poly(FOREARM)}" fill="url(#bf-skin2)"></path><path d="M38,-66C34,-56 30,-46 26,-36" fill="none" stroke="#f0cfa4" stroke-width="1.2" stroke-opacity="0.5" filter="url(#bf-b1)"></path>'
     o += f'<path d="{poly(HAND_L)}" fill="url(#bf-skin2)"></path>'
     # the head, tilted onto the hand
-    o += '<g transform="translate(55 -91) rotate(-20)">'
+    o += '<g transform="translate(55 -92) rotate(-28)">'
     o += f'<path d="{poly(FACE)}" fill="url(#bf-skin)"></path>'
-    o += ('<g filter="url(#bf-b1)"><ellipse cx="4" cy="-3" rx="4.5" ry="2.4" fill="#8a5c40" opacity="0.45"></ellipse>'
-          '<ellipse cx="-2" cy="6" rx="6" ry="5" fill="#8a5c40" opacity="0.3"></ellipse><ellipse cx="-4" cy="-8" rx="6" ry="3" fill="#f4d2a6" opacity="0.6"></ellipse></g>')
-    o += f'<path d="{poly(HAIR)}" fill="#1f1914"></path><path d="{poly(BUN)}" fill="#1f1914"></path>'
-    o += '<path d="M-13,-20L10,-21" stroke="#c4a364" stroke-width="1.2" stroke-linecap="round"></path>'
-    o += '<path d="M-5,-12C-2,-15 3,-16 7,-14" fill="none" stroke="#5a4a3c" stroke-width="0.8" stroke-opacity="0.8"></path>'
-    o += ('<ellipse cx="-8" cy="0" rx="2" ry="3.2" fill="#b98463"></ellipse>'
-          '<path d="M1,-3C3,-1.6 6,-1.6 8,-3" fill="none" stroke="#3a2a20" stroke-width="0.9" stroke-linecap="round"></path>'
-          '<path d="M1,-6.5C4,-8 7,-8 9.4,-6.6" fill="none" stroke="#2a2018" stroke-width="1" stroke-opacity="0.75"></path>'
-          '<path d="M10.6,-2C11.6,1 11.6,3 10,4" fill="none" stroke="#9a6a4a" stroke-width="0.8"></path>')
-    o += f'<path d="{poly(BEARD)}" fill="#3b3530" opacity="0.9"></path><path d="M3,8C6,6.6 9,7 10.6,8.4" fill="none" stroke="#3b3530" stroke-width="1.4"></path>'
+    o += ('<g filter="url(#bf-b1)"><ellipse cx="4.6" cy="-3" rx="4.2" ry="2.2" fill="#8a5c40" opacity="0.4"></ellipse>'
+          '<ellipse cx="-3" cy="7" rx="6" ry="5" fill="#8a5c40" opacity="0.35"></ellipse><ellipse cx="-2" cy="-9" rx="7" ry="3" fill="#f6d8ae" opacity="0.6"></ellipse>'
+          '<ellipse cx="7" cy="4" rx="2" ry="2.6" fill="#c07858" opacity="0.35"></ellipse></g>')
+    o += f'<path d="{poly(HAIR)}" fill="#201a15"></path><path d="{poly(BUN)}" fill="#201a15"></path>'
+    o += '<path d="M-6,-13C-2,-15.6 3,-16 7,-13.6M-4,-18.6C-2,-20.4 1,-20.6 3,-19.4" fill="none" stroke="#8a7a66" stroke-width="0.8" stroke-opacity="0.6"></path>'
+    o += '<path d="M-11,-18.6L9,-19.6" stroke="#c4a364" stroke-width="1.1" stroke-linecap="round"></path>'
+    o += ('<path d="M-9.6,-1.6C-11,0 -10.6,3 -8.6,3.6C-7.6,2 -7.6,-0.6 -9.6,-1.6Z" fill="#b07a58"></path>'
+          '<path d="M1.6,-2.8C3.6,-1.6 6,-1.6 8,-2.8" fill="none" stroke="#3a2a20" stroke-width="0.9" stroke-linecap="round"></path>'
+          '<path d="M1.4,-6.4C4,-7.4 6.6,-7.4 9,-6.4" fill="none" stroke="#3a2c22" stroke-width="0.8" stroke-opacity="0.55"></path>'
+          '<path d="M10.4,-1.6C11.4,1 11.4,3 9.8,4" fill="none" stroke="#9a6a4a" stroke-width="0.7"></path>')
+    o += f'<path d="{poly(BEARD)}" fill="#4a443c" opacity="0.92"></path><path d="M3,8.4C5.6,7.2 8.4,7.6 10,8.8" fill="none" stroke="#4a443c" stroke-width="1.3"></path>'
     o += '</g>'
     return o
 

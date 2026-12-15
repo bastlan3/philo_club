@@ -22,6 +22,7 @@ META = {
 KEYFRAMES = """@keyframes hx-theseus-adze{0%{transform:rotate(1deg)}12%{transform:rotate(-3deg)}50%{transform:rotate(96deg)}58%{transform:rotate(101deg)}66%{transform:rotate(-2deg)}72%,100%{transform:rotate(1deg)}}@keyframes hx-theseus-chip{0%,66%{transform:translate(0,0) rotate(0);opacity:0}69%{opacity:1}92%{transform:translate(-14px,-10px) rotate(160deg);opacity:.9}100%{transform:translate(-18px,4px) rotate(220deg);opacity:0}}
 @keyframes hx-theseus-swing{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.4deg)}}@keyframes hx-theseus-lower{0%,100%{transform:translateY(0)}45%,60%{transform:translateY(9px)}}@keyframes hx-theseus-rope{0%,100%{transform:scaleY(1)}45%,60%{transform:scaleY(1.16)}}
 @keyframes hx-theseus-glide{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(70px,-16px) rotate(-4deg)}50%{transform:translate(130px,6px) rotate(2deg)}75%{transform:translate(60px,18px) rotate(5deg)}}@keyframes hx-theseus-flex{0%,62%,100%{transform:scaleY(1)}70%{transform:scaleY(-.55)}78%{transform:scaleY(1)}86%{transform:scaleY(-.5)}94%{transform:scaleY(1)}}
+@keyframes hx-theseus-sail{0%{transform:translateX(0);opacity:0}6%,94%{opacity:1}100%{transform:translateX(230px);opacity:0}}@keyframes hx-theseus-smoke{0%{transform:translate(0,0) scale(.5);opacity:0}15%{opacity:.8}100%{transform:translate(34px,-96px) scale(2.6);opacity:0}}
 @keyframes hx-theseus-flag{0%,100%{transform:skewY(-5deg) scaleX(1)}30%{transform:skewY(4deg) scaleX(.94)}65%{transform:skewY(-2deg) scaleX(1.04)}}@keyframes hx-theseus-lap{0%,100%{transform:translate(0,0);opacity:.15}50%{transform:translate(-6px,2px);opacity:.75}}"""
 
 
@@ -258,6 +259,20 @@ def scene(rnd):
         temple += f'<rect x="{f(cx - 1.2)}" y="{ty - 15}" width="2.4" height="12" fill="#a5807f"></rect>'
     temple += f'<path d="M {tx - 35},{ty - 15} L {tx + 35},{ty - 15} L {tx + 35},{ty - 18} L {tx},{ty - 25} L {tx - 35},{ty - 18} Z" fill="#a5807f"></path>'
     b += f'<g opacity="0.9" filter="url(#ts-b1)">{temple}</g>'
+    town = ''
+    for i in range(18):
+        x = 1360 + rnd.gauss(0, 50) + (90 if i % 3 == 0 else 0); y = H - 24 - (x - 1300) * 0.05 + rnd.uniform(-4, 4)
+        w = rnd.uniform(6, 13); h = rnd.uniform(3.5, 6)
+        town += (f'<rect x="{f(x)}" y="{f(y - h)}" width="{f(w)}" height="{f(h)}" fill="#bb948a"></rect>'
+                 f'<path d="M {f(x - 0.6)},{f(y - h)} L {f(x + w * 0.5)},{f(y - h - 2)} L {f(x + w + 0.6)},{f(y - h)} Z" fill="#9c7270"></path>'
+                 f'<rect x="{f(x)}" y="{f(y - h)}" width="{f(w * 0.4)}" height="{f(h)}" fill="#e2b994" opacity="0.7"></rect>')
+    for x in (1330, 1342, 1420, 1512, 1524):
+        y = H - 24 - (x - 1300) * 0.05
+        town += f'<path d="M {x},{f(y)} C {x - 3},{f(y - 6)} {x - 1.4},{f(y - 13)} {x + 0.4},{f(y - 16)} C {x + 2},{f(y - 12)} {x + 3},{f(y - 6)} {x},{f(y)} Z" fill="#8d6c72"></path>'
+    b += f'<g opacity="0.5" filter="url(#ts-b2)">{town}</g>'
+    for (x, sc) in [(452, 0.5), (520, 0.38), (800, 0.45)]:
+        b += (f'<g transform="translate({x} {H + 6}) scale({sc})" opacity="0.75"><path d="M -30,-4 C -20,2 20,2 32,-6 L 28,-8 C 16,-4 -16,-4 -28,-8 Z" fill="#4a3a40"></path>'
+              f'<path d="M 0,-8 L 0,-44" stroke="#4a3a40" stroke-width="2"></path></g>')
     near = [(-20, H + 1), (40, H - 6), (120, H - 10), (210, H - 6), (290, H)]
     b += (f'<ellipse cx="150" cy="{H - 10}" rx="190" ry="70" fill="#ffd590" opacity="0.4" filter="url(#ts-b12)"></ellipse>')
     b += f'<path d="{catmull(near, closed=False)} L 290,{H + 2} L -20,{H + 2} Z" fill="#8a6670" filter="url(#ts-b1)"></path>'
@@ -270,6 +285,7 @@ def scene(rnd):
     b += f'<rect x="0" y="{H - 1.5}" width="1600" height="3" fill="#ffe3b0" opacity="0.45" filter="url(#ts-b1)"></rect>'
     b += f'<polygon points="140,{H} 160,{H} 290,700 10,700" fill="#ffdca0" opacity="0.28" filter="url(#ts-b12)"></polygon>'
 
+    b += f'<ellipse cx="1170" cy="{H - 4}" rx="420" ry="40" fill="#ffd9a0" opacity="0.32" filter="url(#ts-b12)"></ellipse>'
     q0 = len(b)
     # ---- the slipway: top surface, front face of ashlar blocks, a ramp into the sea at the left
     b += f'<path d="M 812,{PT} L 1620,{PT} L 1620,{PF} L 790,{PF} Z" fill="url(#ts-top)"></path>'
@@ -363,6 +379,8 @@ def scene(rnd):
     # light and shade across the hull
     hull += f'<rect x="870" y="340" width="640" height="110" fill="url(#ts-hullsh)"></rect>'
     hull += f'<rect x="870" y="340" width="640" height="110" fill="url(#ts-hullx)"></rect>'
+    hull += f'<rect x="870" y="{K - 16}" width="640" height="18" fill="#ffb066" opacity="0.14" filter="url(#ts-b4)"></rect>'
+    hull += '<ellipse cx="930" cy="400" rx="90" ry="40" fill="#ffc47e" opacity="0.16" filter="url(#ts-b12)"></ellipse>'
     b += f'<g clip-path="url(#ts-hull)">{hull}</g>'
     # stern post and aphlaston
     cx_, cy_ = 1466, 268
@@ -379,7 +397,10 @@ def scene(rnd):
     for i in range(18):
         sx = 936 + i * 28
         sy = sheer_y(sx)
-        rail += f'M {f(sx)},{f(sy)} L {f(sx)},{f(sy - 11)} '
+        if rnd.random() < 0.35:
+            b += f'<path d="M {f(sx)},{f(sy)} L {f(sx)},{f(sy - 11)}" stroke="#d8a866" stroke-width="2"></path>'
+        else:
+            rail += f'M {f(sx)},{f(sy)} L {f(sx)},{f(sy - 11)} '
     rpts = [(x, sheer_y(x) - 11) for x in range(930, 1432, 8)]
     b += f'<path d="{rail}" stroke="#2f241e" stroke-width="2" fill="none"></path>'
     b += f'<path d="{poly(rpts, False)}" stroke="#3a2c24" stroke-width="2.4" fill="none"></path>'
@@ -445,6 +466,33 @@ def scene(rnd):
               f'<path d="M {f(x0)},{f(y - 3.2)} L {f(x1)},{f(y - 3.2)}" stroke="#fff0cc" stroke-width="0.6" stroke-opacity="0.7"></path>'
               f'<path d="M {f(x0)},{f(y)} L {f(x1)},{f(y)}" stroke="#6a4626" stroke-width="0.6"></path>')
     b += q
+    amph = ('M 0,0 C -2.6,-2 -6.4,-7 -6.8,-12 C -7,-16 -5,-19 -2.4,-20.4 L -2,-24 L 2,-24 L 2.4,-20.4 '
+            'C 5,-19 7,-16 6.8,-12 C 6.4,-7 2.6,-2 0,0 Z')
+    props = ''
+    for (x, y, rot, col) in [(1296, PF - 3, -8, '#9c5a36'), (1309, PF - 2, 6, '#b06a40'), (1322, PF - 3, -3, '#8a4e30')]:
+        props += (f'<g transform="translate({x} {y}) rotate({rot})"><path d="{amph}" fill="{col}"></path>'
+                  f'<path d="M -2.4,-20.4 C -5,-21 -6,-19 -5.4,-16.6 M 2.4,-20.4 C 5,-21 6,-19 5.4,-16.6" stroke="{col}" stroke-width="1.2" fill="none"></path>'
+                  '<path d="M -6.6,-13 C -6.4,-8 -3,-3 -0.6,-0.6" stroke="#ffcf96" stroke-width="1" stroke-opacity="0.65" fill="none"></path>'
+                  '<path d="M 3,-18 C 6,-14 6,-8 2.4,-2.6" stroke="#2a140c" stroke-width="2" stroke-opacity="0.35" fill="none"></path>'
+                  '<rect x="-2.4" y="-25" width="4.8" height="1.6" rx="0.6" fill="#6a3a24"></rect></g>')
+    props += (f'<g transform="translate(1287 {PF - 2}) rotate(-78)"><path d="{amph}" fill="#a2603a"></path>'
+              '<path d="M -6.6,-13 C -6.4,-8 -3,-3 -0.6,-0.6" stroke="#ffcf96" stroke-width="1" stroke-opacity="0.5" fill="none"></path></g>')
+    for i in range(5):                     # coil of rope by the foot of the sheerlegs
+        props += f'<ellipse cx="1226" cy="{f(PF - 3 - i * 1.5)}" rx="{f(11 - i * 0.6)}" ry="3.4" fill="none" stroke="{("#6a5236", "#7d6242")[i % 2]}" stroke-width="1.8"></ellipse>'
+    props += f'<path d="M 1215,{PF - 9} C 1210,{PF - 12} 1206,{PF - 4} 1200,{PF - 2}" stroke="#6a5236" stroke-width="1.6" fill="none"></path>'
+    props += f'<path d="M 1216,{PF - 7} C 1220,{PF - 10} 1232,{PF - 10} 1237,{PF - 7}" stroke="#ffd9a0" stroke-width="0.8" stroke-opacity="0.5" fill="none"></path>'
+    # pitch pot on a small fire (its smoke is animated)
+    props += (f'<ellipse cx="1146" cy="{PF - 3}" rx="16" ry="6" fill="#ff9a40" opacity="0.35" filter="url(#ts-b4)"></ellipse>'
+              f'<path d="M 1136,{PF} L 1140,{PF - 5} L 1146,{PF - 1} L 1151,{PF - 6} L 1156,{PF} Z" fill="#ffb455" opacity="0.85" filter="url(#ts-b1)"></path>'
+              f'<path d="M 1137,{PF - 6} C 1135,{PF - 14} 1138,{PF - 19} 1146,{PF - 19} C 1154,{PF - 19} 1157,{PF - 14} 1155,{PF - 6} Z" fill="#231a16"></path>'
+              f'<ellipse cx="1146" cy="{PF - 19}" rx="8.4" ry="1.8" fill="#0e0a08"></ellipse>'
+              f'<path d="M 1137.6,{PF - 8} C 1136,{PF - 14} 1139,{PF - 18} 1143,{PF - 19}" stroke="#ffcf96" stroke-width="0.9" stroke-opacity="0.55" fill="none"></path>'
+              f'<path d="M 1150,{PF - 19} L 1160,{PF - 32}" stroke="#4a3626" stroke-width="1.2"></path>')
+    # a gull resting on the stem head
+    props += ('<g transform="translate(896 346)"><path d="M -6,-3 C -4,-7 2,-8 6,-5 L 9,-6 C 8,-3 6,-1 3,0 L -4,0 C -6,-0.6 -7,-2 -6,-3 Z" fill="#efe4d2"></path>'
+              '<path d="M -1,-5.6 C 2,-6.8 6,-5 8.6,-5.6 C 6,-3 2,-2.4 -1,-3 Z" fill="#7a7076"></path>'
+              '<circle cx="-4.6" cy="-5.4" r="2.4" fill="#f4ece0"></circle><path d="M -7,-5.4 L -9.6,-5" stroke="#e0a030" stroke-width="1"></path></g>')
+    b += props
 
     # ---- old timbers taken off the hull, stacked on the slipway: tarred, silvered, split
     pile = ''
@@ -498,7 +546,7 @@ def scene(rnd):
         dep = (y - H) / 336
         w = 3 + dep * 26 * rnd.uniform(0.5, 1.2)
         dur = rnd.uniform(1.8, 3.6)
-        glint += (f'<rect x="{f(x - w / 2)}" y="{f(y)}" width="{f(w)}" height="{f(0.8 + dep * 1.6)}" rx="0.8" fill="#fff2d2" fill-opacity="0.8" '
+        glint += (f'<rect x="{f(x - w / 2)}" y="{f(y)}" width="{f(w)}" height="{f(0.6 + dep * 1.2)}" rx="0.6" fill="#fff2d2" fill-opacity="0.55" '
                   f'style="animation: hx-tw {f(dur)}s ease-in-out {f(-rnd.uniform(0, dur))}s infinite"></rect>')
     for _ in range(26):
         y = PB + 6 + (rnd.random() ** 1.3) * 170
@@ -532,7 +580,26 @@ def scene(rnd):
                   f'<path d="M 0,0 q 1.6,-2 3.2,0" stroke="#ffe4b0" stroke-width="1" fill="none"></path></g></g>')
     # pennant at the masthead
     flag = (f'<g transform="translate({MX + 1} 178)"><g style="animation: hx-theseus-flag 3.1s ease-in-out infinite">'
-            '<path d="M 0,-3 C 12,-4 24,-1 40,1 C 30,1 18,2 0,3 Z" fill="#a33a22"></path>'
-            '<path d="M 0,-3 C 12,-4 24,-1 40,1" stroke="#ffb27a" stroke-width="0.8" stroke-opacity="0.7" fill="none"></path></g></g>')
-    layers = [birds, glint + lap, hang + flag + adze + chips]
+            '<path d="M 0,-3.4 C 14,-4.6 30,-1.6 54,-0.6 L 44,1.2 L 52,2.6 C 30,2.6 14,3 0,3.4 Z" fill="#a33a22"></path>'
+            '<path d="M 0,-3.4 C 14,-4.6 30,-1.6 54,-0.6" stroke="#ffb27a" stroke-width="0.8" stroke-opacity="0.75" fill="none"></path>'
+            '<path d="M 8,1 C 20,1.4 30,1.2 44,1.2" stroke="#5a1a10" stroke-width="0.8" stroke-opacity="0.5" fill="none"></path></g></g>')
+    smoke = ('<defs><radialGradient id="ts-smk"><stop offset="0" stop-color="#c8b6a6" stop-opacity="0.95"></stop>'
+             '<stop offset="1" stop-color="#9a8c86" stop-opacity="0"></stop></radialGradient></defs>')
+    for i in range(5):
+        smoke += (f'<g transform="translate(1146 {PF - 22})"><ellipse cx="0" cy="0" rx="8" ry="6" fill="url(#ts-smk)" '
+                  f'style="transform-box: fill-box; transform-origin: center; animation: hx-theseus-smoke 9s ease-out {f(-i * 1.8)}s infinite"></ellipse></g>')
+    sail = ('<g style="animation: hx-theseus-sail 170s linear -40s infinite"><g transform="translate(300 360) scale(0.55)">'
+            '<path d="M -30,-4 C -20,3 22,3 34,-7 L 30,-9 C 16,-5 -16,-5 -28,-9 Z" fill="#3e3036"></path>'
+            '<path d="M 0,-8 L 0,-58" stroke="#3e3036" stroke-width="1.8"></path>'
+            '<path d="M -20,-54 C -6,-57 8,-57 22,-54 C 24,-42 23,-26 20,-14 C 6,-16 -6,-16 -18,-14 C -21,-26 -22,-42 -20,-54 Z" fill="#e9c69a"></path>'
+            '<path d="M -20,-54 C -21,-42 -21,-26 -18,-14" stroke="#fff0d2" stroke-width="1.4" fill="none"></path>'
+            '<path d="M 8,-55 C 10,-42 10,-28 8,-15" stroke="#b88a68" stroke-width="2" stroke-opacity="0.5" fill="none"></path>'
+            '<path d="M -30,-2 C -16,4 20,4 34,-4" fill="none" stroke="#ffe0b0" stroke-opacity="0.35" stroke-width="2"></path></g></g>')
+    motes = ''
+    for _ in range(14):
+        x = rnd.uniform(960, 1180); y = rnd.uniform(380, 462)
+        fl = rnd.uniform(9, 16); tw_ = rnd.uniform(2.5, 5)
+        motes += (f'<g style="animation: hx-float {f(fl)}s ease-in-out {f(-rnd.uniform(0, fl))}s infinite"><circle cx="{f(x)}" cy="{f(y)}" r="{f(rnd.uniform(0.5, 0.9))}" fill="#ffe8c0" '
+                  f'style="animation: hx-tw {f(tw_)}s ease-in-out {f(-rnd.uniform(0, tw_))}s infinite"></circle></g>')
+    layers = [sail + birds, glint + lap, smoke + hang + flag + adze + chips + motes]
     return dict(base=b, layers=layers, holes={}, bg=META['bg'])
