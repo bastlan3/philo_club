@@ -292,7 +292,7 @@ def scene(rnd):
           # light: multiply map, falls off from the lamp
           f'<radialGradient id="cb-lmap" cx="{LX + 110}" cy="{LY + 70}" r="1050" fx="{LX + 40}" fy="{LY + 50}" gradientUnits="userSpaceOnUse">'
           '<stop offset="0" stop-color="#fff4e0"></stop><stop offset="0.1" stop-color="#f6d29c"></stop><stop offset="0.24" stop-color="#c08a54"></stop>'
-          '<stop offset="0.42" stop-color="#5e3e25"></stop><stop offset="0.66" stop-color="#28190f"></stop><stop offset="1" stop-color="#120b07"></stop></radialGradient>'
+          '<stop offset="0.42" stop-color="#62412a"></stop><stop offset="0.66" stop-color="#311f13"></stop><stop offset="1" stop-color="#170e09"></stop></radialGradient>'
           f'<radialGradient id="cb-glow" cx="{LX + 20}" cy="{LY + 40}" r="300" gradientUnits="userSpaceOnUse">'
           '<stop offset="0" stop-color="#ffcf8a" stop-opacity="0.5"></stop><stop offset="0.35" stop-color="#ff9e48" stop-opacity="0.14"></stop><stop offset="1" stop-color="#ff8a30" stop-opacity="0"></stop></radialGradient>'
           '<radialGradient id="cb-vig" cx="1120" cy="360" r="1000" gradientUnits="userSpaceOnUse"><stop offset="0.42" stop-color="#000" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity="0.6"></stop></radialGradient>'
@@ -534,15 +534,17 @@ def scene(rnd):
     it += '<rect x="1398" y="354" width="6" height="22" fill="#9a4a30"></rect>'     # a coloured index tab
     # answer slips spiked, ink pot, pencils
     it += '<rect x="1438" y="408" width="20" height="4" rx="2" fill="#2a1a10"></rect><rect x="1447" y="370" width="1.6" height="40" fill="#a08050"></rect>'
-    for k in range(5):
-        it += f'<ellipse cx="1448" cy="{400 - k * 4.5}" rx="{11 - k * 0.4}" ry="2.2" fill="{["#ddcfb0", "#e6d8ba", "#d2c3a2"][k % 3]}" transform="rotate({(-8 + k * 5)} 1448 {400 - k * 4.5})"></ellipse>'
+    for k in range(7):     # spent question slips on the spike, flat paper seen nearly edge-on
+        yk = 403 - k * 3.2
+        it += (f'<path d="M {f(1436 + k % 2 * 2)},{f(yk + 1.2)} L {f(1460 - k % 3)},{f(yk - 0.8)} L {f(1461 - k % 3)},{f(yk + 0.8)} L {f(1437 + k % 2 * 2)},{f(yk + 2.6)} Z" '
+               f'fill="{["#b8a27c", "#c8b28a", "#a89270"][k % 3]}" transform="rotate({f(rnd.uniform(-9, 9))} 1448 {f(yk)})"></path>')
     it += ('<path d="M 1186,414 L 1192,400 L 1206,400 L 1212,414 Z" fill="#1b1410"></path>'
            '<ellipse cx="1199" cy="400" rx="7" ry="2" fill="#0a0705"></ellipse><rect x="1194" y="393" width="10" height="7" fill="#241a12"></rect>'
            '<path d="M 1189,412 L 1194,402" stroke="#ffd8a0" stroke-opacity="0.35" stroke-width="1.2"></path>'
            '<path d="M 1108,414 L 1166,408" stroke="#2a3a2a" stroke-width="2.4" stroke-linecap="round"></path><path d="M 1108,413 L 1166,407" stroke="#e8c080" stroke-width="0.6" stroke-opacity="0.5"></path>')
     # loose slips under the lamp, a crumpled one, ink stains
     for (x, y, r, keys) in [(918, 417, -6, 3), (956, 421, 9, 2), (1404, 420, -14, 3)]:
-        it += (f'<g transform="translate({x} {y}) rotate({r}) scale(1 0.34)"><rect x="-17" y="-24" width="34" height="48" fill="#d8c29a"></rect>'
+        it += (f'<g transform="translate({x} {y}) rotate({r}) scale(1 0.34)"><rect x="-17" y="-24" width="34" height="48" fill="#b89c72"></rect>'
                f'{column(G, [rnd.randrange(18) for _ in range(keys)], -6, -20, 12, fill="#1d140e", op=0.75)}</g>')
     it += ('<path d="M 1418,404 C 1414,398 1420,392 1428,394 C 1436,392 1438,400 1434,404 C 1430,408 1420,408 1418,404 Z" fill="#b8a07a"></path>'
            '<path d="M 1420,400 L 1428,398 M 1424,404 L 1432,398" stroke="#5a4630" stroke-width="0.8"></path>'
@@ -550,15 +552,15 @@ def scene(rnd):
     b += it
     # tally marks scratched into the plaster beside the door: he has been here a long time
     tl_ = ''
-    for row in range(5):
-        for grp in range(4 if row < 4 else 2):
-            x0 = 1132 + grp * 13; y0 = 168 + row * 22
+    for row in range(4):
+        for grp in range(3 if row < 3 else 1):
+            x0 = 1136 + grp * 11; y0 = 196 + row * 17
             for k in range(4):
                 xx = x0 + k * 2.4 + rnd.uniform(-0.4, 0.4)
-                tl_ += f'<path d="M {f(xx)},{f(y0 + rnd.uniform(-1, 1))} l {f(rnd.uniform(-0.8, 0.8))},{f(14 + rnd.uniform(-1.5, 1.5))}"></path>'
-            tl_ += f'<path d="M {f(x0 - 2)},{f(y0 + 11)} l 12,-8"></path>'
-    b += (f'<g stroke="#1a0e06" stroke-width="1.2" stroke-opacity="0.55" fill="none" transform="translate(0.8 0.8)">{tl_}</g>'
-          f'<g stroke="#d8b088" stroke-width="0.9" stroke-opacity="0.45" fill="none">{tl_}</g>')
+                tl_ += f'<path d="M {f(xx)},{f(y0 + rnd.uniform(-1, 1))} l {f(rnd.uniform(-0.8, 0.8))},{f(11 + rnd.uniform(-1.5, 1.5))}"></path>'
+            tl_ += f'<path d="M {f(x0 - 2)},{f(y0 + 9)} l 11,-6"></path>'
+    b += (f'<g stroke="#1a0e06" stroke-width="1" stroke-opacity="0.35" fill="none" transform="translate(0.7 0.7)">{tl_}</g>'
+          f'<g stroke="#d8b088" stroke-width="0.7" stroke-opacity="0.22" fill="none">{tl_}</g>')
 
     # ---------------- lamp: brass stand, green enamel shade over the book
     A, O = (962, 254), (992, 291.5)
@@ -586,6 +588,11 @@ def scene(rnd):
     b += '<rect width="1600" height="700" fill="url(#cb-glow)" style="mix-blend-mode: screen"></rect>'
     # the beam from the shade onto the book
     b += '<path d="M 972,306 L 1012,276 L 1130,380 L 1000,412 Z" fill="#ffd9a0" opacity="0.12" filter="url(#cb-b12)"></path>'
+    b += ('<filter id="cb-mottle" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.007 0.011" numOctaves="4" seed="21"></feTurbulence>'
+          '<feColorMatrix values="0 0 0 0 0.5  0 0 0 0 0.42  0 0 0 0 0.34  1.6 0 0 0 -0.55"></feColorMatrix></filter>'
+          '<rect width="1600" height="700" fill="#fff" filter="url(#cb-mottle)" opacity="0.5" style="mix-blend-mode: soft-light"></rect>')
+    b += ('<ellipse cx="1040" cy="356" rx="70" ry="36" fill="#ffe2b0" opacity="0.22" filter="url(#cb-b12)" style="mix-blend-mode: screen"></ellipse>'
+          '<ellipse cx="996" cy="296" rx="22" ry="14" fill="#fff0d0" opacity="0.5" filter="url(#cb-b5)" style="mix-blend-mode: screen"></ellipse>')
     b += '<rect width="1600" height="700" fill="url(#cb-vig)"></rect>' + grain_rect() + grain_rect()
 
     # ================= animated layers
@@ -676,7 +683,7 @@ def man(rnd):
           '<path d="M -28,-214 C -26,-204 -22,-196 -16,-190" stroke="#8a8070" stroke-width="5" stroke-opacity="0.45" fill="none" filter="url(#cb-b1)"></path></g>')
     for k in range(16):      # hair strands at the edges
         a = math.radians(rnd.uniform(200, 340))
-        x0, y0 = 30 * math.cos(a) * 0.9, -224 + 36 * math.sin(a) * 0.9
+        x0, y0 = 31 * math.cos(a), -224 + 38 * math.sin(a)
         o += f'<path d="M {f(x0)},{f(y0)} q {f(rnd.uniform(-3, 3))},{f(rnd.uniform(-5, 5))} {f(rnd.uniform(-6, 6))},{f(rnd.uniform(4, 10))}" stroke="{rnd.choice(["#4a3828", "#6a5644", "#2a1e16"])}" stroke-width="1" fill="none" opacity="0.7"></path>'
     o += ('<path d="M -29,-222 C -36,-224 -38,-212 -35,-203 C -33,-199 -30,-200 -29,-204 Z" fill="#c08458"></path>'     # ear
           '<path d="M -32,-218 C -35,-214 -34,-208 -32,-206" stroke="#6a3a22" stroke-width="1.2" fill="none"></path>'
@@ -721,7 +728,7 @@ def page_lift():
 def right_arm(ans):
     """The writing arm: forearm, hand, pen and the answer slip (moving), under the upper sleeve (static)."""
     o = ('<defs><linearGradient id="cl-sl" x1="50" y1="0" x2="100" y2="0" gradientUnits="userSpaceOnUse">'
-         '<stop offset="0" stop-color="#a07a52"></stop><stop offset="0.5" stop-color="#6e5236"></stop><stop offset="1" stop-color="#3a2a1c"></stop></linearGradient>'
+         '<stop offset="0" stop-color="#b27a46"></stop><stop offset="0.5" stop-color="#7a4e2c"></stop><stop offset="1" stop-color="#3c2412"></stop></linearGradient>'
          '<linearGradient id="cl-fa" x1="70" y1="0" x2="104" y2="0" gradientUnits="userSpaceOnUse">'
          '<stop offset="0" stop-color="#9a6040"></stop><stop offset="1" stop-color="#4a2a16"></stop></linearGradient></defs>')
     o += f'<g transform="translate({MX} {MY})"><g style="animation: hx-chinese-reach 24s ease-in-out infinite">'
@@ -740,8 +747,8 @@ def right_arm(ans):
     o += '</g>'
     # upper sleeve, static, over the forearm's root
     o += f'<path d="{smooth(R_SLEEVE)}" fill="url(#cl-sl)"></path>'
-    o += '<path d="M 60,-174 C 70,-160 72,-140 70,-118" stroke="#e0b080" stroke-width="2" stroke-opacity="0.3" fill="none"></path>'
+    o += '<path d="M 60,-174 C 70,-160 72,-140 70,-118" stroke="#f0c088" stroke-width="2" stroke-opacity="0.4" fill="none"></path>'
     o += '<path d="M 80,-160 C 88,-144 90,-128 86,-112 M 72,-150 C 78,-140 80,-128 78,-118" stroke="#2a2018" stroke-width="1.6" stroke-opacity="0.5" fill="none"></path>'
-    o += '<path d="M 76,-114 C 82,-108 88,-106 92,-108 L 90,-116 Z" fill="#4a3a2a"></path>'
+    o += '<path d="M 76,-114 C 82,-108 88,-106 92,-108 L 90,-116 Z" fill="#5a3a20"></path>'
     o += '</g>'
     return o

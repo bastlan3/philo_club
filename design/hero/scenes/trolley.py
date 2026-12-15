@@ -105,10 +105,10 @@ def thin(pts, zmin=2.0, zmax=400, k=0.012):
 
 
 # ---- the line: straight main road toward the tram, a branch curving away to the left at the switch
-SZ = 68.0                      # switch toe
+SZ = 62.0                      # switch toe
 MX = -2.0                      # main-line centre
 MAIN = route((MX, 3.0), 90, [('s', 420)])
-BRANCH = route((MX, SZ), 270, [('s', 2), ('a', 120, -14), ('s', 90)])
+BRANCH = route((MX, SZ), 270, [('s', 2), ('a', 90, -18), ('s', 90)])
 FIG = (1.25, 16.0)             # the figure's feet
 TRAM_Z = 112.0
 
@@ -143,9 +143,9 @@ FIG_FOLDS = ['M -26,-90 C -27,-72 -28,-56 -29,-40', 'M -12,-92 C -13,-72 -13,-54
 # leaning toward him with the spring catch along it; its worn grip is just below his open hand
 LEVER = ('M -90,1 L -88,-9 L -40,-9 L -38,1 Z',                                   # cast frame on its timber
          'M -82,-9 L -80,-15 C -72,-21 -58,-21 -48,-15 L -46,-9 Z',                  # the quadrant with its notches
-         'M -66,-13 L -53,-86 C -52,-89 -49,-89 -49,-86 L -60,-12 Z',                # the handle, leaning toward him
-         'M -53,-86 L -51,-95 C -51,-97 -48,-97 -48,-95 L -49,-86 Z',                # worn grip
-         'M -55,-78 L -51,-77 L -49,-83 L -53,-84 Z')                                # spring catch
+         'M -67,-13 L -56,-84 C -55,-87 -52,-87 -52,-84 L -61,-12 Z',                # the handle, leaning toward him
+         'M -56,-84 L -54.5,-92 C -54,-94 -51,-94 -51.5,-92 L -52,-84 Z',            # worn grip, just below his hand
+         'M -58,-76 L -54,-75 L -52,-81 L -56,-82 Z')                                # spring catch
 LEVER_X = -0.6           # the lever's position relative to the figure, metres
 
 
@@ -329,7 +329,7 @@ def scene(rnd):
         sc = FOC / Z
         n = rnd.randint(4, 9)
         pale = rnd.random() < 0.45
-        col = fogged('#4a483f' if pale else '#1c2021', Z)
+        col = fogged('#3c3b35' if pale else '#1c2021', Z)
         dd = ''
         hmax = 0.4 if not intrack else 0.18
         for _k in range(n):
@@ -340,6 +340,9 @@ def scene(rnd):
         if Z < 18 and pale and rnd.random() < 0.5:
             tufts += f'<path d="{dd}" fill="#dfe2dc" opacity="0.14" transform="translate(-0.5 -0.7)"></path>'
     b += tufts
+    # mist over the ground: everything far dissolves
+    b += f'<rect y="{Hy - 2}" width="1600" height="{702 - Hy}" fill="url(#tr-gfog)"></rect>'
+    b += f'<rect y="{Hy - 30}" width="1600" height="90" fill="#c9c6bc" opacity="0.35" filter="url(#tr-b24)"></rect>'
     # ---- the lineman's hut on the right: brick, pitched roof, a lit window toward the line, a chimney
     hut = ''
     X0, X1, Z0, Z1, Hw, Hr = 6.2, 8.8, 50.0, 53.4, 2.5, 3.5
@@ -366,7 +369,7 @@ def scene(rnd):
             continue
         sc = FOC / Zw
         th_ = rnd.uniform(2.0, 2.8) * sc; cr = rnd.uniform(2.6, 4.2) * sc
-        wc = fogged("#2c302f", Zw, 0.97)
+        wc = fogged("#2c302f", Zw, 0.985)
         far += f'<path d="M {f(bx_ - 0.3 * sc)},{f(by_)} C {f(bx_ - 0.2 * sc)},{f(by_ - th_ * 0.6)} {f(bx_ - 0.32 * sc)},{f(by_ - th_ * 0.9)} {f(bx_ - 0.4 * sc)},{f(by_ - th_)} L {f(bx_ + 0.4 * sc)},{f(by_ - th_)} C {f(bx_ + 0.3 * sc)},{f(by_ - th_ * 0.9)} {f(bx_ + 0.22 * sc)},{f(by_ - th_ * 0.6)} {f(bx_ + 0.3 * sc)},{f(by_)} Z" fill="{wc}"></path>'
         tw = ''
         for _j in range(22):
@@ -379,10 +382,40 @@ def scene(rnd):
         Xp = -16 - Zp * 0.32
         bx_, by_ = P(Xp, Zp); tx2, ty2 = P(Xp, Zp, 1.2)
         far += f'<path d="M {f(bx_)},{f(by_)} L {f(tx2)},{f(ty2)}" stroke="{fogged("#24282a", Zp)}" stroke-width="{f(max(0.6, FOC * 0.1 / Zp))}"></path>'
-    b += f'<g filter="url(#tr-b1)">{far}</g>'
-    # mist over the ground: everything far dissolves
-    b += f'<rect y="{Hy - 2}" width="1600" height="{702 - Hy}" fill="url(#tr-gfog)"></rect>'
-    b += f'<rect y="{Hy - 30}" width="1600" height="90" fill="#c9c6bc" opacity="0.35" filter="url(#tr-b24)"></rect>'
+    b += f'<g filter="url(#tr-b3)" opacity="0.85">{far}</g>'
+    # ---- a telegraph line along the right, poles leaning a little, wires sagging between crossarms
+    tp = [(10.0 + rnd.uniform(-0.2, 0.2), Zt, rnd.uniform(-0.04, 0.04)) for Zt in (30.0, 62.0, 94.0, 126.0, 158.0)]
+    tel = ''
+    for Xt, Zt, lean in tp:
+        col = fogged('#1e2224', Zt)
+        bx_, by_ = P(Xt, Zt); tx2, ty2 = P(Xt + lean * 7.4, Zt, 7.4)
+        w = max(0.9, FOC * 0.24 / Zt)
+        tel += f'<path d="M {f(bx_ - w / 2)},{f(by_)} L {f(tx2 - w * 0.36)},{f(ty2)} L {f(tx2 + w * 0.36)},{f(ty2)} L {f(bx_ + w / 2)},{f(by_)} Z" fill="{col}"></path>'
+        for Yc in (7.0, 6.4):
+            ax, ay = P(Xt + lean * Yc - 0.8, Zt, Yc); ex, ey = P(Xt + lean * Yc + 0.8, Zt, Yc)
+            tel += f'<path d="M {f(ax)},{f(ay)} L {f(ex)},{f(ey)}" stroke="{col}" stroke-width="{f(max(0.6, FOC * 0.1 / Zt))}"></path>'
+    for Yc, dxs in ((7.0, (-0.7, -0.25, 0.25, 0.7)), (6.4, (-0.6, 0.6))):
+        for dx in dxs:
+            d_ = ''
+            for (X0, Z0, l0), (X1, Z1, l1) in zip(tp, tp[1:]):
+                for k in range(13):
+                    t = k / 12
+                    X = X0 + (X1 - X0) * t + dx + (l0 + (l1 - l0) * t) * Yc; Z = Z0 + (Z1 - Z0) * t
+                    Y = Yc + 0.05 - 0.55 * 4 * t * (1 - t)
+                    d_ += ('M ' if k == 0 else 'L ') + pt(X, Z, Y) + ' '
+            tel += f'<path d="{d_}" fill="none" stroke="#33383b" stroke-opacity="0.55" stroke-width="0.7"></path>'
+    # a near span coming in from beyond the frame to the first pole
+    for dx in (-0.7, -0.25, 0.25, 0.7):
+        X0, Z0, l0 = tp[0]
+        d_ = ''
+        for k in range(13):
+            t = k / 12
+            Z = 16 + (Z0 - 16) * t; X = X0 + dx + l0 * 7
+            Y = 7.05 - 0.55 * 4 * (0.5 + t / 2) * (0.5 - t / 2)
+            d_ += ('M ' if k == 0 else 'L ') + pt(X, Z, Y) + ' '
+        tel += f'<path d="{d_}" fill="none" stroke="#2c3134" stroke-opacity="0.6" stroke-width="0.8"></path>'
+    b += tel
+    b += f'<ellipse cx="{f(sx_tram)}" cy="{f(sy_lamp)}" rx="220" ry="120" fill="url(#tr-lampg)" opacity="0.8"></ellipse>'
     # ---- the tram, head-on, far up the line: dash, lifeguard, three lit windscreen panes, destination box, trolley pole
     s = FOC / TRAM_Z
     tx_, ty_ = P(MX, TRAM_Z)
@@ -432,7 +465,7 @@ def scene(rnd):
           '<ellipse cx="-62" cy="1" rx="40" ry="4" fill="#0b0c0d" opacity="0.55"></ellipse>'
           f'<path d="{LEVER[0]}" fill="#1b1c1c"></path><path d="{LEVER[1]}" fill="#232423"></path>'
           f'<path d="{LEVER[2]}" fill="#161717"></path><path d="{LEVER[3]}" fill="#77736b"></path><path d="{LEVER[4]}" fill="#1e1f1f"></path>'
-          '<path d="M -64,-15 L -52,-86 M -51,-87 L -49.5,-95" stroke="#a9a397" stroke-opacity="0.4" stroke-width="0.8"></path>'
+          '<path d="M -66,-15 L -55,-84" stroke="#a9a397" stroke-opacity="0.22" stroke-width="0.7"></path>'
           '<path d="M -80,-15 C -72,-20 -58,-20 -48,-15" fill="none" stroke="#6a6860" stroke-opacity="0.5" stroke-width="0.8"></path>'
           '<path d="M -92,-1 L -40,-1" stroke="#000" stroke-opacity="0.4" stroke-width="2"></path>'
           '</g>')
@@ -461,9 +494,9 @@ def scene(rnd):
         mist += f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#tr-mist)" style="animation: hx-drift {dur}s ease-in-out {dl}s infinite"></ellipse>'
     # 3. the workers: five down the main road, one down the branch
     wk = ''
-    bp = nearest(BRANCH, 45.0)
-    crew = [('pick', MX - 1.1, 40.0, 1, 0.0), ('shovel', MX + 0.5, 42.0, -1, 0), ('lamp', MX - 2.9, 43.5, 1, 0),
-            ('pick', MX + 3.0, 44.5, -1, -1.4), ('bar', MX - 1.7, 49.0, 1, 0), ('pick', bp[0] - 1.7, bp[1], 1, -0.7)]
+    bp = nearest(BRANCH, 33.0)
+    crew = [('pick', MX - 0.5, 38.0, 1, 0.0), ('shovel', MX + 0.8, 40.0, -1, 0), ('lamp', MX + 2.4, 41.5, 1, 0),
+            ('pick', MX + 1.4, 43.5, -1, -1.4), ('bar', MX - 0.2, 45.5, 1, 0), ('pick', bp[0] - 1.4, bp[1], 1, -0.7)]
     for kind, X, Z, flip, dl in crew:
         x0, y0 = P(X, Z)
         sc = FOC / Z / 100
@@ -474,6 +507,8 @@ def scene(rnd):
         if arm:
             anim = 'hx-trolley-pick 2.8s' if kind == 'pick' else 'hx-trolley-dig 4.4s'
             aparts = ''.join(f'<path d="{("M " + sp) if not sp.startswith("M") else sp}"></path>' for sp in arm.split(' M '))
+            if kind == 'shovel':          # drawn in body coordinates: move them to the pivot
+                aparts = f'<g transform="translate({-piv[0]} {-piv[1]})">{aparts}</g>'
             wk += (f'<g transform="translate({piv[0]} {piv[1]})"><g style="animation: {anim} ease-in-out {f(dl)}s infinite">'
                    f'{aparts}</g></g>')
         wk += '</g>'
