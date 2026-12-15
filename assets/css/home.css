@@ -46,7 +46,6 @@
    would only see that image's own content). */
 .hero-screen { mix-blend-mode: screen; }
 .hero-soft-light { mix-blend-mode: soft-light; }
-.hero-hover { animation: hero-hover 7s ease-in-out infinite; }
 
 .hero-shade {
   position: absolute;
@@ -132,18 +131,12 @@
 }
 
 @keyframes hero-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes hero-hover { 0%, 100% { transform: translateY(-5px); } 50% { transform: translateY(6px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-stage, .hero-layer { animation: none !important; }
+  .hero-stage { animation: none !important; }
 }
 
 /* ---------- Sessions ---------- */
-
-:root { --home-cancel: #8A3B12; }
-@media (prefers-color-scheme: dark) {
-  :root { --home-cancel: #F0A574; }
-}
 
 body[data-page="home"] main.wrap {
   max-width: 1040px;
@@ -202,9 +195,9 @@ body[data-page="home"] main.wrap {
   gap: 6px;
   font-size: 15px;
   line-height: 1.45;
-  color: var(--muted);
+  color: var(--ink-2);
 }
-#next-session .meta div { display: block; }
+#next-session .meta div { display: block; padding: 0; }
 #next-session .meta dt {
   position: absolute;
   width: 1px;
@@ -247,7 +240,7 @@ body[data-page="home"] main.wrap {
   flex-direction: column;
   gap: 10px;
 }
-#next-session .readings li { margin: 0; font-size: 15px; line-height: 1.5; }
+#next-session .readings li { margin: 0; padding: 0; border: 0; font-size: 15px; line-height: 1.5; color: var(--ink); }
 #next-session .readings cite { font-family: "Newsreader", var(--serif); font-size: 17px; }
 #next-session .reading-note { color: var(--muted); }
 
@@ -316,7 +309,7 @@ body[data-page="home"] main.wrap {
 }
 #later .session-item a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 #later .session-item-reading { flex-basis: 100%; font-size: 14px; color: var(--muted); }
-#later .is-cancelled time { color: var(--home-cancel); text-decoration: line-through; }
+#later .is-cancelled time { color: var(--warm); text-decoration: line-through; }
 #later .is-cancelled a { color: var(--muted); text-decoration: line-through; }
 #later .tag-cancelled {
   padding: 0;
@@ -325,7 +318,7 @@ body[data-page="home"] main.wrap {
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--home-cancel);
+  color: var(--warm);
 }
 
 /* ---------- Phone ---------- */

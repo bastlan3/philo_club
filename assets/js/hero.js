@@ -32,7 +32,7 @@ const SCENES = {
     title: 'Brain in a vat', source: 'Putnam, 1981',
     line: 'If every signal you received were simulated, could you tell? Could you even say so?',
     alt: 'A brain floats in a glowing glass vat, wired to monitors that show a simulated landscape, while bubbles rise and pulses run along the cables.',
-    layers: ['vat-base.webp', ['vat-mid.webp', 'hero-hover'], 'vat.svg', ['vat-pulse.svg', 'hero-screen']],
+    layers: ['vat-base.webp', 'vat.svg', ['vat-pulse.svg', 'hero-screen']],
   },
 };
 
@@ -52,16 +52,28 @@ if (hero && stage) {
   document.getElementById('hero-source').textContent = scene.source;
   document.getElementById('hero-line').textContent = scene.line;
 
+  // An SVG shown with <img> does not always see the page's reduced-motion preference,
+  // so ask for the still version (the SVG's #still:target rule) explicitly.
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const svgs = [];
+  const setMotion = () => {
+    for (const [img, url] of svgs) img.src = still.matches ? `${url}#still` : url;
+  };
+
   const imgs = scene.layers.map((layer) => {
     const [file, extra] = Array.isArray(layer) ? layer : [layer];
     const img = document.createElement('img');
     img.className = extra ? `hero-layer ${extra}` : 'hero-layer';
     img.alt = '';
     img.decoding = 'async';
-    img.src = new URL(file, dir).href;
+    const url = new URL(file, dir).href;
+    if (file.endsWith('.svg')) svgs.push([img, url]);
+    else img.src = url;
     return img;
   });
   imgs[0].fetchPriority = 'high';
+  setMotion();
+  still.addEventListener('change', setMotion);
 
   // Fade the scene in once its pictures are ready, not while they are still arriving.
   stage.classList.add('is-loading');
