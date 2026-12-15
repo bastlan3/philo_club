@@ -1,4 +1,4 @@
-// Home page hero: pick one of the five illustrated scenes and load only its files.
+// Home page hero: pick one of the illustrated scenes and load only its files.
 // Each scene is a WebP backdrop with self-contained animated SVG layers on top
 // (their keyframes, and a prefers-reduced-motion rule, live inside each SVG).
 // ?scene=river (etc.) forces a scene. Without JavaScript the hero shows the cave.
@@ -33,6 +33,30 @@ const SCENES = {
     line: 'If every signal you received were simulated, could you tell? Could you even say so?',
     alt: 'A brain floats in a glowing glass vat, wired to monitors that show a simulated landscape, while bubbles rise and pulses run along the cables.',
     layers: ['vat-base.webp', 'vat.svg', ['vat-pulse.svg', 'hero-screen']],
+  },
+  chinese: {
+    title: "The Chinese room", source: "Searle, 1980",
+    line: "Following rules for symbols can produce the right answers without understanding a word of them.",
+    alt: "A man alone in a closed, book-lined room works under a desk lamp, matching slips of Chinese writing against thick rulebooks. A slip comes in through the slot in the door, he pushes an answer back out, and a shadow passes in the light under the door.",
+    layers: ['chinese-base.webp', 'chinese.svg'],
+  },
+  theseus: {
+    title: "The ship of Theseus", source: "Plutarch, c. 100",
+    line: "If every plank of a ship is replaced, one by one, is it still the same ship?",
+    alt: "A Greek thirty-oared galley on a stone slipway at golden hour, its hull a patchwork of dark weathered planks and fresh pale ones. A new plank sways on a rope hoist over a gap in the hull, a shipwright swings an adze beside a pile of old timbers, gulls glide and the harbour water glints.",
+    layers: ['theseus-base.webp', 'theseus.svg'],
+  },
+  butterfly: {
+    title: "The butterfly dream", source: "Zhuangzi, c. 300 BC",
+    line: "Zhuangzi dreamt he was a butterfly. Or is a butterfly now dreaming it is Zhuangzi?",
+    alt: "A scholar dozes in an open pavilion by a lotus pond on a hazy afternoon, a bamboo book slipping from his hand, while butterflies drift over the water and around his face and willow fronds sway.",
+    layers: ['butterfly-base.webp', 'butterfly.svg'],
+  },
+  trolley: {
+    title: "The trolley problem", source: "Foot, 1967",
+    line: "A runaway tram will kill five unless you pull a lever that sends it toward one. Should you pull it?",
+    alt: "A misty railway junction at dawn: a tram's headlamp glows far up the line, which splits at a switch, with five track workers on one branch and one on the other. In the foreground a lone figure stands at the switch lever, hand near the handle. The headlamp swells and fades, mist drifts, workers swing their picks.",
+    layers: ['trolley-base.webp', 'trolley.svg'],
   },
 };
 

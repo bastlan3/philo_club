@@ -10,6 +10,10 @@
 .hero-bat   { --hero-bg: #0b1426; --hero-focus: 0.66; }
 .hero-mary  { --hero-bg: #5f5f5d; --hero-focus: 0.744; }
 .hero-vat   { --hero-bg: #0b1a1d; --hero-focus: 0.75; }
+.hero-chinese   { --hero-bg: #170f0a; --hero-focus: 0.736; }
+.hero-theseus   { --hero-bg: #2a2026; --hero-focus: 0.722; }
+.hero-butterfly { --hero-bg: #2a2c22; --hero-focus: 0.749; }
+.hero-trolley   { --hero-bg: #1b2026; --hero-focus: 0.73; }
 
 .hero {
   position: relative;

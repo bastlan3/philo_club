@@ -307,11 +307,13 @@ def scene(rnd):
     for dxo in (0.0, 0.14):
         b += (f'<path d="M {pt(rod0[0] + dxo, rod0[1], 0.14)} L {pt(rod1[0] + dxo, rod1[1], 0.14)}" stroke="#2b2a28" '
               f'stroke-width="{f(FOC * 0.03 / rod0[1])}" stroke-linecap="round" fill="none"></path>')
-    for k in range(1, 28):
-        t = (k / 28) ** 1.2
+    for k in range(2, 30):
+        t = (k / 30) ** 1.3
         X = rod0[0] + (rod1[0] - rod0[0]) * t; Z = rod0[1] + (rod1[1] - rod0[1]) * t
-        x0, y0 = P(X - 0.06, Z, 0.0); x1, y1 = P(X + 0.2, Z, 0.17)
-        b += f'<rect x="{f(x0)}" y="{f(y1)}" width="{f(x1 - x0)}" height="{f(y0 - y1)}" fill="#222120"></rect>'
+        x0, y0 = P(X - 0.04, Z, 0.0); x1, y1 = P(X + 0.18, Z, 0.12)
+        b += f'<rect x="{f(x0)}" y="{f(y1)}" width="{f(x1 - x0)}" height="{f(y0 - y1)}" fill="#1f1e1d" opacity="0.8"></rect>'
+    b += (f'<path d="M {pt(rod0[0], rod0[1], 0.15)} L {pt(rod1[0], rod1[1], 0.15)}" stroke="#a7a49c" stroke-opacity="0.35" '
+          f'stroke-width="{f(FOC * 0.008 / rod0[1])}" fill="none"></path>')
     # dry grass in the cess and the field, frosted near by
     tufts = ''
     patches = [(rnd.uniform(-30, 12), 3 + rnd.random() ** 1.5 * 46) for _ in range(70)]
@@ -329,7 +331,7 @@ def scene(rnd):
         sc = FOC / Z
         n = rnd.randint(4, 9)
         pale = rnd.random() < 0.45
-        col = fogged('#3c3b35' if pale else '#1c2021', Z)
+        col = fogged('#302f2b' if pale else '#1c2021', Z)
         dd = ''
         hmax = 0.4 if not intrack else 0.18
         for _k in range(n):
@@ -338,7 +340,7 @@ def scene(rnd):
             dd += f'M {f(bx - w)},{f(sy_)} Q {f(bx + lean * 0.3)},{f(sy_ - hh * 0.6)} {f(bx + lean)},{f(sy_ - hh)} Q {f(bx + lean * 0.3 + w)},{f(sy_ - hh * 0.6)} {f(bx + w)},{f(sy_)} Z '
         tufts += f'<path d="{dd}" fill="{col}"></path>'
         if Z < 18 and pale and rnd.random() < 0.5:
-            tufts += f'<path d="{dd}" fill="#dfe2dc" opacity="0.14" transform="translate(-0.5 -0.7)"></path>'
+            tufts += f'<path d="{dd}" fill="#dfe2dc" opacity="0.08" transform="translate(-0.5 -0.7)"></path>'
     b += tufts
     # mist over the ground: everything far dissolves
     b += f'<rect y="{Hy - 2}" width="1600" height="{702 - Hy}" fill="url(#tr-gfog)"></rect>'
@@ -415,7 +417,7 @@ def scene(rnd):
             d_ += ('M ' if k == 0 else 'L ') + pt(X, Z, Y) + ' '
         tel += f'<path d="{d_}" fill="none" stroke="#2c3134" stroke-opacity="0.6" stroke-width="0.8"></path>'
     b += tel
-    b += f'<ellipse cx="{f(sx_tram)}" cy="{f(sy_lamp)}" rx="220" ry="120" fill="url(#tr-lampg)" opacity="0.8"></ellipse>'
+    b += f'<circle cx="{f(sx_tram)}" cy="{f(sy_lamp)}" r="300" fill="url(#tr-lampg)" opacity="0.7" transform="translate({f(sx_tram)} {f(sy_lamp)}) scale(1 0.55) translate({f(-sx_tram)} {f(-sy_lamp)})"></circle>'
     # ---- the tram, head-on, far up the line: dash, lifeguard, three lit windscreen panes, destination box, trolley pole
     s = FOC / TRAM_Z
     tx_, ty_ = P(MX, TRAM_Z)
@@ -464,7 +466,7 @@ def scene(rnd):
     b += (f'<g transform="translate({f(fx)} {f(fy)}) scale({f(fs)})">'
           '<ellipse cx="-62" cy="1" rx="40" ry="4" fill="#0b0c0d" opacity="0.55"></ellipse>'
           f'<path d="{LEVER[0]}" fill="#1b1c1c"></path><path d="{LEVER[1]}" fill="#232423"></path>'
-          f'<path d="{LEVER[2]}" fill="#161717"></path><path d="{LEVER[3]}" fill="#77736b"></path><path d="{LEVER[4]}" fill="#1e1f1f"></path>'
+          f'<path d="{LEVER[2]}" fill="#161717"></path><path d="{LEVER[3]}" fill="#2e2d2a"></path><path d="M -55.4,-85 L -54,-92.5" stroke="#bdb6a6" stroke-opacity="0.55" stroke-width="0.8"></path><path d="{LEVER[4]}" fill="#1e1f1f"></path>'
           '<path d="M -66,-15 L -55,-84" stroke="#a9a397" stroke-opacity="0.22" stroke-width="0.7"></path>'
           '<path d="M -80,-15 C -72,-20 -58,-20 -48,-15" fill="none" stroke="#6a6860" stroke-opacity="0.5" stroke-width="0.8"></path>'
           '<path d="M -92,-1 L -40,-1" stroke="#000" stroke-opacity="0.4" stroke-width="2"></path>'
@@ -496,7 +498,7 @@ def scene(rnd):
     wk = ''
     bp = nearest(BRANCH, 33.0)
     crew = [('pick', MX - 0.5, 38.0, 1, 0.0), ('shovel', MX + 0.8, 40.0, -1, 0), ('lamp', MX + 2.4, 41.5, 1, 0),
-            ('pick', MX + 1.4, 43.5, -1, -1.4), ('bar', MX - 0.2, 45.5, 1, 0), ('pick', bp[0] - 1.4, bp[1], 1, -0.7)]
+            ('pick', MX + 3.2, 43.5, 1, -1.4), ('bar', MX - 0.2, 45.5, 1, 0), ('pick', bp[0] - 1.4, bp[1], 1, -0.7)]
     for kind, X, Z, flip, dl in crew:
         x0, y0 = P(X, Z)
         sc = FOC / Z / 100
