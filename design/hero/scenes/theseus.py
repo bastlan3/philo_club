@@ -19,7 +19,7 @@ META = {
 }
 
 # @keyframes used only by this scene, named hx-theseus-*.
-KEYFRAMES = """@keyframes hx-theseus-adze{0%{transform:rotate(4deg)}48%{transform:rotate(-62deg)}58%{transform:rotate(-66deg)}68%{transform:rotate(6deg)}72%,100%{transform:rotate(4deg)}}@keyframes hx-theseus-chip{0%,66%{transform:translate(0,0) rotate(0);opacity:0}69%{opacity:1}92%{transform:translate(-14px,-10px) rotate(160deg);opacity:.9}100%{transform:translate(-18px,4px) rotate(220deg);opacity:0}}
+KEYFRAMES = """@keyframes hx-theseus-adze{0%{transform:rotate(1deg)}12%{transform:rotate(-3deg)}50%{transform:rotate(96deg)}58%{transform:rotate(101deg)}66%{transform:rotate(-2deg)}72%,100%{transform:rotate(1deg)}}@keyframes hx-theseus-chip{0%,66%{transform:translate(0,0) rotate(0);opacity:0}69%{opacity:1}92%{transform:translate(-14px,-10px) rotate(160deg);opacity:.9}100%{transform:translate(-18px,4px) rotate(220deg);opacity:0}}
 @keyframes hx-theseus-swing{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.4deg)}}@keyframes hx-theseus-lower{0%,100%{transform:translateY(0)}45%,60%{transform:translateY(9px)}}@keyframes hx-theseus-rope{0%,100%{transform:scaleY(1)}45%,60%{transform:scaleY(1.16)}}
 @keyframes hx-theseus-glide{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(70px,-16px) rotate(-4deg)}50%{transform:translate(130px,6px) rotate(2deg)}75%{transform:translate(60px,18px) rotate(5deg)}}@keyframes hx-theseus-flex{0%,62%,100%{transform:scaleY(1)}70%{transform:scaleY(-.55)}78%{transform:scaleY(1)}86%{transform:scaleY(-.5)}94%{transform:scaleY(1)}}
 @keyframes hx-theseus-flag{0%,100%{transform:skewY(-5deg) scaleX(1)}30%{transform:skewY(4deg) scaleX(.94)}65%{transform:skewY(-2deg) scaleX(1.04)}}@keyframes hx-theseus-lap{0%,100%{transform:translate(0,0);opacity:.15}50%{transform:translate(-6px,2px);opacity:.75}}"""
@@ -114,8 +114,8 @@ def strake_poly(k, x0, x1, step=8):
     return poly(top + bot)
 
 
-OLD = ['#4a3a2e', '#3f3229', '#54412f', '#382d27', '#4d3c32', '#2f2723']
-NEW = ['#d8a764', '#e1b373', '#cc9654', '#dcae6e', '#c99252']
+OLD = ['#33291f', '#2b231d', '#3b3026', '#262019', '#40352c', '#4f4741', '#5b524a']   # tarred, and sun-silvered
+NEW = ['#e0ad68', '#e8bb78', '#d39e5a', '#ecc485', '#d8a662']
 
 
 def ship(rnd):
@@ -140,34 +140,52 @@ def ship(rnd):
     return segs_old, segs_new, gap
 
 
-def figure_body():
+def figure():
     """The shipwright, local coords: feet on y=0, facing left (toward the bow), bent over the plank.
-    Body without the arms (they swing the adze in an animated layer)."""
-    legs_tunic = [(-12.5, 0), (-9.5, -1), (-8.6, -9), (-9.8, -16.5), (-8.2, -20.5),   # front shin, knee
-                  (-6.6, -22.5), (-9, -23.5), (-13.5, -30), (-15.6, -36), (-17, -42),   # tunic hem front, chest
-                  (-17.4, -45.5), (-15.4, -47.6), (-10.6, -48.2), (-6, -46.8), (-1, -44), (3.4, -40),  # shoulders, back
-                  (6.6, -35), (8.4, -30), (9.6, -24.4), (10.4, -21.4),                  # back of tunic
-                  (9.2, -20.6), (9.8, -14), (11.4, -6), (12.6, -1), (15.6, 0), (9.8, 0.4), (8, -6),   # rear leg
-                  (6.6, -12.4), (2.6, -18), (-2.6, -15), (-5.4, -9), (-5.8, -1), (-5, 0.4)]
-    return catmull(legs_tunic)
+    Returns the body without the arms (they swing the adze in an animated layer)."""
+    skin, skin_d, cloth, cloth_d = '#8a5638', '#5e3826', '#d9c7a4', '#9c8a6c'
+    rear_leg = ribbon([(10.4, -1.2), (9, -7), (6.4, -14), (3.6, -19.6), (1, -24)], 3.2, 5.6, 1.4)
+    front_leg = ribbon([(-11, -1.2), (-12, -7.4), (-13.2, -14), (-9.4, -19.6), (-4.4, -24)], 3.2, 5.6, 1.4)
+    tunic = catmull([(-12.6, -18.2), (-6, -16.4), (2, -16.8), (8.6, -18.4), (7.8, -24), (5, -31), (0.8, -38.2), (-4.4, -44.6),
+                     (-9, -47.4), (-13.6, -46.8), (-16.6, -43.2), (-15.6, -37), (-13.8, -30), (-13.8, -24)])
+    o = (f'<path d="{rear_leg}" fill="{skin_d}"></path>'
+         '<path d="M 6.4,-0.2 C 7,-2.4 10,-2.8 12,-2 L 15.6,-0.8 C 16.4,-0.4 16.2,0.6 15.2,0.6 L 7,0.6 Z" fill="#3a2418"></path>'
+         f'<path d="{front_leg}" fill="{skin}"></path>'
+         '<path d="M -9.4,-0.2 C -9.6,-2.4 -12.4,-3 -14,-2 L -16.8,-0.8 C -17.6,-0.3 -17.2,0.6 -16.2,0.6 L -9,0.6 Z" fill="#3a2418"></path>'
+         f'<path d="M -12.6,-14.6 C -14,-10 -12.8,-5 -12.2,-1.6" stroke="#ffc08a" stroke-width="0.9" stroke-opacity="0.75" fill="none"></path>'
+         f'<path d="{tunic}" fill="{cloth}"></path>'
+         # folds and the shadowed back of the tunic
+         f'<path d="M 0.8,-38.2 C 4,-33 6.6,-28 7.8,-24 L 8.6,-18.4 C 5,-17.6 3,-17 1,-17 C 2,-24 1,-31 -2.6,-40 Z" fill="{cloth_d}" opacity="0.75"></path>'
+         '<path d="M -10,-18 C -9,-22 -8.8,-25 -9.6,-27.6 M -3,-17 C -2.6,-21 -3,-25 -4.4,-27.8" stroke="#8a7658" stroke-width="0.8" fill="none" opacity="0.8"></path>'
+         '<path d="M -14,-27.6 C -8,-28.6 0,-28.8 6.2,-28" stroke="#5a3a22" stroke-width="1.6" fill="none"></path>'
+         '<path d="M -16.4,-42.8 C -15.6,-37 -13.8,-31 -13.4,-24" stroke="#fff0d2" stroke-width="1" stroke-opacity="0.8" fill="none"></path>'
+         # neck, head, hair and beard
+         f'<path d="M -14.6,-46.6 L -12,-49.6 L -16.6,-51 L -17.4,-47 Z" fill="{skin}"></path>'
+         f'<ellipse cx="-17.6" cy="-51.2" rx="3.9" ry="4.4" fill="{skin}"></ellipse>'
+         '<path d="M -21,-52.6 C -20.6,-56.6 -15.6,-57.6 -13.4,-54.4 C -12.6,-52.4 -13,-50 -14.4,-48.4 C -15,-50.6 -15.6,-52.4 -17,-53 C -18.6,-53.6 -20,-53.4 -21,-52.6 Z" fill="#241710"></path>'
+         '<path d="M -21.2,-50 C -21.6,-47.6 -20.4,-45.6 -18,-45.2 C -16.6,-45.4 -15.8,-46.6 -15.8,-48 C -17.4,-48.4 -19.4,-49 -21.2,-50 Z" fill="#2c1c14"></path>'
+         '<path d="M -21.4,-52 C -21.8,-50.6 -21.6,-49.4 -21.2,-48.6" stroke="#ffc48c" stroke-width="0.8" stroke-opacity="0.8" fill="none"></path>')
+    return o
 
 
-FIG = figure_body()
-HEAD = (-18.6, -51.6)
-SHOULDER = (-12.6, -44.4)
-# arms + adze, drawn at the shoulder (0,0) in the strike pose: both hands on the haft, blade on the plank
-ARMS = ('M -1.6,-2.6 C -5,-1 -8.6,3.6 -10.6,8.4 C -11.6,11 -12.2,13.6 -12.6,15.4 L -9.6,16.4 C -8.6,13.4 -7.2,10.8 -5.4,8 '
-        'C -3.6,5 -0.6,1.6 2.2,0.4 Z '
-        'M 1.6,-1.6 C -0.4,2.6 -2.6,7 -4.6,11.6 C -5.4,13.4 -6.4,16.4 -7,18 L -4.2,18.6 C -3.2,16.4 -2.4,14 -1.2,11.6 '
-        'C 0.6,7.6 2.8,3.6 4.6,0.6 Z')
-HAFT = 'M -14.4,12 L -3.6,22.6 L -2.4,21.4 L -13.2,10.8 Z'
-BLADE = 'M -15.6,10.6 C -18.4,13 -20.4,16.6 -21.2,21.4 L -19.6,21.6 C -18.8,18.2 -17.2,15.2 -14.4,12.6 Z'
+FIG = figure()
+FS = 1.3                                   # figure scale
+SHOULDER = (-11.6, -44.6)
+# arms + adze, drawn from the shoulder (0,0) in the strike pose: both hands on the haft, blade on the plank
+_far_arm = (ribbon([(1.2, -0.6), (-1, 4), (-2.4, 8.2)], 3.4, 3, 1) + ' ' + ribbon([(-2.4, 8.2), (-5.4, 11.4), (-8.6, 13.8)], 3, 2.5, 1))
+_near_arm = (ribbon([(0, 0), (-2, 4.6), (-3.6, 8.6)], 3.8, 3.2, 1) + ' ' + ribbon([(-3.6, 8.6), (-6.6, 11.8), (-9.6, 14.4)], 3.2, 2.6, 1))
+ADZE = ('<path d="M -5.6,11.6 L -15.8,18.8 L -16.8,17.4 L -6.6,10.2 Z" fill="#6a4a2c"></path>'
+        '<path d="M -16.8,16.6 C -18.6,18.2 -19,20.6 -18.4,23.6 L -16.6,23.6 C -16.8,21.4 -16.4,19.6 -15.2,18.6 Z" fill="#45423e"></path>'
+        '<path d="M -18.6,23.4 L -16.4,23.4" stroke="#ffe6bc" stroke-width="0.9"></path>'
+        f'<path d="{_far_arm}" fill="#5e3826"></path><circle cx="-8.8" cy="13.9" r="1.7" fill="#5e3826"></circle>'
+        f'<path d="{_near_arm}" fill="#8a5638"></path><circle cx="-9.8" cy="14.6" r="1.8" fill="#8a5638"></circle>'
+        '<path d="M -0.4,0.4 C -2.2,4.4 -3.4,7 -3.8,8.4 C -6,10.6 -7.6,12.2 -9.4,13.2" stroke="#ffc08a" stroke-width="0.8" stroke-opacity="0.75" fill="none"></path>')
 
 
 def scene(rnd):
     H = 364                    # sea horizon
     PT, PF, PB = 446, 470, 508  # slipway: back edge, front edge, foot of the front face
-    WX, WY = 1006, PF - 1      # shipwright's feet
+    WX, WY = 1062, PF - 1      # shipwright's feet
     AX, AY = 1250, 270         # apex of the sheerlegs
     d = '<defs>' + GRAIN + f'''
 <linearGradient id="ts-sky" x1="0" y1="0" x2="0" y2="{H}" gradientUnits="userSpaceOnUse">
@@ -214,7 +232,10 @@ def scene(rnd):
 <filter id="ts-b4" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"></feGaussianBlur></filter>
 <filter id="ts-b12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"></feGaussianBlur></filter>
 <filter id="ts-refl" x="-5%" y="-10%" width="110%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.01 0.22" numOctaves="2" seed="5" result="t"></feTurbulence>
-<feDisplacementMap in="SourceGraphic" in2="t" scale="14" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap><feGaussianBlur stdDeviation="0.8"></feGaussianBlur></filter>
+<feDisplacementMap in="SourceGraphic" in2="t" scale="16" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap><feGaussianBlur stdDeviation="1.1"></feGaussianBlur>
+<feColorMatrix values="0.55 0 0 0 0.03  0 0.55 0 0 0.04  0 0 0.6 0 0.07  0 0 0 1 0"></feColorMatrix></filter>
+<linearGradient id="ts-pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4dc" stop-opacity="0.2"></stop><stop offset="0.3" stop-color="#fff4dc" stop-opacity="0"></stop><stop offset="1" stop-color="#140a06" stop-opacity="0.32"></stop></linearGradient>
+<linearGradient id="ts-plx" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#140a06" stop-opacity="0.18"></stop><stop offset="0.5" stop-color="#140a06" stop-opacity="0"></stop><stop offset="1" stop-color="#140a06" stop-opacity="0.22"></stop></linearGradient>
 <radialGradient id="ts-vig" cx="980" cy="330" r="1000" gradientUnits="userSpaceOnUse"><stop offset="0.5" stop-color="#000" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity="0.55"></stop></radialGradient>
 <clipPath id="ts-hull"><path d="{HULL}"></path></clipPath>
 </defs>'''
@@ -238,6 +259,7 @@ def scene(rnd):
     temple += f'<path d="M {tx - 35},{ty - 15} L {tx + 35},{ty - 15} L {tx + 35},{ty - 18} L {tx},{ty - 25} L {tx - 35},{ty - 18} Z" fill="#a5807f"></path>'
     b += f'<g opacity="0.9" filter="url(#ts-b1)">{temple}</g>'
     near = [(-20, H + 1), (40, H - 6), (120, H - 10), (210, H - 6), (290, H)]
+    b += (f'<ellipse cx="150" cy="{H - 10}" rx="190" ry="70" fill="#ffd590" opacity="0.4" filter="url(#ts-b12)"></ellipse>')
     b += f'<path d="{catmull(near, closed=False)} L 290,{H + 2} L -20,{H + 2} Z" fill="#8a6670" filter="url(#ts-b1)"></path>'
     # ---- sea
     b += f'<rect y="{H}" width="1600" height="{700 - H}" fill="url(#ts-sea)"></rect>'
@@ -246,20 +268,24 @@ def scene(rnd):
           f'<rect y="{H}" width="1600" height="{700 - H}" fill="#fff" filter="url(#ts-wv2)" mask="url(#ts-w2)" opacity="0.8"></rect>'
           f'<rect y="{H}" width="900" height="{700 - H}" fill="#fff" filter="url(#ts-wv3)" mask="url(#ts-w1)" opacity="0.5"></rect>')
     b += f'<rect x="0" y="{H - 1.5}" width="1600" height="3" fill="#ffe3b0" opacity="0.45" filter="url(#ts-b1)"></rect>'
+    b += f'<polygon points="140,{H} 160,{H} 290,700 10,700" fill="#ffdca0" opacity="0.28" filter="url(#ts-b12)"></polygon>'
 
+    q0 = len(b)
     # ---- the slipway: top surface, front face of ashlar blocks, a ramp into the sea at the left
     b += f'<path d="M 812,{PT} L 1620,{PT} L 1620,{PF} L 790,{PF} Z" fill="url(#ts-top)"></path>'
     b += f'<path d="M 790,{PF} L 1620,{PF} L 1620,{PB} L 748,{PB} L 760,{PF + 14} Z" fill="url(#ts-face)"></path>'
     b += f'<path d="M 812,{PT} L 790,{PF} L 760,{PF + 14} L 748,{PB} L 700,{PB + 4} L 760,{PT + 12} Z" fill="#6d5444"></path>'
-    joints = ''
+    blocks = ''
     for row in range(3):
         y0 = PF + row * 12.7
-        x = 770 + row * 9 - rnd.uniform(0, 30)
-        joints += f'M 760,{f(y0)} L 1620,{f(y0)} '
+        x = 760 + row * 9 - rnd.uniform(0, 30)
         while x < 1620:
-            x += rnd.uniform(34, 68)
-            joints += f'M {f(x)},{f(y0)} L {f(x + 0.6)},{f(y0 + 12.7)} '
-    b += f'<path d="{joints}" stroke="#3e2c22" stroke-width="1.1" stroke-opacity="0.65" fill="none"></path>'
+            w = rnd.uniform(34, 70)
+            tone = rnd.choice(['#b48c64', '#a27c58', '#bf9870', '#97735a', '#aa8460'])
+            blocks += (f'<rect x="{f(x + 0.6)}" y="{f(y0 + 0.6)}" width="{f(w - 1.2)}" height="11.5" rx="1.2" fill="{tone}" opacity="{rnd.uniform(0.55, 0.95):.2f}"></rect>'
+                       f'<rect x="{f(x + 1)}" y="{f(y0 + 0.6)}" width="{f(w - 2)}" height="1.1" fill="#ffe0b0" opacity="{rnd.uniform(0.2, 0.5):.2f}"></rect>')
+            x += w
+    b += f'<rect x="760" y="{PF}" width="860" height="{PB - PF}" fill="#3e2c22" opacity="0.8"></rect>' + blocks
     b += f'<rect x="740" y="{PT}" width="880" height="{PB - PT}" fill="#fff" filter="url(#ts-stone)" opacity="0.7"></rect>'
     b += f'<rect x="760" y="{PF - 0.6}" width="860" height="1.6" fill="#ffd9a2" opacity="0.6"></rect>'
     # wet foot of the wall
@@ -276,7 +302,23 @@ def scene(rnd):
     segs_old, segs_new, gap = ship(rnd)
     hull = ''
     for (k, x0, x1, col) in segs_old + segs_new:
-        hull += f'<path d="{strake_poly(k, x0, x1)}" fill="{col}"></path>'
+        pp = strake_poly(k, x0, x1)
+        hull += f'<path d="{pp}" fill="{col}"></path><path d="{pp}" fill="url(#ts-pl)"></path><path d="{pp}" fill="url(#ts-plx)"></path>'
+        L = x1 - x0
+        ym = lambda xx, t: strake_y(k, xx) + (strake_y(k + 1, xx) - strake_y(k, xx)) * t
+        if col in OLD:                      # streaks of tar, salt and sun-bleach along the grain
+            for _ in range(rnd.randint(1, 3)):
+                a_ = x0 + rnd.uniform(0, L * 0.6); b_ = min(x1 - 2, a_ + rnd.uniform(14, L * 0.7)); t = rnd.uniform(0.25, 0.75)
+                c = rnd.choice(['#8d8478', '#17110e', '#a59c8c', '#6a5a48'])
+                hull += f'<path d="M {f(a_)},{f(ym(a_, t))} L {f(b_)},{f(ym(b_, t))}" stroke="{c}" stroke-width="{f(rnd.uniform(0.6, 1.6))}" stroke-opacity="{rnd.uniform(0.2, 0.5):.2f}" stroke-linecap="round"></path>'
+        else:                               # fresh timber: a sheen along the top, the odd knot, treenails at the frames
+            a_, b_ = x0 + 3, x1 - 3
+            hull += f'<path d="M {f(a_)},{f(ym(a_, 0.3))} L {f(b_)},{f(ym(b_, 0.3))}" stroke="#fff1cf" stroke-width="1" stroke-opacity="0.3" stroke-linecap="round"></path>'
+            if rnd.random() < 0.35:
+                kx = rnd.uniform(x0 + 10, x1 - 10)
+                hull += f'<ellipse cx="{f(kx)}" cy="{f(ym(kx, 0.55))}" rx="2.4" ry="1" fill="#8a5a30" opacity="0.6"></ellipse>'
+            for tx_ in range(int(x0) + 9, int(x1) - 4, 15):
+                hull += f'<circle cx="{tx_}" cy="{f(ym(tx_, 0.5))}" r="0.55" fill="#6a4426" opacity="0.7"></circle>'
     if gap:
         g0, g1 = gap
         hull += f'<path d="{strake_poly(5, g0, g1)}" fill="#140d0a"></path>'
@@ -323,10 +365,15 @@ def scene(rnd):
     hull += f'<rect x="870" y="340" width="640" height="110" fill="url(#ts-hullx)"></rect>'
     b += f'<g clip-path="url(#ts-hull)">{hull}</g>'
     # stern post and aphlaston
-    b += f'<path d="{ribbon(POST, 12, 4.5, 0.8)}" fill="#3a2d25"></path>'
-    b += f'<path d="{poly([(x - 2.2, y) for x, y in POST[8:40]], False)}" fill="none" stroke="#e2ad74" stroke-opacity="0.55" stroke-width="1.2"></path>'
-    for i, (dx, dy) in enumerate([(5, 6), (9, 13), (12, 21)]):
-        fan = [(x + dx * (1 - abs(t - 0.5)), y + dy * 0.2) for t, (x, y) in ((j / 30, POST[j + 26]) for j in range(31))]
+    cx_, cy_ = 1466, 268
+    for i, s_ in enumerate((0.84, 0.7, 0.57)):          # the fan of the aphlaston: nested curling plank ends
+        j0 = 22 + i * 3
+        pts = [POST[j0 - 4]] + [(cx_ + (x - cx_) * s_ + (1 - s_) * 18, cy_ + (y - cy_) * s_ + (1 - s_) * 30) for x, y in POST[j0:]]
+        b += f'<path d="{ribbon(pts, 4.4 - i * 0.6, 2.2, 1)}" fill="{("#2f251f", "#3b2e26", "#45362b")[i]}"></path>'
+        b += f'<path d="{poly([(x - 1.2, y - 0.6) for x, y in pts[2:-6]], False)}" fill="none" stroke="#e7b47a" stroke-opacity="0.35" stroke-width="0.7"></path>'
+    b += f'<path d="{ribbon(POST, 13, 4.6, 0.8)}" fill="#2e241e"></path>'
+    b += f'<path d="{poly([(x - 2.6, y + 0.4) for x, y in POST[6:44]], False)}" fill="none" stroke="#eab27a" stroke-opacity="0.6" stroke-width="1.3"></path>'
+    b += f'<path d="{poly([(x + 3, y) for x, y in POST[4:30]], False)}" fill="none" stroke="#120c0a" stroke-opacity="0.5" stroke-width="2"></path>'
     # rail stanchions over the gunwale
     rail = ''
     for i in range(18):
@@ -342,11 +389,15 @@ def scene(rnd):
     b += ('<path d="M 911,394 C 914,389 922,388 927,393 C 922,397 915,397 911,394 Z" fill="#e9dcc4"></path>'
           '<circle cx="919.5" cy="393" r="2.4" fill="#1a1210"></circle>'
           '<path d="M 909,394 C 913,386 924,385 930,393" fill="none" stroke="#8c2e1e" stroke-width="1.4"></path>')
-    ram = 'M 908,422 C 896,423 880,425 868,428 L 852,433 L 868,438 C 880,441 896,443 908,444 Z'
-    b += f'<path d="{ram}" fill="#6e5a34"></path>'
-    b += ('<path d="M 906,427 L 862,431 M 906,438 L 862,435" stroke="#2d2414" stroke-width="1.2" fill="none"></path>'
-          '<path d="M 908,423 C 894,424 878,426 866,429 L 853,432.6" stroke="#f2cf88" stroke-width="1.2" fill="none" stroke-opacity="0.8"></path>'
-          '<path d="M 904,440 C 890,440 878,438 870,437" stroke="#5f8a70" stroke-width="2" fill="none" stroke-opacity="0.45"></path>')
+    # the forefoot: heavy timbers the ram is cast over, then the bronze ram with its three fins
+    b += '<path d="M 934,440 C 920,439 912,432 906,420 L 916,418 C 920,428 926,434 940,436 Z" fill="#241c17"></path>'
+    ram = 'M 914,419 C 900,420 884,423 870,427 L 851,433 L 870,439 C 884,443 900,445 914,446 Z'
+    b += f'<path d="{ram}" fill="#5c4a2c"></path>'
+    b += ('<path d="M 912,428.6 C 896,429.4 880,430.6 860,432.4 M 912,438 C 896,437.6 880,436.6 860,434.4" stroke="#241c10" stroke-width="1.4" fill="none"></path>'
+          '<path d="M 912,426.6 C 896,427.4 880,428.6 862,430.6 M 912,436 C 896,435.6 880,434.6 862,433" stroke="#e8c27a" stroke-width="0.8" fill="none" stroke-opacity="0.55"></path>'
+          '<path d="M 914,420 C 900,421 884,424 870,428 L 852,432.8" stroke="#ffe0a0" stroke-width="1.3" fill="none" stroke-opacity="0.85"></path>'
+          '<path d="M 912,444 C 898,444 884,442 872,439.6" stroke="#4f7a64" stroke-width="2.4" fill="none" stroke-opacity="0.5"></path>'
+          '<path d="M 914,419 L 914,446" stroke="#2c2214" stroke-width="2.4"></path>')
     # steering oar lashed at the stern quarter
     b += ('<path d="M 1418,344 L 1450,430" stroke="#2d221c" stroke-width="3.2" stroke-linecap="round"></path>'
           '<path d="M 1441,404 C 1444,410 1452,432 1455,446 L 1460,444 C 1458,432 1452,412 1447,402 Z" fill="#3a2c23"></path>'
@@ -355,7 +406,9 @@ def scene(rnd):
     MX = 1124
     b += (f'<path d="M {MX - 2.6},384 L {MX - 1.4},172 L {MX + 1.4},172 L {MX + 2.6},384 Z" fill="#33271f"></path>'
           f'<path d="M {MX - 2.2},382 L {MX - 1.2},174" stroke="#f0c08a" stroke-opacity="0.55" stroke-width="0.9"></path>'
-          f'<path d="M {MX},176 Q 1010,268 896,348 M {MX},176 Q 1300,262 1470,300" stroke="#2a1f1a" stroke-width="1" fill="none" stroke-opacity="0.8"></path>')
+          f'<path d="M {MX},176 Q 1010,268 896,348 M {MX},176 Q 1300,262 1470,300" stroke="#2a1f1a" stroke-width="1" fill="none" stroke-opacity="0.8"></path>'
+          f'<path d="M {MX - 1},180 L {MX + 22},384 M {MX + 1},180 L {MX - 18},384 M {MX + 2},186 Q {MX + 8},290 {MX + 6},382" stroke="#2a1f1a" stroke-width="0.8" fill="none" stroke-opacity="0.65"></path>'
+          f'<rect x="{MX - 4}" y="170" width="8" height="5" rx="1" fill="#2a1f18"></rect>')
     b += ('<path d="M 990,368 C 1060,362 1200,360 1280,364 L 1280,370 C 1200,368 1060,370 990,375 Z" fill="#cdb894"></path>'
           '<path d="M 990,368 C 1060,362 1200,360 1280,364" stroke="#fff0d4" stroke-width="1" stroke-opacity="0.6" fill="none"></path>'
           '<path d="M 980,367 L 1292,362" stroke="#3a2c22" stroke-width="2.2"></path>')
@@ -369,34 +422,60 @@ def scene(rnd):
           f'<circle cx="{AX}" cy="{AY + 3}" r="4" fill="#2a1f18"></circle><circle cx="{AX - 1}" cy="{AY + 2}" r="1.4" fill="#e2b078" opacity="0.6"></circle>')
 
     # ---- shipwright's work: trestles and the plank he is adzing
-    b += (f'<path d="M 944,{PF} L 950,{PF - 20} L 956,{PF} M 1040,{PF} L 1046,{PF - 20} L 1052,{PF}" stroke="#3b2b20" stroke-width="2.2" fill="none"></path>'
-          f'<path d="M 930,{PF - 23} L 1060,{PF - 21} L 1060,{PF - 16} L 930,{PF - 18} Z" fill="#dcae6e"></path>'
-          f'<path d="M 930,{PF - 23} L 1060,{PF - 21}" stroke="#fff0cf" stroke-width="1" stroke-opacity="0.8"></path>'
-          f'<path d="M 930,{PF - 18} L 1060,{PF - 16}" stroke="#7a5432" stroke-width="1"></path>')
-    for i in range(14):
-        sx = rnd.uniform(940, 1050); sy = PF - rnd.uniform(0, 4)
-        b += f'<path d="M {f(sx)},{f(sy)} q 2,-2.4 4,0" stroke="#f3cf97" stroke-width="1" fill="none" opacity="0.8"></path>'
-    # the shipwright (arms are animated)
-    b += f'<ellipse cx="{WX + 26}" cy="{WY - 1}" rx="34" ry="2.6" fill="#2a1a14" opacity="0.5" filter="url(#ts-b2)"></ellipse>'
-    b += (f'<g transform="translate({WX} {WY})">'
-          f'<path d="{FIG}" fill="#d6c3a2"></path>'
-          f'<path d="{FIG}" fill="#3a2a22" opacity="0.35" transform="translate(1.4 0.4)"></path>'
-          f'<circle cx="{HEAD[0]}" cy="{HEAD[1]}" r="4.8" fill="#6d4330"></circle>'
-          f'<path d="M {HEAD[0] - 4.6},{HEAD[1] - 0.6} C {HEAD[0] - 4},{HEAD[1] - 5.6} {HEAD[0] + 3},{HEAD[1] - 6.2} {HEAD[0] + 4.6},{HEAD[1] - 1.2}" fill="#2b1d16"></path>'
-          '</g>')
+    q = ''
+    pt = WY - 21 * FS                      # top of the plank on the trestles
+    for tx_ in (964, 1036):
+        q += (f'<path d="M {tx_ - 7},{PF} L {tx_},{f(pt + 5)} L {tx_ + 7},{PF}" stroke="#3b2b20" stroke-width="2.4" fill="none"></path>'
+              f'<path d="M {tx_ - 7.6},{PF} L {tx_ - 0.6},{f(pt + 5)}" stroke="#f2c48c" stroke-width="0.7" stroke-opacity="0.5"></path>')
+    q += (f'<path d="M 944,{f(pt)} L 1058,{f(pt + 1)} L 1058,{f(pt + 5.6)} L 944,{f(pt + 4.6)} Z" fill="#e3b473"></path>'
+          f'<path d="M 944,{f(pt)} L 1058,{f(pt + 1)}" stroke="#fff3d6" stroke-width="1" stroke-opacity="0.85"></path>'
+          f'<path d="M 944,{f(pt + 4.6)} L 1058,{f(pt + 5.6)}" stroke="#7a5432" stroke-width="1"></path>'
+          f'<rect x="942.6" y="{f(pt)}" width="2.4" height="4.6" fill="#f6d8a4"></rect>')
+    for i in range(22):                    # shavings on the stones
+        sx_ = rnd.gauss(1010, 26); sy_ = PF - rnd.uniform(0, 5)
+        q += f'<path d="M {f(sx_)},{f(sy_)} q 1.6,-2.6 3.6,-0.4" stroke="#f6d49c" stroke-width="{f(rnd.uniform(0.7, 1.2))}" fill="none" opacity="{rnd.uniform(0.5, 0.9):.2f}"></path>'
+    # the shipwright (arms and adze are animated); his shadow falls to the right
+    q += f'<path d="M {WX - 14},{WY} L {WX + 70},{WY - 4} L {WX + 72},{WY - 1} L {WX + 10},{WY + 1.4} Z" fill="#2a1a14" opacity="0.45" filter="url(#ts-b2)"></path>'
+    q += f'<g transform="translate({WX} {WY}) scale({FS})">{FIG}</g>'
+    # fresh planks stacked by the trestles
+    for i in range(4):
+        y = PF - 2 - i * 3.4
+        x0 = 880 + i * 3 + rnd.uniform(-3, 3); x1 = 942 - i * 2
+        q += (f'<path d="M {f(x0)},{f(y)} L {f(x1)},{f(y)} L {f(x1)},{f(y - 3.2)} L {f(x0)},{f(y - 3.2)} Z" fill="{rnd.choice(NEW)}"></path>'
+              f'<path d="M {f(x0)},{f(y - 3.2)} L {f(x1)},{f(y - 3.2)}" stroke="#fff0cc" stroke-width="0.6" stroke-opacity="0.7"></path>'
+              f'<path d="M {f(x0)},{f(y)} L {f(x1)},{f(y)}" stroke="#6a4626" stroke-width="0.6"></path>')
+    b += q
 
-    # ---- old timbers on the slipway
+    # ---- old timbers taken off the hull, stacked on the slipway: tarred, silvered, split
     pile = ''
-    for i in range(7):
-        y = PF - 4 - i * 4.2
-        x0 = 1340 + rnd.uniform(-10, 14); x1 = 1490 + rnd.uniform(-14, 10)
+    rows = [(PF - 1, 1328, 1500, 5), (PF - 6, 1334, 1494, 5), (PF - 11, 1342, 1486, 4), (PF - 15.6, 1350, 1470, 4), (PF - 19.6, 1366, 1446, 3)]
+    for (y, xa, xb, n) in rows:
+        x = xa + rnd.uniform(-6, 6)
+        for _ in range(n):
+            pass
+        L = xb - xa
+        x0 = xa + rnd.uniform(-8, 8); x1 = xb + rnd.uniform(-8, 8)
+        th = rnd.uniform(4, 5.2)
         col = rnd.choice(OLD)
-        pile += (f'<path d="M {f(x0)},{f(y)} L {f(x1)},{f(y - 1)} L {f(x1 + 1)},{f(y - 4.6)} L {f(x0 + 1)},{f(y - 4)} Z" fill="{col}"></path>'
-                 f'<path d="M {f(x0 + 1)},{f(y - 4)} L {f(x1 + 1)},{f(y - 4.6)}" stroke="#e3b47c" stroke-width="0.7" stroke-opacity="0.4"></path>')
+        # side face, a jagged rotten end on the right, a lit end face on the left
+        pile += (f'<path d="M {f(x0)},{f(y)} L {f(x1)},{f(y - 0.6)} L {f(x1 + 2)},{f(y - th * 0.5)} L {f(x1 - 1)},{f(y - th)} L {f(x0)},{f(y - th)} Z" fill="{col}"></path>'
+                 f'<path d="M {f(x0 - 2.6)},{f(y + 0.6)} L {f(x0)},{f(y)} L {f(x0)},{f(y - th)} L {f(x0 - 2.6)},{f(y - th + 0.8)} Z" fill="#9a8270"></path>'
+                 f'<path d="M {f(x0)},{f(y - th)} L {f(x1 - 1)},{f(y - th)}" stroke="#d9b48a" stroke-width="0.7" stroke-opacity="0.45"></path>'
+                 f'<path d="M {f(x0 + 6)},{f(y - th * 0.5)} L {f(x0 + L * 0.4)},{f(y - th * 0.45)} M {f(x0 + L * 0.55)},{f(y - th * 0.6)} L {f(x1 - 10)},{f(y - th * 0.55)}" '
+                 f'stroke="#141010" stroke-width="0.6" stroke-opacity="0.55"></path>')
+        # salt bloom
+        pile += f'<path d="M {f(x0 + rnd.uniform(10, 40))},{f(y - 1.2)} l {f(rnd.uniform(20, 50))},-0.4" stroke="#d6d0c2" stroke-width="1.4" stroke-opacity="0.35"></path>'
+    # two planks leaning on the pile, one cracked through
+    pile += (f'<path d="M 1316,{PF} L 1320,{PF} L 1392,{PF - 25} L 1388,{PF - 27} Z" fill="#3a3029"></path>'
+             f'<path d="M 1316,{PF} L 1388,{PF - 27}" stroke="#e3b47c" stroke-width="0.7" stroke-opacity="0.5"></path>'
+             f'<path d="M 1490,{PF} L 1495,{PF} L 1478,{PF - 34} L 1474,{PF - 33} Z" fill="#4f4741"></path>'
+             f'<path d="M 1484,{PF - 14} l -3,2 l 3,1" stroke="#120d0b" stroke-width="0.8" fill="none"></path>')
     b += pile
 
     # ---- foreground water below the slipway, with a broken reflection of the lit wall
-    b += (f'<g filter="url(#ts-refl)" opacity="0.55"><path d="M 760,{PB} L 1620,{PB} L 1620,{PB + 30} L 740,{PB + 26} Z" fill="#8a6a4e"></path></g>')
+    b = b[:q0] + '<g id="ts-q">' + b[q0:] + '</g>'
+    b += (f'<clipPath id="ts-below"><rect x="0" y="{PB}" width="1600" height="{700 - PB}"></rect></clipPath>'
+          f'<g clip-path="url(#ts-below)"><g filter="url(#ts-refl)" opacity="0.7"><use href="#ts-q" transform="translate(0 {2 * PB}) scale(1 -1)"></use></g></g>')
     b += f'<rect x="0" y="0" width="1600" height="700" fill="url(#ts-lightx)"></rect>'
     b += '<rect width="1600" height="700" fill="url(#ts-vig)"></rect>' + grain_rect()
 
@@ -430,7 +509,7 @@ def scene(rnd):
                   f'style="animation: hx-tw {f(dur)}s ease-in-out {f(-rnd.uniform(0, dur))}s infinite"></rect>')
     lap = ''
     for i, (x0, x1) in enumerate([(770, 960), (1000, 1210), (1240, 1420), (1440, 1620)]):
-        lap += (f'<path d="M {x0},{PB + 2} Q {(x0 + x1) / 2},{PB + 5} {x1},{PB + 2}" stroke="#ffe2b4" stroke-width="1.4" fill="none" '
+        lap += (f'<path d="M {x0},{PB + 2} Q {(x0 + x1) / 2},{PB + 4} {x1},{PB + 2}" stroke="#ffe2b4" stroke-width="1" stroke-opacity="0.5" stroke-dasharray="14 9 30 7" fill="none" '
                 f'style="animation: hx-theseus-lap {f(3.6 + i * 0.5)}s ease-in-out {f(-i * 1.3)}s infinite"></path>')
     # the hanging plank on the hoist: swings from the block, lowers a little and rises again
     hang = (f'<g transform="translate({AX} {AY + 4})"><g style="animation: hx-theseus-swing 7s ease-in-out infinite">'
@@ -444,17 +523,13 @@ def scene(rnd):
             '<path d="M -53.6,67.6 L 56.4,66" stroke="#6a4a2e" stroke-width="1"></path>'
             '</g></g></g>')
     # the adze: arms and tool swing from the shoulder
-    sx, sy = WX + SHOULDER[0], WY + SHOULDER[1]
-    adze = (f'<g transform="translate({f(sx)} {f(sy)})"><g style="animation: hx-theseus-adze 2.6s ease-in-out infinite">'
-            f'<path d="{HAFT}" fill="#5a3e28"></path><path d="{BLADE}" fill="#3c3a38"></path>'
-            f'<path d="M -21.2,21.4 L -19.6,21.6" stroke="#ffe0b0" stroke-width="0.8"></path>'
-            f'<path d="{ARMS}" fill="#6d4330"></path>'
-            f'<path d="M -1.6,-2.6 C -5,-1 -8.6,3.6 -10.6,8.4" stroke="#f2b682" stroke-width="0.8" stroke-opacity="0.7" fill="none"></path>'
-            '</g></g>')
+    sx, sy = WX + SHOULDER[0] * FS, WY + SHOULDER[1] * FS
+    adze = (f'<g transform="translate({f(sx)} {f(sy)}) scale({FS})"><g style="animation: hx-theseus-adze 2.6s ease-in-out infinite">{ADZE}</g></g>')
     chips = ''
+    hx_ = sx - 17.4 * FS
     for i in range(4):
-        chips += (f'<g transform="translate({f(sx - 22 + i * 2)} {f(PF - 23)})"><g style="animation: hx-theseus-chip 2.6s ease-out {f(-i * 0.06)}s infinite">'
-                  f'<path d="M 0,0 q 1.6,-2 3.2,0" stroke="#ffe0a8" stroke-width="1" fill="none"></path></g></g>')
+        chips += (f'<g transform="translate({f(hx_ + i * 1.5)} {f(pt - 1)})"><g style="animation: hx-theseus-chip 2.6s ease-out {f(-i * 0.05)}s infinite">'
+                  f'<path d="M 0,0 q 1.6,-2 3.2,0" stroke="#ffe4b0" stroke-width="1" fill="none"></path></g></g>')
     # pennant at the masthead
     flag = (f'<g transform="translate({MX + 1} 178)"><g style="animation: hx-theseus-flag 3.1s ease-in-out infinite">'
             '<path d="M 0,-3 C 12,-4 24,-1 40,1 C 30,1 18,2 0,3 Z" fill="#a33a22"></path>'
