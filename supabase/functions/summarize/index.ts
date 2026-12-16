@@ -1,6 +1,8 @@
 // Edge Function: summarize a session's saved transcript with OpenRouter.
 //
-// POST { session_id }  (Authorization: Bearer <member's access token>)
+// POST { session_id, model? }  (Authorization: Bearer <member's access token>)
+//   model, if given, must be a free OpenRouter model (id ending in ":free").
+// POST { action: 'models' } → { default, models: [{ id, name }] }, the free models to pick from.
 // → { summary, model, at }  and stores the result in session_notes.ai_summary.
 //
 // Secrets (Supabase → Edge Functions → Secrets):
@@ -255,6 +257,25 @@ export async function settingModel(sb: SupabaseClient): Promise<string> {
   }
 }
 
+// A model a member may pick on the page: free only, so the page can never spend credits.
+const isFreeModel = (id: string) => id.length <= 120 && MODEL_ID.test(id) && id.endsWith(':free');
+
+// OpenRouter's free models that support structured output (public list, no key needed).
+// Returns [] if OpenRouter can't be reached: the page then offers only the default.
+async function freeModels(deps: Deps): Promise<{ id: string; name: string }[]> {
+  try {
+    const res = await deps.fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) return [];
+    const { data } = await res.json();
+    return (Array.isArray(data) ? data : [])
+      .filter((m: any) => typeof m?.id === 'string' && isFreeModel(m.id) && (m.supported_parameters ?? []).includes('structured_outputs'))
+      .map((m: any) => ({ id: m.id, name: s_(m.name, 100) || m.id }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  } catch {
+    return [];
+  }
+}
+
 // ------------------------------------------------------------ handler
 
 export async function handler(req: Request, deps: Deps): Promise<Response> {
@@ -265,6 +286,14 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
     const sb = await memberClient(req, deps);
 
     const body = await readJson(req);
+    if (body.action === 'models') {
+      const fallback = (await settingModel(sb)) || deps.env('OPENROUTER_MODEL') || DEFAULT_MODEL;
+      return json(200, { default: fallback, models: await freeModels(deps) }, cors);
+    }
+    const requested = typeof body.model === 'string' ? body.model.trim() : '';
+    if (requested && !isFreeModel(requested)) {
+      throw new HttpError(400, 'Only free models (ids ending in ":free") can be picked on the page. To use another model, change summary_model in the settings table.');
+    }
     const sessionId = String(body.session_id ?? '');
     if (!UUID.test(sessionId)) throw new HttpError(400, 'Missing or invalid session_id.');
 
@@ -283,7 +312,7 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
     if (!transcript) throw new HttpError(400, 'Save a transcript for this session first.');
     if (transcript.length > MAX_TRANSCRIPT_CHARS) throw new HttpError(413, 'The transcript is too long to summarize in one go.');
 
-    const model = (await settingModel(sb)) || deps.env('OPENROUTER_MODEL') || DEFAULT_MODEL;
+    const model = requested || (await settingModel(sb)) || deps.env('OPENROUTER_MODEL') || DEFAULT_MODEL;
     const res = await deps.fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {

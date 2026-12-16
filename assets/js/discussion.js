@@ -669,6 +669,15 @@ function setupSummary(state) {
   const status = $('#ai-status');
   if (state.note.ai_summary) renderSummary(state);
 
+  // Free models to pick from; "Default" leaves the choice to the summary_model setting.
+  const pick = $('#ai-model');
+  callFunction('summarize', { action: 'models' }).then((out) => {
+    if (out?.default) pick.options[0].textContent = `Default (${out.default})`;
+    for (const m of out?.models ?? []) {
+      if (m.id !== out.default) pick.append(h('option', { value: m.id, title: m.id }, m.name));
+    }
+  }).catch(() => { /* the list is optional: Default still works */ });
+
   $('#ai-generate').addEventListener('click', () => busy($('#ai-generate'), async () => {
     clearError('#ai-error');
     if (!$('#transcript').value.trim()) {
@@ -683,7 +692,7 @@ function setupSummary(state) {
     if (state.note.ai_summary && !confirm('Replace the current AI summary with a new one?')) return;
     status.textContent = 'Summarizing… this can take a minute or two.';
     try {
-      const out = await callFunction('summarize', { session_id: state.session.id });
+      const out = await callFunction('summarize', { session_id: state.session.id, ...(pick.value ? { model: pick.value } : {}) });
       Object.assign(state.note, { ai_summary: out.summary, ai_summary_model: out.model, ai_summary_at: out.at });
       renderSummary(state);
       status.textContent = 'Summary ready.';

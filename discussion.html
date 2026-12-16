@@ -91,6 +91,8 @@ sitemap: false
     <h2 id="ai-heading" tabindex="-1">AI summary</h2>
     <p class="hint">Sends the saved transcript to a language model through OpenRouter and turns it into a structured summary: the questions debated, who argued what, objections and replies, agreements, open questions. Takes a minute or two.</p>
     <p class="actions">
+      <label for="ai-model" class="small">Model</label>
+      <select id="ai-model"><option value="">Default</option></select>
       <button type="button" id="ai-generate" class="button">Summarize the transcript</button>
       <span id="ai-status" role="status" class="small"></span>
     </p>
