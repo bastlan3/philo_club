@@ -12,7 +12,7 @@ from scipy.ndimage import gaussian_filter
 kind, d, out = sys.argv[1:4]
 W, H, FPS = 1600, 700, 24
 load = lambda p: np.asarray(Image.open(p).convert('RGB'), 'f') / 255
-frames = sorted(glob.glob(f'{d}/f*.png'))
+frames = sorted(glob.glob(f'{d}/f[0-9]*.png'))
 smooth = lambda x: x * x * (3 - 2 * x)
 rng = np.random.default_rng(5)
 yy, xx = np.mgrid[0:H, 0:W].astype('f')
