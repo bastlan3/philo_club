@@ -1,6 +1,7 @@
 // Home page hero: pick one of the illustrated scenes and load only its files.
-// Each scene is a WebP backdrop with self-contained animated SVG layers on top
-// (their keyframes, and a prefers-reduced-motion rule, live inside each SVG).
+// Each scene is a WebP backdrop with, on top, either self-contained animated SVG layers
+// (their keyframes, and a prefers-reduced-motion rule, live inside each SVG) or a looping
+// video of the same rendered scene. The video is skipped for reduced motion and data saving.
 // ?scene=river (etc.) forces a scene. Without JavaScript the hero shows the cave.
 
 const SCENES = {
@@ -25,14 +26,14 @@ const SCENES = {
   mary: {
     title: 'Mary’s room', source: 'Jackson, 1982',
     line: 'She knows every physical fact about colour. Does she learn something when she first sees red?',
-    alt: 'A grey, panelled room. A woman sits with her back to us by a window; on the table an apple slowly turns red, then grey again.',
-    layers: ['mary-base.webp', ['mary-light.svg', 'hero-soft-light'], 'mary.svg'],
+    alt: 'A room entirely in greys. On a wooden table stand an old black-and-white television showing an apple, a fan of grey paint swatches, a glass of water and books. Leaf shadows sway on the wall, and a real apple slowly turns from red to grey and back.',
+    layers: ['mary-still.webp', 'mary.mp4'],
   },
   vat: {
     title: 'Brain in a vat', source: 'Putnam, 1981',
     line: 'If every signal you received were simulated, could you tell? Could you even say so?',
-    alt: 'A brain floats in a glowing glass vat, wired to monitors that show a simulated landscape, while bubbles rise and pulses run along the cables.',
-    layers: ['vat-base.webp', 'vat.svg', ['vat-pulse.svg', 'hero-screen']],
+    alt: 'A brain floats in a lit glass vat on a dark laboratory bench, fine wires running into it, while bubbles rise around it. Beside it a monitor shows the world it is being given: a sunset over a calm sea.',
+    layers: ['vat-still.webp', 'vat.mp4'],
   },
   chinese: {
     title: "The Chinese room", source: "Searle, 1980",
@@ -86,7 +87,8 @@ if (hero && stage) {
     for (const [img, url] of svgs) img.src = still.matches ? `${url}?still#still` : url;
   };
 
-  const imgs = scene.layers.map((layer) => {
+  const video = scene.layers.find((l) => String(l).endsWith('.mp4'));
+  const imgs = scene.layers.filter((l) => l !== video).map((layer) => {
     const [file, extra] = Array.isArray(layer) ? layer : [layer];
     const img = document.createElement('img');
     img.className = extra ? `hero-layer ${extra}` : 'hero-layer';
@@ -105,4 +107,22 @@ if (hero && stage) {
   stage.classList.add('is-loading');
   stage.replaceChildren(...imgs);
   Promise.allSettled(imgs.map((img) => img.decode())).then(() => stage.classList.remove('is-loading'));
+
+  // The video starts on the frame the still shows, so it can fade in whenever it is ready.
+  if (video && !navigator.connection?.saveData) {
+    let clip = null;
+    const setVideo = () => {
+      if (still.matches) { clip?.remove(); clip = null; return; }
+      if (clip) return;
+      clip = document.createElement('video');
+      clip.className = 'hero-layer hero-video';
+      Object.assign(clip, { muted: true, loop: true, playsInline: true, autoplay: true, src: new URL(video, dir).href });
+      clip.setAttribute('aria-hidden', 'true');
+      clip.addEventListener('playing', () => clip?.classList.add('is-playing'), { once: true });
+      stage.append(clip);
+      clip.play().catch(() => { /* autoplay refused: the still stays */ });
+    };
+    setVideo();
+    still.addEventListener('change', setVideo);
+  }
 }

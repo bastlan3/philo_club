@@ -8,8 +8,8 @@
 .hero-cave  { --hero-bg: #110704; --hero-focus: 0.6; }
 .hero-river { --hero-bg: #46506c; --hero-focus: 0.76; }
 .hero-bat   { --hero-bg: #0b1426; --hero-focus: 0.66; }
-.hero-mary  { --hero-bg: #5f5f5d; --hero-focus: 0.744; }
-.hero-vat   { --hero-bg: #0b1a1d; --hero-focus: 0.75; }
+.hero-mary  { --hero-bg: #1c1c1c; --hero-focus: 0.75; }
+.hero-vat   { --hero-bg: #0a0b0b; --hero-focus: 0.755; }
 .hero-chinese   { --hero-bg: #170f0a; --hero-focus: 0.736; }
 .hero-theseus   { --hero-bg: #2a2026; --hero-focus: 0.722; }
 .hero-butterfly { --hero-bg: #2a2c22; --hero-focus: 0.749; }
@@ -50,6 +50,8 @@
    would only see that image's own content). */
 .hero-screen { mix-blend-mode: screen; }
 .hero-soft-light { mix-blend-mode: soft-light; }
+.hero-video { opacity: 0; transition: opacity .8s; }
+.hero-video.is-playing { opacity: 1; }
 
 .hero-shade {
   position: absolute;
