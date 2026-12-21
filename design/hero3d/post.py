@@ -6,7 +6,8 @@ Writes OUT.mp4 (H.264) and OUT-still.webp (its first frame, also used for reduce
 """
 import glob, math, subprocess, sys
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
+from scipy.ndimage import gaussian_filter
 
 kind, d, out = sys.argv[1:4]
 W, H, FPS = 1600, 700, 24
@@ -20,7 +21,7 @@ yy, xx = np.mgrid[0:H, 0:W].astype('f')
 def grain(im, k, amt):  # film grain: hides banding in the dark gradients; 8 plates, in turn
     return im + plates[k % 8][..., None] * amt * (0.35 + np.sqrt(np.clip(im.mean(-1, keepdims=True), 0, 1)) * .65)
 
-plates = [np.asarray(Image.fromarray(rng.normal(0, 1, (H, W)).astype('f')).filter(ImageFilter.GaussianBlur(.7))) for _ in range(8)]
+plates = [gaussian_filter(rng.normal(0, 1, (H, W)).astype('f'), .7) for _ in range(8)]
 
 
 def mary():
@@ -80,7 +81,7 @@ def vat():
     for (X, Y), (u, v) in zip(quad, src):
         M += [[X, Y, 1, 0, 0, 0, -u * X, -u * Y], [0, 0, 0, X, Y, 1, -v * X, -v * Y]]
     co = np.linalg.solve(np.array(M, float), np.array(src, float).ravel())
-    warp = lambda a, fill: np.asarray(Image.fromarray(a.astype('f')).transform((W, H), Image.PERSPECTIVE, co, Image.BILINEAR, fillcolor=fill).filter(ImageFilter.GaussianBlur(3.0)))
+    warp = lambda a, fill: gaussian_filter(np.asarray(Image.fromarray(a.astype('f')).transform((W, H), Image.PERSPECTIVE, co, Image.BILINEAR, fillcolor=fill)), 2.0)
     inside = warp(np.pad(np.ones((476, 636)), 2), 0)[..., None]
     N = n * FPS // 15
     secs = N / FPS
@@ -100,11 +101,11 @@ def vat():
 SCREEN = [(533, 183), (841, 184), (839, 431), (531, 424)]  # monitor corners in the 1600×700 frame
 gen = {'mary': mary, 'vat': vat}[kind]()
 raw = f'{d}/_raw.mkv'
-p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-qp', '8', '-preset', 'ultrafast', '-pix_fmt', 'yuv444p', raw], stdin=subprocess.PIPE)
+p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264rgb', '-qp', '6', '-preset', 'ultrafast', raw], stdin=subprocess.PIPE)
 for k, im in enumerate(gen):
     p.stdin.write((np.clip(im, 0, 1) * 255 + .5).astype('u1').tobytes())
 p.stdin.close(); assert p.wait() == 0
 st = load(f'{d}/red.png' if kind == 'mary' else f'{d}/still.png')
 Image.fromarray((np.clip(grain(st, 0, .006), 0, 1) * 255 + .5).astype('u1')).save(out + '-still.webp', quality=86, method=6)
-col = ['-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-an']
+col = ['-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd+full_chroma_int+full_chroma_inp,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-an']
 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, *col, '-c:v', 'libx264', '-crf', '24', '-preset', 'slow', '-tune', 'film', '-movflags', '+faststart', out + '.mp4'], check=True)
