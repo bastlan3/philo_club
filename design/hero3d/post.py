@@ -60,6 +60,9 @@ def vat():
     still = load(f'{d}/still.png'); F = [load(f) for f in frames]; n = len(F)
     x0, y0 = round(.628 * W), round(.215 * H); h, w = F[0].shape[:2]
     y0 = min(y0, H - h)
+    # Blender rounds the window its own way: find the exact pixel offset against the still
+    y0, x0 = min(((y, x) for y in range(y0 - 4, min(y0 + 5, H - h + 1)) for x in range(x0 - 4, x0 + 5)),
+                 key=lambda q: np.abs(still[q[0]:q[0] + h, q[1]:q[1] + w] - F[0]).mean())
     # feather the window into the still
     e = lambda L, a, b: np.clip(np.minimum(np.arange(L) / a, (L - 1 - np.arange(L)) / b), 0, 1)
     mask = smooth(e(h, 14, 14)[:, None] * e(w, 14, 14)[None])[..., None].astype('f')

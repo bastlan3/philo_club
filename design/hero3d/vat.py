@@ -239,11 +239,12 @@ for st in (light('AREA', (VX - .75, -.55, T + .35), (VX, 0, T + .3), 1.3, (.95, 
            light('AREA', (VX + .62, -.35, T + .45), (VX, 0, T + .35), 1.0, (.75, .9, 1), .12, .8)):
     st.light_linking.receiver_collection = vat_only
 gl = bpy.data.collections.new('gl'); gl.objects.link(bpy.data.objects['cyl'])
-st = light('AREA', (VX - .95, -.12, T + .3), (VX, 0, T + .28), .5, (.9, .95, 1), .10, .7); st.light_linking.receiver_collection = gl
+st = light('AREA', (VX - .95, -.12, T + .3), (VX, 0, T + .28), .55, (.9, .95, 1), .07, 1.6); st.light_linking.receiver_collection = gl
 light('AREA', (.75, -.1, T + .75), (.72, .4, T + .2), 1.6, (1, .8, .6), .25)
 light('AREA', (-.9, 1.5, 2.5), (-.7, 2.3, 1.2), 14, (1, .62, .32), .3)
 light('AREA', (1.3, 1.5, 2.4), (1.1, 2.3, 1.3), 5, (.5, .85, .9), .3)
-light('POINT', (VX, -.30, T + .26), (VX, 0, T), .35, (.45, .95, .9), size=.12)
+fill = light('POINT', (VX, -.30, T + .26), (VX, 0, T), .35, (.45, .95, .9), size=.12)
+fill.visible_glossy = fill.visible_transmission = False
 world((.35, .45, .5), .015)
 CX = -.012
 camera((CX, -1.62, T + .345), (CX, 0, T + .258), lens=50, fstop=2.8, focus=(VX, -.07, T + .27))
