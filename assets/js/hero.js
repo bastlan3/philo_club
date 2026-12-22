@@ -94,6 +94,7 @@ if (hero && stage) {
     img.className = extra ? `hero-layer ${extra}` : 'hero-layer';
     img.alt = '';
     img.decoding = 'async';
+    img.addEventListener('error', () => img.remove()); // plain background rather than a broken-image icon
     const url = new URL(file, dir).href;
     if (file.endsWith('.svg')) svgs.push([img, url]);
     else img.src = url;
@@ -118,6 +119,7 @@ if (hero && stage) {
       clip.className = 'hero-layer hero-video';
       Object.assign(clip, { muted: true, loop: true, playsInline: true, autoplay: true, src: new URL(video, dir).href });
       clip.setAttribute('aria-hidden', 'true');
+      clip.addEventListener('error', () => { clip?.remove(); clip = null; }, { once: true });
       clip.addEventListener('playing', () => clip?.classList.add('is-playing'), { once: true });
       stage.append(clip);
       clip.play().catch(() => { /* autoplay refused: the still stays */ });

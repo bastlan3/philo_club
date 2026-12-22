@@ -108,4 +108,4 @@ p.stdin.close(); assert p.wait() == 0
 st = load(f'{d}/red.png' if kind == 'mary' else f'{d}/still.png')
 Image.fromarray((np.clip(grain(st, 0, .006), 0, 1) * 255 + .5).astype('u1')).save(out + '-still.webp', quality=86, method=6)
 col = ['-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd+full_chroma_int+full_chroma_inp,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-an']
-subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, *col, '-c:v', 'libx264', '-crf', '24', '-preset', 'slow', '-tune', 'film', '-movflags', '+faststart', out + '.mp4'], check=True)
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, *col, '-c:v', 'libx264', '-crf', '21', '-preset', 'slow', '-x264-params', 'keyint=600:aq-mode=3:ipratio=1.0', '-movflags', '+faststart', out + '.mp4'], check=True)
