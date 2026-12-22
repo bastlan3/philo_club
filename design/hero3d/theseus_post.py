@@ -151,10 +151,13 @@ def moved(p, pts, off, sw):
     return c + off + (x * cs - y * sn)[..., None] * r + (x * sn + y * cs)[..., None] * u + z[..., None] * f
 
 
-def homography(a, b):
-    M = []
-    for (x, y), (u, v) in zip(a, b): M += [[x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]]
-    M = np.array(M); return np.append(np.linalg.solve(M[:, :8], M[:, 8]), 1).reshape(3, 3)
+def carry(a, b):
+    """The affine map that takes points a to b: moved, turned and scaled as a whole; sheared only as far as many points agree.
+    (Not four corners: on the most curved planks these almost line up in the picture, and the map between them explodes.)"""
+    ca, cb = a.mean(0), b.mean(0); z, w = (a - ca) @ [1, 1j], (b - cb) @ [1, 1j]; q = (np.conj(z) @ w) / (np.conj(z) @ z).real
+    R = np.array([[q.real, -q.imag], [q.imag, q.real]]); x = a - ca; e = b - cb - x @ R.T; ridge = len(a) * (110 * PX) ** 2
+    M = R + np.linalg.solve(x.T @ x + ridge * np.eye(2), x.T @ e).T
+    return np.vstack([np.c_[M, cb - M @ ca], [0, 0, 1]])
 
 
 def strand(im, a, b, r, col):
@@ -196,9 +199,9 @@ def picture(t):
     # what hangs in the air
     for p, v, off, sw, seat in sorted(air, key=lambda q: -np.linalg.norm(q[0]['corner'].mean(0) + q[2] - CAM)):
         if seat >= 1: continue
-        A = p['corner']; a2 = project(A)[0] - (p['x0'], p['y0']); hh, ww = p['al'].shape[:2]; dt = .5 / 24 / SECS; acc = 0
+        A = p['corner']; B_ = p['outline']; a2 = project(B_)[0] - (p['x0'], p['y0']); hh, ww = p['al'].shape[:2]; dt = .5 / 24 / SECS; acc = 0
         mvs = [m for u in (-.5, -.25, 0, .25, .5) for m in motion(p, t + u * dt) if m[0] == v] or [(v, off, sw, seat)]
-        qs = [project(moved(p, A, o, w_))[0] for _, o, w_, _ in mvs]
+        qs = [project(moved(p, B_, o, w_))[0] for _, o, w_, _ in mvs]
         lo, hi = np.min([q.min(0) for q in qs], 0), np.max([q.max(0) for q in qs], 0); pad = 60 * PX
         X0, Y0, X1, Y1 = int(max(lo[0] - pad, 0)), int(max(lo[1] - pad, 0)), int(min(hi[0] + pad, W)), int(min(hi[1] + pad, H))
         if X1 <= X0 or Y1 <= Y0: continue
@@ -207,7 +210,7 @@ def picture(t):
         spr[..., :3] *= PALE if v == 'n' else .72
         yy, xx = np.mgrid[Y0:Y1, X0:X1].astype('f')
         for q in qs:
-            G = homography(q, a2); den = G[2, 0] * xx + G[2, 1] * yy + G[2, 2]; c = [(G[1, 0] * xx + G[1, 1] * yy + G[1, 2]) / den, (G[0, 0] * xx + G[0, 1] * yy + G[0, 2]) / den]
+            G = np.linalg.inv(carry(a2, q)); c = [G[1, 0] * xx + G[1, 1] * yy + G[1, 2], G[0, 0] * xx + G[0, 1] * yy + G[0, 2]]
             acc = acc + np.stack([map_coordinates(spr[..., i], c, order=1) for i in range(4)], -1) / len(qs)
         al = np.clip(acc[..., 3:], 0, 1); vis = (1 - FRONT[Y0:Y1, X0:X1]) * (1 - seat)
         if p['before'] is not None: vis = vis * (1 - p['before'][Y0:Y1, X0:X1])

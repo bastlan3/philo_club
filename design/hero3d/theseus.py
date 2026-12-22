@@ -280,9 +280,9 @@ def timber(name, u, k, n, *args, hook=(.25, .75), **kw):
 
 
 # the rail, in three lengths; stem and sternpost; the mast
-for i, (u0, u1) in enumerate(((-6.0, -2.2), (-2.19, 1.79), (1.8, 5.5))):
+for i, (u0, u1) in enumerate(((-6.2, -2.2), (-2.19, 1.79), (1.8, 6.0))):
     g_ = np.linspace(u0, u1, 24); p, n = hull(g_, np.ones(24)); n[:, 2] = 0; n /= np.linalg.norm(n, axis=1, keepdims=True); m_ = n[12]
-    timber('rail', (u0 + u1) / 2, 8.3, m_, p + (0, 0, .055) - n * .02, .20, .11, OLD, 330 + i, up=(0, 0, 1), color=(.55, .6, .3), round_=.14, tar=.05, hook=(.2, .8))
+    timber('rail', (u0 + u1) / 2, 8.3, m_, p + (0, 0, .055) - n * .02, .20, .11, OLD, 330 + i, up=(0, 0, 1), color=(.55, .6, .3), round_=.14, tar=.05, hook=(.2, .8), taper=((.6, 1, 1, 1, 1, 1, 1), None, (1, 1, 1, 1, 1, 1, .6))[i])      # its ends die into the posts
 gg = np.linspace(.0, 1, 26)
 def post(e, tip):
     p = hull(np.full(26, e), gg)[0]; p[:, 1] = 0; p = np.vstack([p, p[-1] + np.asarray(tip, float)]); p[:, 0] = gaussian_filter1d(p[:, 0], 1.2, mode='nearest'); p[:, 2] = gaussian_filter1d(p[:, 2], .8, mode='nearest'); return p
@@ -290,17 +290,20 @@ timber('stem', 6.6, 4, (.93, -.37, 0), post(6.1, [(.16, 0, .22), (.26, 0, .48), 
 timber('sternpost', -6.6, 4, (-.6, -.8, 0), post(-6.3, [(-.22, 0, .30), (-.36, 0, .66), (-.38, 0, 1.06), (-.26, 0, 1.42), (.0, 0, 1.66), (.26, 0, 1.70)]) - (.06, 0, 0), .20, .28, OLD, 502, up=(1, 0, 0), color=(.45, .5, .3), round_=.14, tar=.10, hook=(.93,), taper=(1, 1, 1, 1, .85, .55))
 MX = .95
 timber('mast', MX, 9.5, (0, 0, 1), [(MX, .0, 1.6), (MX - .01, 0, 5), (MX - .05, 0, 9.5)], .26, .26, OLD, 503, up=(0, 1, 0), color=(.62, .75, .2), round_=1, taper=(1, 1, .9), hook=(.5,))
-keel = bar('keel', np.vstack([hull(np.linspace(-6.1, 5.85, 40), 0 * np.linspace(0, 1, 40))[0] * (1, 0, 1) - (0, 0, .11)]), .22, .28, OLD, 505, up=(0, 0, 1), color=(.35, .7, .1), round_=.12, tar=.4)
+kp = hull(np.linspace(-6.3, 6.1, 42), np.zeros(42))[0] * (1, 0, 1) - (0, 0, .11); kp = np.vstack([kp[0] - (.24, 0, 0), kp, kp[-1] + (.26, 0, 0)])      # long enough for stem and sternpost to stand on
+keel = bar('keel', kp, .22, .28, OLD, 505, up=(0, 0, 1), color=(.35, .7, .1), round_=.12, tar=.4)
 
 # frames, deck beams, and the far side
 for i, x in enumerate(RIBS):
     g = np.linspace(.02, .985, 40); p, n = hull(np.full(40, x), g, -T - .072)
+    p = p[p[:, 1] < -.09]                                  # in the narrow ends the two sides must not cross
+    if len(p) < 6: continue
     for m_ in (1, -1): bar('rib', p * (1, m_, 1), .15, .14, OLD, 300 + i, up=(1, .02, 0), color=(.45, .9, 0), round_=.12, tar=.05)
     if i % 3 == 1:
         e = hull(x, .80, -T)[0]; bar('beam', [e, e * (1, -1, 1)], .16, .16, OLD, 350 + i, color=(.4, .8, .1), round_=.12)
 U_, G_ = np.meshgrid(np.linspace(-6.28, 6.08, 90), np.linspace(0, 1, 28), indexing='ij'); far = hull(U_, G_, -.02)[0] * (1, -1, 1); sz = far.shape[:2]; z = np.zeros(U_.size)
 solid('far side', far.reshape(-1, 3), gridq(*sz), OLD, dict(wc=np.stack([U_, G_ * 3, 0 * U_], -1).reshape(-1, 3), rr=(G_ * 60).ravel(), crk=(np.abs((G_ * NS) % 1 - .5) > .47).astype('f').ravel(), knot=z, edge=z + .1, pitch=z), (.3, .8, .1))
-g_ = np.linspace(-6.0, 5.85, 40); p, n = hull(g_, np.ones(40)); n[:, 2] = 0; bar('far rail', (p + (0, 0, .055) - n * .02) * (1, -1, 1), .20, .11, OLD, 340, color=(.5, .6, .3), round_=.14)
+g_ = np.linspace(-6.2, 6.0, 40); p, n = hull(g_, np.ones(40)); n[:, 2] = 0; bar('far rail', (p + (0, 0, .055) - n * .02) * (1, -1, 1), .20, .11, OLD, 340, color=(.5, .6, .3), round_=.14)
 
 # ------------------------------------------------------------------ the yard
 hemp = Mat('hemp', rough=.9); co = hemp.coords()
@@ -385,7 +388,7 @@ for x in (-3.0, .1): bar('bearer', [(x, -5.4, .06), (x + .1, -3.8, .06)], .12, .
 for i, x in enumerate((-13.5, -9.2, -4.9, -.6, 3.7, 8.0, 12.3)):
     bar('post', [(x, 6.6, 0), (x + q.normal(0, .03), 6.6, 7.2)], .34, .34, OLD, 900 + i, up=(0, 1, 0), color=(.42, .8, .1), round_=.12)
     bar('tie', [(x, -9.6, 6.75), (x, 0, 6.82), (x, 6.9, 6.75)], .26, .34, OLD, 910 + i, color=(.4, .8, .1), round_=.12)
-    for sd in (-1, 1): bar('brace', [(x, 6.6, 5.3), (x + sd * 1.35, 6.6, 6.72)], .18, .18, OLD, 920 + i * 2 + sd, up=(0, 1, 0), color=(.42, .8, .1))
+    for sd in (-1, 1): bar('brace', [(x, 6.6, 5.3), (x + sd * 1.56, 6.6, 6.94)], .18, .18, OLD, 920 + i * 2 + sd, up=(0, 1, 0), color=(.42, .8, .1))
 bar('plate', [(-16, 6.6, 7.0), (0, 6.6, 7.03), (16, 6.6, 7.0)], .30, .32, OLD, 940, color=(.4, .8, .1))
 bar('gantry', [(-16, -2.9, 6.45), (0, -2.9, 6.5), (16, -2.9, 6.45)], .24, .34, OLD, 941, color=(.42, .8, .1))
 i, x = 0, -16.
