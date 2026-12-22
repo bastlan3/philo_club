@@ -6,7 +6,7 @@
    The hero is always dark, whatever the site theme: its colours are fixed. */
 
 .hero-cave { --hero-bg: #080503; --hero-focus: 0.75; }
-.hero-river { --hero-bg: #46506c; --hero-focus: 0.76; }
+.hero-river { --hero-bg: #17161d; --hero-focus: .72; }
 .hero-bat { --hero-bg: #0a0f18; --hero-focus: .745; }
 .hero-mary  { --hero-bg: #1c1c1c; --hero-focus: 0.75; }
 .hero-vat   { --hero-bg: #0a0b0b; --hero-focus: 0.755; }

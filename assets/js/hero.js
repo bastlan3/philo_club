@@ -14,8 +14,8 @@ const SCENES = {
   river: {
     title: 'Heraclitus’ river', source: 'c. 500 BC',
     line: 'You cannot step into the same river twice.',
-    alt: 'Dusk over a wide river. A figure with a staff stands in the water facing the low sun while light glitters and drifts on the current.',
-    layers: ['river-base.webp', 'river.svg'],
+    alt: 'A low sun shines through haze over wide, slow water broken by dark stones. On a flat rock in the foreground lie a pair of leather sandals, a wooden staff and two wet footprints leading to the water, which ripples and glitters past.',
+    layers: ['river-still.webp', 'river.mp4'],
   },
   bat: {
     title: 'What is it like to be a bat?', source: 'Nagel, 1974',
