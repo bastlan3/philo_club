@@ -12,6 +12,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, grey_closing,
 
 SECS = 40
 OUT_S, NEXT_S, IN_S = 2.3, 1.0, 2.9                         # seconds to take a piece off; when the next starts down; how long it takes to fit
+START = 134                                                # the frame to begin at: a calm one, so that the loop closes while little moves
 HOLD = .25                                                 # it stays put this long while the picture of it loose fades over the picture of it in place
 
 CAM, LOOK, LENS, FOCUS = (8.9, -13.4, 1.75), (-.25, .0, 2.0), 33, (3.6, -1.8, 2.)
@@ -101,7 +102,7 @@ def setup(d):
     for p in PIECES:                                       # the mast stands inside: the near side of the hull stays in front of it
         p['before'] = np.max([np.pad(o['w'], ((o['sl'][0].start, H - o['sl'][0].start - o['w'].shape[0]), (o['sl'][1].start, W - o['sl'][1].start - o['w'].shape[1]), (0, 0))) for o in PIECES if o is not p], 0) if p['name'] == 'mast' else None
     yy, xx = np.mgrid[0:H, 0:W].astype('f') / [[[H]], [[W]]]
-    SHADE = ((1 - .55 * sst((.56 - xx) / .5) * (.35 + .65 * sst((yy - .1) / .6))) * (1 - .48 * sst((yy - .70) / .16)))[..., None].astype('f')
+    SHADE = ((1 - .55 * sst((.56 - xx) / .5) * (.35 + .65 * sst((yy - .1) / .6))) * (1 - .55 * sst((yy - .62) / .20)))[..., None].astype('f')
     # sunlit haze: the light met on the way from the lens to the wood, at half size
     st = 2; f, ri, up = camera(); fp = LENS / 36 * W; yy, xx = np.mgrid[0:H:st, 0:W:st]
     ray = f + ((xx - W / 2 + .5) / fp)[..., None] * ri - ((yy - H / 2 + .5) / fp)[..., None] * up; ray /= np.linalg.norm(ray, axis=-1, keepdims=True)
@@ -251,4 +252,4 @@ if __name__ == '__main__':
     N = SECS * 24
     from loop import grain, encode
     with Pool(4) as pool:
-        encode((grain(im, k, .0055) for k, im in enumerate(pool.imap(_one, [(k, N) for k in range(N)], chunksize=2))), out)
+        encode((grain(im, k, .0055) for k, im in enumerate(pool.imap(_one, [(k + START, N) for k in range(N)], chunksize=2))), out)

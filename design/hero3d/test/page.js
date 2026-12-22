@@ -83,9 +83,9 @@ const state = (p) => p.evaluate(() => {
     p = await open(n, { wait: 0, before: async (p) => { const c = await p.context().newCDPSession(p); await c.send('Network.enable'); await c.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: 90e3, uploadThroughput: 50e3 }); } });
     const t0 = Date.now(); await p.waitForFunction(() => { const i = document.querySelector('#hero-stage img'); return i?.complete && i.naturalWidth && !document.getElementById('hero-stage').classList.contains('is-loading'); }, null, { timeout: 30000 }).catch(() => {}); const t = (Date.now() - t0) / 1000; s = await state(p);
     check(n, 'slow 3G: picture first, video later', s.stills === 1 && t < 12, `still after ${t.toFixed(1)} s`); await p.context().close();
-    p = await open(n); await p.evaluate(() => { const v = document.querySelector('.hero-video'); v.playbackRate = 8; v.wraps = 0; let l = 0; setInterval(() => { if (v.currentTime < l) v.wraps++; l = v.currentTime; }, 30); }); await p.waitForTimeout(7000);
+    p = await open(n); await p.evaluate(() => { const v = document.querySelector('.hero-video'); v.playbackRate = Math.min(16, Math.max(8, v.duration / 2.5)); v.wraps = 0; let l = 0; setInterval(() => { if (v.currentTime < l) v.wraps++; l = v.currentTime; }, 30); }); await p.waitForTimeout(7000);
     let w = await p.evaluate(() => { const v = document.querySelector('.hero-video'); return [v.wraps, v.paused, v.error?.message]; });
-    check(n, 'loops again and again (8x speed)', w[0] >= 2 && !w[1] && !w[2], `${w[0]} loops`); await p.context().close();
+    check(n, 'loops again and again (sped up)', w[0] >= 2 && !w[1] && !w[2], `${w[0]} loops`); await p.context().close();
     p = await open(n, { ctx: { viewport: { width: 1440, height: 760 } } });
     for (const x of [320, 2560, 801, 800, 600, 1440]) await p.setViewportSize({ width: x, height: 700 });
     await p.waitForTimeout(400); s = await state(p); check(n, 'resized through every layout', s.videos === 1 && !s.paused && !p.errs.length); await p.context().close();
