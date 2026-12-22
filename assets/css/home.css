@@ -11,7 +11,7 @@
 .hero-mary  { --hero-bg: #1c1c1c; --hero-focus: 0.75; }
 .hero-vat   { --hero-bg: #0a0b0b; --hero-focus: 0.755; }
 .hero-chinese { --hero-bg: #120c06; --hero-focus: .765; }
-.hero-theseus { --hero-bg: #0f0f0e; --hero-focus: .76; }
+.hero-theseus { --hero-bg: #14100c; --hero-focus: .75; }
 .hero-butterfly { --hero-bg: #1e1a14; --hero-focus: .75; }
 .hero-trolley { --hero-bg: #14161a; --hero-focus: .678; }
 
@@ -147,8 +147,9 @@
   bottom: 0;
   left: -100vw;
   right: -100vw;
-  background: linear-gradient(180deg, rgba(10, 7, 5, 0) 0, rgba(10, 7, 5, .5) 120px);
+  background: linear-gradient(180deg, rgba(10, 7, 5, 0) 0, rgba(10, 7, 5, var(--hero-text-shade, .5)) 120px);
 }
+.hero-theseus .hero-text { --hero-text-shade: .58; } /* sunlit planks pass behind the text on tablets */
 
 @keyframes hero-fade { from { opacity: 0; } to { opacity: 1; } }
 

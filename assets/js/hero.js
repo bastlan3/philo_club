@@ -44,7 +44,7 @@ const SCENES = {
   theseus: {
     title: "The ship of Theseus", source: "Plutarch, c. 100",
     line: "If every plank of a ship is replaced, one by one, is it still the same ship?",
-    alt: 'Low sun falls in stripes across the curved hull of an old wooden ship under repair: among the cracked grey planks a few are fresh, pale wood, and one new plank is roped beside an open gap where the ribs show. Dust drifts in the light, and very slowly one new plank turns grey while an old one turns new.',
+    alt: 'A wooden ship stands in an old boat shed that opens onto a misty harbour, and it is never finished: one after another every plank, post and rail is hoisted off on ropes and a new one let down in its place. Fresh wood is pale, then turns golden, then grey, until its turn comes round again.',
     layers: ['theseus-still.webp', 'theseus.mp4'],
   },
   butterfly: {
