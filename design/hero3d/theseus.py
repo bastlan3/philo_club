@@ -418,7 +418,7 @@ def backdrop():
     m = gf(np.asarray(L.resize((w, h), 1), 'f') / 255, .8)[..., None]; im = im * (1 - m) + np.array([.12, .12, .125]) * m
     bi = bpy.data.images.new('harbour', w, h, float_buffer=True, alpha=False); bi.colorspace_settings.name = 'Linear Rec.709'; px = np.ones((h, w, 4), 'f'); px[..., :3] = im[::-1]; bi.pixels.foreach_set(px.ravel()); bi.update(); return bi
 day = bpy.data.materials.new('day'); day.use_nodes = True; nt = day.node_tree; nt.nodes.clear(); em = nt.nodes.new('ShaderNodeEmission'); om = nt.nodes.new('ShaderNodeOutputMaterial'); tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = backdrop(); tx.extension = 'EXTEND'
-nt.links.new(tx.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], om.inputs[0]); DAY = 1.1
+nt.links.new(tx.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], om.inputs[0]); DAY = em.inputs[1].default_value = 1.1
 bd = mesh('harbour', [(8, 70, -8), (8, 70, 40), (-30, 70, 40), (-30, 70, -8)], [(3, 0, 1, 2)], None, smooth=False)
 bd.data.materials.append(day); uv = bd.data.uv_layers.new()
 for l in bd.data.loops: c = bd.data.vertices[l.vertex_index].co; uv.data[l.index].uv = ((c.x + 30) / 38, (c.z + 8) / 30)
@@ -441,9 +441,12 @@ cam = camera(P.CAM, P.LOOK, lens=P.LENS, fstop=2.8, focus=P.FOCUS); cam.data.cli
 
 
 # ------------------------------------------------------------------ whose turn is when: a front that travels from bow to stern
-q = np.random.default_rng(3); PCS.sort(key=lambda p: -p['u'] + .42 * (p['k'] - 4) + q.normal(0, .25)); N = len(PCS)
+q = np.random.default_rng(3); N = len(PCS)
+for p in PCS: p['key'] = -p['u'] + .42 * (p['k'] - 4) + q.normal(0, .25)
+PCS.sort(key=lambda p: p['key'])
+posts = dict(stem=-9., sternpost=2.4)                      # each post goes while the plank ends it covers are still the old ones
 first = .5                                                 # so that the still, too, shows her half renewed
-for i, p in enumerate(PCS): p['turn'] = ((i + .5) / N + first) % 1
+for i, p in enumerate(sorted(PCS, key=lambda p: posts.get(p['name'], p['key']))): p['turn'] = ((i + .5) / N + first) % 1
 def touch(p, q_):
     A, B = np.array(p['outline']), np.array(q_['outline']); return np.sqrt(((A[:, None] - B[None]) ** 2).sum(-1)).min() < .45
 grp = []
@@ -526,7 +529,12 @@ def passes():
         for o, h in shown.items(): o.hide_render = h
         window()
     if 'aux' in todo:
-        cam.data.dof.use_dof = False; bpy.context.view_layer.material_override = POSM; sv('pos', linear('pos', 1, 0, False)); bpy.context.view_layer.material_override = None
+        cam.data.dof.use_dof = False; bpy.context.view_layer.material_override = POSM; sv('pos', linear('pos', 1, 0, False))
+        tall = [p for p in PCS if p['name'] in ('stem', 'sternpost', 'mast', 'rail')]
+        for p in tall: hide(p, True)
+        sv('posopen', linear('posopen', 1, 0, False))       # and with nothing standing against the sky
+        for p in tall: hide(p, False)
+        bpy.context.view_layer.material_override = None
         zero, fr = flat(0), flat(200)                       # which piece every quarter-pixel shows
         for o in bpy.data.objects:
             if o.type in ('MESH', 'CURVE') and o.data.materials: o.data.materials[0] = fr if o.get('front') else zero
