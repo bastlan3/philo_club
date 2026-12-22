@@ -4,24 +4,17 @@ python post.py mary DIR OUT   DIR has red.png, grey.png and f000.png… (one loo
 python post.py vat  DIR OUT   DIR has still.png, still-dream.png and f000.png… (the glass only)
 Writes OUT.mp4 (H.264) and OUT-still.webp (its first frame, also used for reduced motion).
 """
-import glob, math, subprocess, sys
+import glob, math, sys
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
+from loop import W, H, FPS, load, grain, encode
 
 kind, d, out = sys.argv[1:4]
-W, H, FPS = 1600, 700, 24
-load = lambda p: np.asarray(Image.open(p).convert('RGB'), 'f') / 255
 frames = sorted(glob.glob(f'{d}/f[0-9]*.png'))
 smooth = lambda x: x * x * (3 - 2 * x)
 rng = np.random.default_rng(5)
 yy, xx = np.mgrid[0:H, 0:W].astype('f')
-
-
-def grain(im, k, amt):  # film grain: hides banding in the dark gradients; 8 plates, in turn
-    return im + plates[k % 8][..., None] * amt * (0.35 + np.sqrt(np.clip(im.mean(-1, keepdims=True), 0, 1)) * .65)
-
-plates = [gaussian_filter(rng.normal(0, 1, (H, W)).astype('f'), .7) for _ in range(8)]
 
 
 def mary():
@@ -99,13 +92,5 @@ def vat():
 
 
 SCREEN = [(533, 183), (841, 184), (839, 431), (531, 424)]  # monitor corners in the 1600×700 frame
-gen = {'mary': mary, 'vat': vat}[kind]()
-raw = f'{d}/_raw.mkv'
-p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264rgb', '-qp', '6', '-preset', 'ultrafast', raw], stdin=subprocess.PIPE)
-for k, im in enumerate(gen):
-    p.stdin.write((np.clip(im, 0, 1) * 255 + .5).astype('u1').tobytes())
-p.stdin.close(); assert p.wait() == 0
 st = load(f'{d}/red.png' if kind == 'mary' else f'{d}/still.png')
-Image.fromarray((np.clip(grain(st, 0, .006), 0, 1) * 255 + .5).astype('u1')).save(out + '-still.webp', quality=86, method=6)
-col = ['-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd+full_chroma_int+full_chroma_inp,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-an']
-subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, *col, '-c:v', 'libx264', '-crf', '21', '-preset', 'slow', '-x264-params', 'keyint=600:aq-mode=3:ipratio=1.0', '-movflags', '+faststart', out + '.mp4'], check=True)
+encode({'mary': mary, 'vat': vat}[kind](), out, grain(st, 0, .006))

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Take turns: one draft render at a time. ./draft.sh scene.py args...
+cd "$(dirname "$0")" && exec flock /tmp/hero3d-draft.lock timeout 170 "${BLPY:?set BLPY to the Python that has bpy}" "$@"
