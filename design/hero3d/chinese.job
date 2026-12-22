@@ -1,0 +1,12 @@
+#!/bin/sh
+# BLPY=... sh chinese.job FRAMES_DIR : the still, the slot empty with and without the light outside, and the slip on the move.
+# Slip frames are numbered in eighths of a frame (2304 = 12 s): f0544 is frame 68. The fall gets four renders a frame, for motion blur.
+# SPP and FSPP (samples for the still and for the windows) and W can be lowered for a trial.
+set -e
+cd "$(dirname "$0")"; mkdir -p "$1"; d=$(cd "$1" && pwd); W=${W:-1600}; SPP=${SPP:-224}; FSPP=${FSPP:-80}
+win=.69,.89,.26,.62
+"$BLPY" chinese.py "$d/still.png" --w $W --spp $SPP
+"$BLPY" chinese.py "$d/empty.png" --w $W --spp $FSPP --empty --part .60,1,.24,.80
+"$BLPY" chinese.py "$d/dark.png" --w $W --spp $FSPP --empty --dark --part .60,1,.24,.80
+fall=$(for k in 94 95 96 97 98 99 100 101; do for q in 0 1 2 3; do printf ,%d $((k * 8 + q)); done; done)
+"$BLPY" chinese.py "$d/f%04d.png" --w $W --spp $FSPP --part $win --frames "0,$(seq -s, 544 8 744)$fall,$(seq -s, 1544 8 1976):2304"

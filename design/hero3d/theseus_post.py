@@ -1,174 +1,231 @@
-"""The ship of Theseus: turn the light passes of theseus.py into the loop.
+"""The ship of Theseus: turn the passes of theseus.py into the loop.
 
-python theseus_post.py DIR OUT      DIR holds the .npy passes made by `theseus.py DIR --passes` (see theseus.job)
+python theseus_post.py DIR OUT [T,T,...]      DIR is filled by `theseus.py DIR --passes` (see theseus.job); with times, only those moments, as OUT-T.png
 
-Nothing solid moves, so the path tracer renders each light once. Here the leaves outside sway (a mix of three shadow
-states), a thin cloud passes, sunlit haze is integrated along every line of sight through the same gaps that light the
-hull, dust drifts through it, and two planks slowly change places: an old one turns new while a new one turns grey.
+Every part of the ship is a piece with its own turn. Over one loop each is hoisted off once and a new one is let down in its
+place, in order round the hull; from then on it ages, until its turn comes again. So the last frame runs into the first, and
+nothing that was on the ship at the start is still there at the end.
 """
-import math, os, sys
+import json, math, os, sys
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 
-SECS = 16
+SECS = 40
+OUT_S, NEXT_S, IN_S = 2.3, 1.0, 2.9                         # seconds to take a piece off; when the next starts down; how long it takes to fit
 
-CAM, LOOK, LENS, FOCUS = (-.95, -5.3, 1.90), (1.60, -1.62, 1.515), 54, (2.75, -1.60, 1.6)
-SUN = np.array([-.78, .50, -.40]); SUN /= np.linalg.norm(SUN); SUN_DEG = .9
-# the wall the sun comes through: a vertical plane 3.6 m up-sun of the plank being fitted
-_h = np.array([SUN[0], SUN[1], 0]); _h /= np.linalg.norm(_h); PN = _h; PQ = np.array([-_h[1], _h[0], 0]) * -1
-P0 = np.array(FOCUS) - SUN * 3.6
+CAM, LOOK, LENS, FOCUS = (8.9, -13.4, 1.75), (-.25, .0, 2.0), 33, (3.6, -1.8, 2.)
+SUN = np.array([.24, .78, -.50]); SUN /= np.linalg.norm(SUN); SUN_DEG = .9
+P0, PN, PQ = np.array([0., -9.5, 0]), np.array([0., 1, 0]), np.array([1., 0, 0])   # the open side of the shed, where the sun comes in
 
 
 def plane_point(x, z): return tuple(P0 + PQ * x + np.array([0, 0, 1]) * z)
 
 
-def boards(state=0):
-    """Outlines (x, z) in that plane, the focal plank being lit through (0, 0). state: how the leaves outside hang."""
-    q = np.random.default_rng(12); out = []; R = lambda x0, x1, z0=-4, z1=4, t=0: out.append([(x0 + t, z0), (x1 + t, z0), (x1 - t, z1), (x0 - t, z1)])
-    gaps = [(-1.55, .009), (-1.15, .015), (-.76, .024), (-.32, .74), (.78, .06), (1.02, .11), (1.35, .05), (1.62, .07), (2.0, .16), (-2.0, .02)]
-    x = -7.
-    for g, w in sorted(gaps):
-        R(x, g - w / 2 if w < .2 else g - .10, t=q.normal(0, .01)); x = g + w / 2 if w < .2 else g + w - .10
-    R(x, 7.)
-    # a branch outside, leaves across the opening
-    dx, dz, rot = ((0, 0, 0), (.022, -.016, .05), (-.020, .012, -.05))[state]
-    for i in range(34):
-        u = q.random(); cx, cz = -.50 + .95 * u + q.normal(0, .05), .62 - .42 * u + q.normal(0, .10); th = q.uniform(-1, .4); l, w = q.uniform(.045, .085), q.uniform(.016, .028)
-        a_ = th + rot * (1 + q.random()); cx, cz = cx + dx * (.7 + .6 * q.random()), cz + dz * (.7 + .6 * q.random())
-        out.append([(cx + l * math.cos(p) * math.cos(a_) - w * math.sin(p) * math.sin(a_), cz + l * math.cos(p) * math.sin(a_) + w * math.sin(p) * math.cos(a_)) for p in np.arange(8) * math.pi / 4])
-    return out
-
-
-LEAF = (.55, .95, 0, .85)                                  # and where the leaves move
-WIN = (.29, .87, .10, .80)                                 # the part of the frame where the two planks change
+def boards():
+    """What stands between the sun and the ship, as outlines (x, z) in that plane: the eaves, posts, a boarded bay to the left."""
+    q = np.random.default_rng(12); out = [[(-30, 9.0), (30, 9.0), (30, 30), (-30, 30)]]
+    x = -30.
+    for g, w in ((-9.2, .10), (-8.3, .22), (-7.55, .12), (-6.75, .42)):
+        out.append([(x, -5), (g, -5), (g + q.normal(0, .05), 30), (x, 30)]); x = g + w
+    out.append([(x, -5), (-5.75, -5), (-5.7, 30), (x, 30)])
+    for x, w in ((-1.4, .30), (4.9, .34), (9., .3)): out.append([(x, -5), (x + w, -5), (x + w + .03, 30), (x + .03, 30)])
+    out.append([(-1.1, 6.6), (.5, 9.1), (.8, 9.1), (-1.1, 6.15)]); return out          # a brace
 
 
 # ------------------------------------------------------------------ the loop
 cyc = lambda t, *q: sum(a * math.sin(2 * math.pi * (n * t + p)) for n, a, p in q)
 sst = lambda x: (lambda u: u * u * (3 - 2 * u))(np.clip(x, 0, 1))
-GX0, GZ1, GW, GH, GK = -3., 2.2, 7., 4.4, 220             # the raster of the gaps, pixels per metre
+GX0, GZ1, GW, GH, GK = -16., 12., 30., 14., 60            # the raster of the open side, pixels per metre
 
 
-def raster(state):
+def raster():
     from PIL import Image, ImageDraw
     im = Image.new('L', (int(GW * GK), int(GH * GK)), 255); dr = ImageDraw.Draw(im)
-    for p in boards(state): dr.polygon([((x - GX0) * GK, (GZ1 - z) * GK) for x, z in p], fill=0)
-    return gaussian_filter(np.asarray(im, 'f') / 255, 2.6)
+    for p in boards(): dr.polygon([((x - GX0) * GK, (GZ1 - z) * GK) for x, z in p], fill=0)
+    return gaussian_filter(np.asarray(im, 'f') / 255, .035 * GK)
 
 
 def through(p, im):
-    """How much sun reaches point p in the air."""
+    """How much sun reaches point p."""
     r = p - P0; k = (r @ PN) / (SUN @ PN); h = r - SUN * k[..., None]
-    return map_coordinates(im, [(GZ1 - h[..., 2]) * GK, (h @ PQ - GX0) * GK], order=1, mode='constant') * (k > 0)
+    return map_coordinates(im, [(GZ1 - h[..., 2]) * GK, (h @ PQ - GX0) * GK], order=1, mode='nearest') * (k > 0)
 
 
 def camera():
     f = np.array(LOOK, float) - CAM; f /= np.linalg.norm(f); r = np.cross(f, (0, 0, 1)); r /= np.linalg.norm(r); return f, r, np.cross(r, f)
 
 
-def feather(h, w, H_, m=24, top=True):
-    m = m * H_ / 700; yy, xx = np.mgrid[0:h, 0:w]
-    return sst(np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy + (1e3 if top and LEAF[2] == 0 else 0), h - 1 - yy)) / m)[..., None].astype('f')
+def project(p):
+    f, r, u = camera(); v = np.asarray(p, float) - CAM; z = v @ f; fp = LENS / 36 * W
+    return np.stack([W / 2 + fp * (v @ r) / z, H / 2 - fp * (v @ u) / z], -1), z
+
+
+# the sun's own view, for the shadows of what moves
+_a = np.cross(SUN, (0, 0, 1)); _a /= np.linalg.norm(_a); _b = np.cross(_a, SUN); SK = 40
 
 
 def setup(d):
-    global SHADE, S, H, W, PX, LUT, HAZE, HK, MOTES, SELF, MASK, DEEP
-    q = {n: np.load(f'{d}/{n}.npy') for n in ('S0a', 'D0a', 'D1a', 'D2a', 'Aa', 'S0b', 'D0b', 'D1b', 'D2b', 'Ab', 'pos')}
-    H, W = q['Aa'].shape[:2]; PX = W / 1600; LUT = np.load(f'{d}/lut.npy'); pos = q['pos'] - 20
-    y0, x0 = round(WIN[2] * H), round(WIN[0] * W)
-    lx, ly = round(LEAF[0] * W), round(LEAF[2] * H)
-    for n in ('D1a', 'D2a'):
-        f = q['D0a'].copy(); z = q[n]; h, w = z.shape[:2]
-        if h < H: k = feather(h, w, H); f[ly:ly + h, lx:lx + w] += (z - f[ly:ly + h, lx:lx + w]) * k; q[n] = f
-    S = {}
-    for v in 'ab':                                         # sun with its bounces, for three places of the leaves; the rest of the daylight
-        I = np.maximum(q['S0' + v] - q['D0' + v], 0)
-        S[v] = [q[f'D{i}{v}'] + I for i in range(3)] + [q['A' + v]]
-    h, w = S['b'][0].shape[:2]
-    for i in range(4): f = S['a'][i].copy(); z = f[y0:y0 + h, x0:x0 + w]; z += (S['b'][i] - z) * feather(h, w, H, 8, False); S['b'][i] = f
-    yy, xx = np.mgrid[0:H, 0:W].astype('f') / [[[H]], [[W]]]; SHADE = (1 - .50 * sst((.62 - xx) / .62) * (.45 + .55 * sst((yy - .15) / .6))) * (1 - .30 * sst((yy - .78) / .2))
-    SHADE = SHADE[..., None]                               # calm behind the words
-    # how the change creeps over the wood: along the grain, in patches, the edges of the plank first
-    r = np.random.default_rng(6); nz = lambda lx, lz, sd: map_coordinates(np.random.default_rng(sd).normal(0, .6, (64, 64)), [(pos[..., 2] / lz + 7) % 64, (pos[..., 0] / lx + 9) % 64], order=1, mode='grid-wrap')
-    MASK = gaussian_filter(.5 + .30 * nz(.55, .10, 1) + .16 * nz(.16, .022, 2) + .10 * nz(.05, .008, 3), .8 * PX)
-    MASK = np.clip((MASK - MASK.min()) / (np.ptp(MASK) + 1e-6), 0, 1)[..., None]
+    global H, W, PX, LUT, FULL, DIR, REST, GAPS, PIECES, IDW, FRONT, SHADE, POS, SA, SB, SZ, HAZE, GOBO, MOTES, DEEP, AGEN, BACK
+    q = lambda n: np.load(f'{d}/{n}.npy').astype('f')
+    DIR = {v: q('sun' + v) for v in 'no'}; FULL = {v: q('sky' + v) + DIR[v] for v in 'no'}; DIR = {v: DIR[v] * .94 for v in 'no'}      # the rest of the sunlight arrives by way of the ground
+    H, W = FULL['n'].shape[:2]; PX = W / 1600; LUT = np.load(f'{d}/lut.npy'); GOBO = raster()
+    meta = json.load(open(f'{d}/pieces.json')); PIECES = meta['pieces']; ng = meta['groups']
+    GAPS = [q(f'gap{g}') for g in range(ng)]
+    ids = np.rint(np.load(f'{d}/id.npy')[..., 0]).astype(int); k = ids.shape[0] // H
+    cover = lambda m: m.reshape(H, k, W, k).mean((1, 3)).astype('f')
+    FRONT = cover(ids == 200)[..., None]
+    POS = np.load(f'{d}/pos.npy').astype('f') - 50; DEEP = np.linalg.norm(POS - CAM, axis=-1)
+    SA, SB, SZ = (POS @ v for v in (_a.astype('f'), _b.astype('f'), SUN.astype('f')))
+    BACK = DEEP > 60
+    # how age creeps over the wood: along the grain, in patches
+    nz = lambda lx, lz, sd: map_coordinates(np.random.default_rng(sd).normal(0, .6, (64, 64)), [(POS[..., 2] / lz + 7) % 64, (POS[..., 0] / lx + 9) % 64], order=1, mode='grid-wrap')
+    AGEN = np.clip(gaussian_filter(.55 * nz(.9, .16, 1) + .35 * nz(.3, .05, 2) + .2 * nz(.12, .02, 3), .7 * PX), -1, 1)[..., None].astype('f')
+    for i, p in enumerate(PIECES):
+        w = cover(ids == i + 1); ys, xs = np.nonzero(w > 0)
+        y0, y1, x0, x1 = max(ys.min() - 1, 0), ys.max() + 2, max(xs.min() - 1, 0), xs.max() + 2
+        p['sl'] = np.s_[y0:y1, x0:x1]; p['w'] = w[y0:y1, x0:x1, None]
+        z = np.load(f'{d}/piece{i}.npz'); p['x0'], p['y0'] = z['at']; al = z['fn'][..., 3:]
+        # premultiplied light on the piece by itself: the sun full on it, and the rest, matched to what it gets in its place
+        for v in 'no':
+            D, R = z['s' + v][..., :3], z['f' + v][..., :3]; w_ = p['w']
+            here = ((FULL[v] - DIR[v])[p['sl']] * w_).sum((0, 1)) / w_.sum(); alone = R.sum((0, 1)) / al.sum()
+            p['D' + v], p['R' + v], p['k' + v] = D, R, (here / np.maximum(alone, 1e-5)).astype('f')
+        p['al'] = al; po = z['pos'].astype('f') - 50; bad = (al[..., 0] < .98) | (np.abs(po).max(-1) > 49)
+        ix = distance_transform_edt(bad, return_distances=False, return_indices=True); p['pos'] = po[ix[0], ix[1]]
+        p['corner'], p['n'] = np.array(p['corner']), np.array(p['n'])
+        p['outline'] = np.array(p['outline'])
+    for p in PIECES:                                       # the mast stands inside: the near side of the hull stays in front of it
+        p['before'] = np.max([np.pad(o['w'], ((o['sl'][0].start, H - o['sl'][0].start - o['w'].shape[0]), (o['sl'][1].start, W - o['sl'][1].start - o['w'].shape[1]), (0, 0))) for o in PIECES if o is not p], 0) if p['name'] == 'mast' else None
+    yy, xx = np.mgrid[0:H, 0:W].astype('f') / [[[H]], [[W]]]
+    SHADE = ((1 - .55 * sst((.56 - xx) / .5) * (.35 + .65 * sst((yy - .1) / .6))) * (1 - .48 * sst((yy - .70) / .16)))[..., None].astype('f')
     # sunlit haze: the light met on the way from the lens to the wood, at half size
     st = 2; f, ri, up = camera(); fp = LENS / 36 * W; yy, xx = np.mgrid[0:H:st, 0:W:st]
     ray = f + ((xx - W / 2 + .5) / fp)[..., None] * ri - ((yy - H / 2 + .5) / fp)[..., None] * up; ray /= np.linalg.norm(ray, axis=-1, keepdims=True)
-    dep = np.linalg.norm(pos[::st, ::st] - CAM, axis=-1); dep[dep > 25] = 11; DEEP = np.linalg.norm(pos - CAM, axis=-1)
-    n = 56; HAZE = []
-    for i in range(3):
-        im = raster(i); acc = np.zeros(dep.shape, 'f')
-        for j in range(n):
-            z = 1.2 + (np.minimum(dep, 9.5) - 1.2) * (j + .5) / n; p = np.array(CAM) + ray * z[..., None]
-            acc += through(p, im) * (np.minimum(dep, 9.5) - 1.2) / n
-        HAZE.append(gaussian_filter(acc, 1.2 * PX))
-    HAZE.append(gaussian_filter(np.minimum(dep, 11), 2 * PX))
-    r = np.random.default_rng(8); im = raster(0); MOTES = []; SELF = im
-    for _ in range(420):                                   # dust, placed in the room; it shows where the sun finds it
-        x, y, z = r.uniform(60, 1590) * PX, r.uniform(10, 640) * PX, r.uniform(1.6, 5.2)
-        MOTES.append(dict(x=x, y=y, z=z, a=r.uniform(.3, 1.1) ** 2, p=r.random(5), v=r.uniform(.02, .06, 2), s=r.uniform(.5, 1)))
+    dep = np.minimum(DEEP[::st, ::st], 26); n = 72; acc = np.zeros(dep.shape, 'f')
+    for j in range(n):
+        z = 3 + (dep - 3) * (j + .5) / n; acc += through(np.array(CAM) + ray * z[..., None], GOBO) * (dep - 3) / n
+    HAZE = [gaussian_filter(acc, 1.5 * PX), gaussian_filter(dep, 1.0 * PX)]
+    r = np.random.default_rng(8); MOTES = []
+    for _ in range(260): MOTES.append(dict(x=r.uniform(60, 1590) * PX, y=r.uniform(10, 640) * PX, z=r.uniform(4, 11), a=r.uniform(.3, 1.1) ** 2, p=r.random(5), v=r.uniform(.05, .16, 2)))
 
 
 def view(lin):
-    n = LUT.shape[0]; u = (np.log2(np.clip(lin, 2 ** -13, 2 ** 5)) + 13) / 18 * (n - 1)
-    c = [u[..., 2], u[..., 1], u[..., 0]]
+    n = LUT.shape[0]; u = (np.log2(np.clip(lin, 2 ** -13, 2 ** 5)) + 13) / 18 * (n - 1); c = [u[..., 2], u[..., 1], u[..., 0]]
     return np.stack([map_coordinates(LUT[..., i], c, order=1, mode='nearest') for i in range(3)], -1)
 
 
-SUNC, HAZEC = np.array([1.0, .74, .46], 'f'), np.array([.50, .60, .78], 'f')
-FOG, AIR, EXPO = .0125, .0003, 1.22
+SUNC, HAZEC, ROPEC = np.array([1.0, .74, .46], 'f'), np.array([.50, .60, .78], 'f'), np.array([.30, .21, .12], 'f')
+FOG, AIR, EXPO = .0016, .00028, 1.2
+PALE, HONEY = np.array([1.10, 1.16, 1.26], 'f'), np.array([.80, .67, .55], 'f')      # fresh from the saw; and what it turns to before it goes grey
 
 
-def dot(im, x, y, r, col):
-    q = int(r * 3) + 2; x0, y0 = int(x), int(y)
-    if not (q <= x0 < W - q and q <= y0 < H - q): return
-    yy, xx = np.mgrid[y0 - q:y0 + q + 1, x0 - q:x0 + q + 1]; d = np.hypot(xx - x, yy - y)
-    im[y0 - q:y0 + q + 1, x0 - q:x0 + q + 1] += (1 / (1 + np.exp((d - r) * 2.2 / max(r * .35, .6))))[..., None] * np.asarray(col, 'f')
+def aged(new, old, a, n):
+    """Light from wood of age a (0 fresh, 1 due for replacement); n: patches that run ahead or behind."""
+    h = sst(a / .38 + .25 * n * min(a * 8, 1)); g = sst((a - .26 + .16 * n) / .42); d = 1.20 - .48 * sst((a - .55) / .45)
+    return new * (PALE + (HONEY - PALE) * h) * (1 - g) + old * d * g
 
 
-def change(t):
-    """0 at the start, 1 with the two planks changed, 0 again: still at both ends, slow between."""
-    return float(sst((t - .05) / .42) - sst((t - .55) / .42))
+def motion(p, t):
+    """None, or (which, offset, swing, seated 0..1) of the pieces of p in the air at time t (0..1)."""
+    s = ((t - p['turn']) % 1) * SECS; res = []; n = p['n']; side = np.array([-n[1], n[0], 0])
+    if s < OUT_S:                                          # the old one: off the frames, then up and away aft
+        a = sst(s / (.42 * OUT_S)); b = np.clip((s / OUT_S - .22) / .78, 0, 1); b = b ** 2.2 * (1.6 - .6 * b)
+        res.append(('o', n * p['out'] * a - side * p['drift'] * b + np.array([0, 0, p['rise'] * b]), p['roll'] * .05 * math.sin(3 * s) * a, 1 - sst(s / .4)))
+    s -= NEXT_S
+    if 0 <= s < IN_S:                                      # the new one: down, a moment's sway, and home
+        b = 1 - np.clip(s / (.66 * IN_S), 0, 1); b = b ** 2.2 * (1.6 - .6 * b); a = 1 - sst((s / IN_S - .62) / .38)
+        res.append(('n', n * p['out'] * a + side * p['drift'] * b + np.array([0, 0, p['rise'] * b]), p['roll'] * .045 * math.sin(3.2 * s + 1) * a, sst((s - IN_S + .35) / .35)))
+    return res
 
 
-ROPE = (1262, 352, 470, 30)                                # the hanging tail: x, top, foot, half-width of what moves with it
+def moved(p, pts, off, sw):
+    """pts of a piece, swung by sw about the line of sight and shifted."""
+    c = p['corner'].mean(0); f, r, u = camera(); v = pts - c; x, y, z = v @ r, v @ u, v @ f; cs, sn = math.cos(sw), math.sin(sw)
+    return c + off + (x * cs - y * sn)[..., None] * r + (x * sn + y * cs)[..., None] * u + z[..., None] * f
 
 
-def sway(im, t):
-    x, y0, y1, w = (v * PX for v in ROPE); a, b, c, d = int(y0), int(y1 + 14 * PX), int(x - 1.8 * w), int(x + 1.8 * w); q = im[a:b, c:d]
-    yy, xx = np.mgrid[0:b - a, 0:d - c].astype('f'); u = np.clip(yy / (y1 - y0), 0, 1)
-    k = u ** 1.4 * np.clip((b - a - 1 - yy) / (12 * PX), 0, 1) * np.exp(-((xx - (x - c)) / w) ** 4)
-    dx = PX * k * (4.2 * cyc(t, (3, 1, .1)) + 1.4 * np.sin(2 * math.pi * (5 * t - .12 * u + .3)))
-    im = im.copy(); im[a:b, c:d] = np.stack([map_coordinates(q[..., i], [yy, xx + dx], order=3, mode='nearest') for i in range(3)], -1); return im
+def homography(a, b):
+    M = []
+    for (x, y), (u, v) in zip(a, b): M += [[x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]]
+    M = np.array(M); return np.append(np.linalg.solve(M[:, :8], M[:, 8]), 1).reshape(3, 3)
+
+
+def strand(im, a, b, r, col):
+    """A thin soft line from a to b."""
+    x0, x1 = int(max(min(a[0], b[0]) - 4, 0)), int(min(max(a[0], b[0]) + 5, W)); y0, y1 = int(max(min(a[1], b[1]) - 4, 0)), int(min(max(a[1], b[1]) + 5, H))
+    if x1 <= x0 or y1 <= y0: return
+    yy, xx = np.mgrid[y0:y1, x0:x1]; d = np.array(b) - a; L2 = d @ d + 1e-6; k = np.clip(((xx - a[0]) * d[0] + (yy - a[1]) * d[1]) / L2, 0, 1)
+    c = np.clip(r + .5 - np.hypot(xx - a[0] - k * d[0], yy - a[1] - k * d[1]), 0, 1)[..., None] * (1 - FRONT[y0:y1, x0:x1])
+    lay = (.92 + .12 * np.sin(k * math.sqrt(L2) / PX * 1.9))[..., None]
+    q = im[y0:y1, x0:x1]; q += (np.asarray(col, 'f') * lay - q) * c
 
 
 def picture(t):
-    g = cyc(t, (2, .55, .1), (3, .32, .55), (5, .13, .2))   # the branch, and the cloud
-    w = np.array([1 - abs(g), max(g, 0), max(-g, 0)]); b = 1 + cyc(t, (1, .030, .4), (2, .014, .1))
-    c = change(t); m = sst((c * 1.8 - MASK) / .8)
-    lin = 0
-    for v, k in (('a', 1 - m), ('b', m)):
-        lin = lin + k * (b * sum(w[i] * S[v][i] for i in range(3)) + S[v][3])
-    hz = sum(w[i] * HAZE[i] for i in range(3))
-    # slow smoke in the shafts
-    yy, xx = np.mgrid[0:hz.shape[0], 0:hz.shape[1]] / (hz.shape[1] / 6.); tw = 2 * math.pi * t
-    sm = 1 + .22 * np.sin(1.9 * xx + 1.1 * yy + tw) * np.sin(2.3 * yy - .8 * xx - tw + 1) + .14 * np.sin(4.1 * xx - 2.2 * yy - tw + 2) * np.sin(3.2 * yy + 1.3 * xx + 2 * tw)
+    from PIL import Image, ImageDraw
+    lin = FULL['o'].copy(); sun = DIR['o'].copy(); air = []
+    for p in PIECES:                                       # each piece at its age, or the hole it left
+        sl, w = p['sl'], p['w']; s = ((t - p['turn']) % 1) * SECS; gone = GAPS[p['group']][sl]
+        end = NEXT_S + IN_S; mv = motion(p, t); age = max(s - end, 0) / (SECS - end) if s >= NEXT_S else 1
+        n = AGEN[sl]; F, D = aged(FULL['n'][sl], FULL['o'][sl], age, n), aged(DIR['n'][sl], DIR['o'][sl], age, n)
+        here = 1. if s >= end else (max([m[3] for m in mv] + [0.]))
+        lin[sl] += w * (F * here + gone * (1 - here) - FULL['o'][sl]); sun[sl] += w * (D * here + gone * .5 * (1 - here) - DIR['o'][sl])
+        air += [(p, *m) for m in mv]
+    # shadows
+    sh, occ = np.zeros((H, W), 'f'), np.zeros((H, W), 'f')
+    for p, v, off, sw, seat in air:
+        q = moved(p, p['outline'], off, sw); a, b, z = q @ _a, q @ _b, q @ SUN; m = 1.2; am = a.mean()
+        bend = lambda x, y: np.stack([x * 0 + 1, x - am, y, (x - am) ** 2], -1); fit = np.linalg.lstsq(bend(a, b), z, rcond=None)[0]      # its depth, bent as it is
+        a0, b0, a1, b1 = a.min() - m, b.min() - m, a.max() + m, b.max() + m; d = np.linalg.norm(off)
+        im = Image.new('L', (int((a1 - a0) * SK), int((b1 - b0) * SK))); ImageDraw.Draw(im).polygon([((x - a0) * SK, (y - b0) * SK) for x, y in zip(a, b)], fill=255)
+        near = np.asarray(im, 'f') / 255; far = gaussian_filter(near, SK * .05); near = gaussian_filter(near, SK * (.008 + .012 * d))
+        box = (SA > a0) & (SA < a1) & (SB > b0) & (SB < b1)
+        ys, xs = np.nonzero(box)
+        if not len(ys): continue
+        gap = SZ[ys, xs] - bend(SA[ys, xs], SB[ys, xs]) @ fit; c = [(SB[ys, xs] - b0) * SK, (SA[ys, xs] - a0) * SK]; k = np.clip((gap - .5) / 4, 0, 1)
+        m = map_coordinates(near, c, order=1) * (1 - k) + map_coordinates(far, c, order=1) * k; m = m * sst((gap - .3 * d) / (.4 * d + .02))
+        sh[ys, xs] = np.maximum(sh[ys, xs], m * (1 - seat)); occ[ys, xs] = np.maximum(occ[ys, xs], map_coordinates(far, c, order=1) * np.exp(-np.maximum(gap, 0) / .5) * (gap > 0) * (1 - seat))
+    sh, occ = gaussian_filter(sh, .6 * PX)[..., None], gaussian_filter(occ, 2 * PX)[..., None]
+    lin = (lin - sun) * (1 - .45 * occ) + sun * (1 - sh)
+    # what hangs in the air
+    for p, v, off, sw, seat in sorted(air, key=lambda q: -np.linalg.norm(q[0]['corner'].mean(0) + q[2] - CAM)):
+        if seat >= 1: continue
+        A = p['corner']; a2 = project(A)[0] - (p['x0'], p['y0']); hh, ww = p['al'].shape[:2]; dt = .5 / 24 / SECS; acc = 0
+        mvs = [m for u in (-.5, -.25, 0, .25, .5) for m in motion(p, t + u * dt) if m[0] == v] or [(v, off, sw, seat)]
+        qs = [project(moved(p, A, o, w_))[0] for _, o, w_, _ in mvs]
+        lo, hi = np.min([q.min(0) for q in qs], 0), np.max([q.max(0) for q in qs], 0); pad = 60 * PX
+        X0, Y0, X1, Y1 = int(max(lo[0] - pad, 0)), int(max(lo[1] - pad, 0)), int(min(hi[0] + pad, W)), int(min(hi[1] + pad, H))
+        if X1 <= X0 or Y1 <= Y0: continue
+        lit = through(moved(p, p['pos'], off, sw), GOBO)[..., None]; k = p['k' + v]; k = k + (1 - k) * .5 * min(np.linalg.norm(off) / .6, 1)
+        spr = np.concatenate([p['D' + v] * lit + p['R' + v] * k, p['al']], -1)
+        spr[..., :3] *= PALE if v == 'n' else .72
+        yy, xx = np.mgrid[Y0:Y1, X0:X1].astype('f')
+        for q in qs:
+            G = homography(q, a2); den = G[2, 0] * xx + G[2, 1] * yy + G[2, 2]; c = [(G[1, 0] * xx + G[1, 1] * yy + G[1, 2]) / den, (G[0, 0] * xx + G[0, 1] * yy + G[0, 2]) / den]
+            acc = acc + np.stack([map_coordinates(spr[..., i], c, order=1) for i in range(4)], -1) / len(qs)
+        al = np.clip(acc[..., 3:], 0, 1); vis = (1 - FRONT[Y0:Y1, X0:X1]) * (1 - seat)
+        if p['before'] is not None: vis = vis * (1 - p['before'][Y0:Y1, X0:X1])
+        # ropes behind the piece first, their turns round it after
+        ho = [moved(p, np.array(h), off, sw) for h in p['hooks']]; rope = (1 - seat) * min(np.linalg.norm(off) / .2, 1)
+        if rope > .3:
+            for h in ho:
+                a_ = project(h)[0]; b_ = project(h + np.array([0, 0, 7.]))[0]; lt = float(through(h[None], GOBO)[0]); strand(lin, a_, b_, .95 * PX, ROPEC * (.22 + .75 * lt))
+        lin[Y0:Y1, X0:X1] = lin[Y0:Y1, X0:X1] * (1 - al * vis) + acc[..., :3] * vis
+        if rope > .3:
+            for h, e in zip(ho, p['turns']):
+                e = moved(p, np.array(e), off, sw); a_, b_ = project(e)[0]; lt = float(through(h[None], GOBO)[0])
+                for j in (-1.4, 1.4): strand(lin, a_ + (j * PX, 0), b_ + (j * PX, 0), .8 * PX, ROPEC * (.22 + .75 * lt))
+    hz = HAZE[0]; yy, xx = np.mgrid[0:hz.shape[0], 0:hz.shape[1]] / (hz.shape[1] / 6.); tw = 2 * math.pi * t
+    sm = 1 + .20 * np.sin(1.9 * xx + 1.1 * yy + 2 * tw) * np.sin(2.3 * yy - .8 * xx - 2 * tw + 1) + .12 * np.sin(4.1 * xx - 2.2 * yy - 3 * tw + 2) * np.sin(3.2 * yy + 1.3 * xx + 3 * tw)
     up = lambda q: map_coordinates(q, np.mgrid[0:H, 0:W].astype('f') / 2, order=1, mode='nearest')[..., None]
-    lin = (lin + FOG * b * up(hz * sm) * SUNC + AIR * up(HAZE[3]) * HAZEC) * EXPO
-    lin = sway(lin * SHADE, t)
-    f, ri, upv = camera(); fp = LENS / 36 * W; foc = np.linalg.norm(np.array(FOCUS) - CAM)
+    lin = (lin + FOG * up(hz * sm) * SUNC + AIR * up(HAZE[1]) * HAZEC) * EXPO * SHADE
+    f, ri, upv = camera(); fp = LENS / 36 * W
     for q in MOTES:
-        p = q['p']; k = fp / q['z']                        # metres to pixels at its depth
-        x = q['x'] + k * q['v'][0] * (cyc(t, (1, 1, p[0]), (2, .35, p[1]))); y = q['y'] + k * q['v'][1] * (cyc(t, (1, .8, p[2]), (2, .3, p[3])))
-        xi, yi = int(np.clip(x, 0, W - 1)), int(np.clip(y, 0, H - 1))
+        p = q['p']; k = fp / q['z']; x = q['x'] + k * q['v'][0] * (cyc(t, (2, 1, p[0]), (3, .35, p[1]))); y = q['y'] + k * q['v'][1] * (cyc(t, (2, .8, p[2]), (4, .3, p[3])))
+        xi, yi = int(np.clip(x, 3, W - 4)), int(np.clip(y, 3, H - 4))
         if DEEP[yi, xi] < q['z']: continue
-        ray = f + (x - W / 2) / fp * ri - (y - H / 2) / fp * upv; pt = np.array(CAM) + ray * q['z']
-        lit = float(through(pt[None], SELF)[0])
-        if lit < .02: continue
-        coc = abs(q['z'] - foc) / q['z'] * (LENS / 1000) ** 2 / (1.6 * foc) / .036 * W / 2; r = math.hypot(.95 * PX, coc)
-        e = .9 * q['a'] * lit * (.75 + .25 * cyc(t, (3, 1, p[4]))) / (r / PX) ** 1.7
-        dot(lin, x, y, r, SUNC * e)
+        pt = np.array(CAM) + (f + (x - W / 2) / fp * ri - (y - H / 2) / fp * upv) * q['z']; l = float(through(pt[None], GOBO)[0])
+        if l < .05: continue
+        yy, xx = np.mgrid[yi - 3:yi + 4, xi - 3:xi + 4]; lin[yi - 3:yi + 4, xi - 3:xi + 4] += (np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (1.1 * PX ** 2)) * .30 * q['a'] * l * (.75 + .25 * cyc(t, (5, 1, p[4]))))[..., None] * SUNC
     return view(lin).astype('f')
 
 
@@ -179,7 +236,7 @@ if __name__ == '__main__':
     from multiprocessing import Pool
     from PIL import Image
     src, out = sys.argv[1:3]; setup(src)
-    if len(sys.argv) > 3:                                  # a few moments as pictures: OUT-T.png
+    if len(sys.argv) > 3:
         for t in map(float, sys.argv[3].split(',')): Image.fromarray((np.clip(picture(t), 0, 1) * 255 + .5).astype('u1')).save(f'{out}-{t:g}.png')
         sys.exit()
     N = SECS * 24

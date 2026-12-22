@@ -1,5 +1,5 @@
 #!/bin/sh
-# BLPY=... sh theseus.job FRAMES_DIR : every light pass theseus_post.py needs, as .npy files
+# BLPY=... sh theseus.job FRAMES_DIR : every pass theseus_post.py needs, as .npy files
 set -e
 cd "$(dirname "$0")"
-"$BLPY" theseus.py "$1" --passes --w 1600 --spp 64
+"$BLPY" theseus.py "$1" --passes --w 1600 --spp 40
