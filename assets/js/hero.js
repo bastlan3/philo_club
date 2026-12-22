@@ -38,8 +38,8 @@ const SCENES = {
   chinese: {
     title: "The Chinese room", source: "Searle, 1980",
     line: "Following rules for symbols can produce the right answers without understanding a word of them.",
-    alt: "A man alone in a closed, book-lined room works under a desk lamp, matching slips of Chinese writing against thick rulebooks. A slip comes in through the slot in the door, he pushes an answer back out, and a shadow passes in the light under the door.",
-    layers: ['chinese-base.webp', 'chinese.svg'],
+    alt: 'A desk at night under a green lamp: an open rulebook pairing Chinese questions with answers, reading glasses, a cup of tea, and a slip asking 你懂中文吗？ (do you understand Chinese?) in a brass mail slot. The slip drops behind the desk, someone’s shadow passes the slot, and the same question slides in again while the tea steams.',
+    layers: ['chinese-still.webp', 'chinese.mp4'],
   },
   theseus: {
     title: "The ship of Theseus", source: "Plutarch, c. 100",
