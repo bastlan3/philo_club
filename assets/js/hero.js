@@ -50,8 +50,8 @@ const SCENES = {
   butterfly: {
     title: "The butterfly dream", source: "Zhuangzi, c. 300 BC",
     line: "Zhuangzi dreamt he was a butterfly. Or is a butterfly now dreaming it is Zhuangzi?",
-    alt: "A scholar dozes in an open pavilion by a lotus pond on a hazy afternoon, a bamboo book slipping from his hand, while butterflies drift over the water and around his face and willow fronds sway.",
-    layers: ['butterfly-base.webp', 'butterfly.svg'],
+    alt: 'Late sun falls across an empty reed mat in an open wooden pavilion, with a folded robe left behind and a bamboo-slip book leaning on a headrest. A swallowtail butterfly rests on the edge of the book, slowly opening and closing its glowing wings while leaf shadows sway over the mat.',
+    layers: ['butterfly-still.webp', 'butterfly.mp4'],
   },
   trolley: {
     title: "The trolley problem", source: "Foot, 1967",

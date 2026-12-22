@@ -1,0 +1,5 @@
+#!/bin/sh
+# BLPY=... sh butterfly.job FRAMES_DIR : the room, where its pixels are, and 56 positions of the wings. About 23 minutes on 4 cores.
+set -e
+cd "$(dirname "$0")"; mkdir -p "$1"; d=$(cd "$1" && pwd)
+"$BLPY" butterfly.py "$d" --passes --w 1600 --spp 96 --poses 56 --pspp 32
