@@ -56,8 +56,8 @@ const SCENES = {
   trolley: {
     title: "The trolley problem", source: "Foot, 1967",
     line: "A runaway tram will kill five unless you pull a lever that sends it toward one. Should you pull it?",
-    alt: "A misty railway junction at dawn: a tram's headlamp glows far up the line, which splits at a switch, with five track workers on one branch and one on the other. In the foreground a lone figure stands at the switch lever, hand near the handle. The headlamp swells and fades, mist drifts, workers swing their picks.",
-    layers: ['trolley-base.webp', 'trolley.svg'],
+    alt: 'A wet cast-iron switch lever stands unattended beside a railway line that splits in two in the morning fog; far off, five blurred figures work on one track and one on the other, with the warm lamp of an old tram beyond them. The fog drifts, the lamp glows softly and now and then a drop falls from the lever.',
+    layers: ['trolley-still.webp', 'trolley.mp4'],
   },
 };
 

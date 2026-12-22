@@ -1,0 +1,5 @@
+#!/bin/sh
+# Every pass trolley_post.py needs, into the folder $1
+set -e
+cd "$(dirname "$0")"
+"$BLPY" trolley.py "$1" --passes --w 1600 --spp 192
