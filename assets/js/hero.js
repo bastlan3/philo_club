@@ -44,8 +44,8 @@ const SCENES = {
   theseus: {
     title: "The ship of Theseus", source: "Plutarch, c. 100",
     line: "If every plank of a ship is replaced, one by one, is it still the same ship?",
-    alt: "A Greek thirty-oared galley on a stone slipway at golden hour, its hull a patchwork of dark weathered planks and fresh pale ones. A new plank sways on a rope hoist over a gap in the hull, a shipwright swings an adze beside a pile of old timbers, gulls glide and the harbour water glints.",
-    layers: ['theseus-base.webp', 'theseus.svg'],
+    alt: 'Low sun falls in stripes across the curved hull of an old wooden ship under repair: among the cracked grey planks a few are fresh, pale wood, and one new plank is roped beside an open gap where the ribs show. Dust drifts in the light, and very slowly one new plank turns grey while an old one turns new.',
+    layers: ['theseus-still.webp', 'theseus.mp4'],
   },
   butterfly: {
     title: "The butterfly dream", source: "Zhuangzi, c. 300 BC",
