@@ -184,7 +184,7 @@ def picture(t):
         a0, b0, a1, b1 = a.min() - m, b.min() - m, a.max() + m, b.max() + m; d = np.linalg.norm(off)
         im = Image.new('L', (int((a1 - a0) * SK), int((b1 - b0) * SK))); ImageDraw.Draw(im).polygon([((x - a0) * SK, (y - b0) * SK) for x, y in zip(a, b)], fill=255)
         off_ = sst(d / .12); near = np.asarray(im, 'f') / 255; far = gaussian_filter(near, SK * .05); near = gaussian_filter(near, SK * (.012 + .012 * d))
-        box = (SA > a0) & (SA < a1) & (SB > b0) & (SB < b1)
+        box = (SA > a0) & (SA < a1) & (SB > b0) & (SB < b1) & ~BACK      # not on the painted distance
         ys, xs = np.nonzero(box)
         if not len(ys): continue
         gap = SZ[ys, xs] - bend(SA[ys, xs], SB[ys, xs]) @ fit; c = [(SB[ys, xs] - b0) * SK, (SA[ys, xs] - a0) * SK]; k = np.clip((gap - .5) / 4, 0, 1)

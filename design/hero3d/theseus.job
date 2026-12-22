@@ -1,5 +1,6 @@
 #!/bin/sh
 # BLPY=... sh theseus.job FRAMES_DIR : every pass theseus_post.py needs, as .npy files
+# then: CRF=28 python theseus_post.py FRAMES_DIR OUT   (28 keeps the 40 s under 2.5 MB)
 set -e
 cd "$(dirname "$0")"
 "$BLPY" theseus.py "$1" --passes --w 1600 --spp 40
