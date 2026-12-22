@@ -1,0 +1,6 @@
+#!/bin/sh
+# BLPY=... sh bat.job FRAMES_DIR : one flutter of the moth, one wingbeat of the bat
+set -e
+cd "$(dirname "$0")"; mkdir -p "$1"; d=$(cd "$1" && pwd)
+"$BLPY" bat.py "$d/m%03d.png" --moth --frames 0:14:14 --zoom 2 --spp 64
+"$BLPY" bat.py "$d/b%03d.png" --frames 0:56:56 --zoom 2 --spp 40

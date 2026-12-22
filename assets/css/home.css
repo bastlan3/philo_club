@@ -7,7 +7,7 @@
 
 .hero-cave { --hero-bg: #080503; --hero-focus: 0.75; }
 .hero-river { --hero-bg: #46506c; --hero-focus: 0.76; }
-.hero-bat   { --hero-bg: #0b1426; --hero-focus: 0.66; }
+.hero-bat { --hero-bg: #0a0f18; --hero-focus: .745; }
 .hero-mary  { --hero-bg: #1c1c1c; --hero-focus: 0.75; }
 .hero-vat   { --hero-bg: #0a0b0b; --hero-focus: 0.755; }
 .hero-chinese   { --hero-bg: #170f0a; --hero-focus: 0.736; }

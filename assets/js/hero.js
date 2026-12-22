@@ -20,8 +20,8 @@ const SCENES = {
   bat: {
     title: 'What is it like to be a bat?', source: 'Nagel, 1974',
     line: 'Every fact about echolocation, and still no idea what it is like from the inside.',
-    alt: 'A bat flies across a moonlit sky above a pine forest, sending out widening rings of sound towards a moth.',
-    layers: ['bat-base.webp', 'bat.svg'],
+    alt: 'A long-eared bat flies through a moonlit night, moonlight showing the bones and veins in its thin brown wings, with a small pale moth just ahead of it and a misty conifer valley out of focus below. Its wings beat in slow motion while thin cloud drifts past the moon and tiny droplets in the air catch the light for an instant.',
+    layers: ['bat-still.webp', 'bat.mp4'],
   },
   mary: {
     title: 'Mary’s room', source: 'Jackson, 1982',
