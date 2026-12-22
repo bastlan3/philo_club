@@ -28,4 +28,4 @@ def encode(frames, out, still=None):
     vf = 'scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd+full_chroma_int+full_chroma_inp,format=yuv420p'
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, '-vf', vf, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-an',
                     '-c:v', 'libx264', '-crf', os.environ.get('CRF', '21'), '-preset', 'slow', '-x264-params', 'keyint=600:aq-mode=3:ipratio=1.0', '-movflags', '+faststart', out + '.mp4'], check=True)
-    os.remove(raw)
+    if not os.environ.get('KEEP_RAW'): os.remove(raw)

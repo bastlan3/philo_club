@@ -1,0 +1,5 @@
+#!/bin/sh
+# Every pass cave_post.py needs, into the folder $1
+set -e
+cd "$(dirname "$0")"
+"$BLPY" cave.py "$1" --passes --w 1600 --spp 160

@@ -8,8 +8,8 @@ const SCENES = {
   cave: {
     title: 'Plato’s cave', source: 'Republic VII',
     line: 'Prisoners take the shadows on the wall for the world itself.',
-    alt: 'Firelight flickers on a rough cave wall. Shadows of a statue, a horse, an amphora, an eagle and a tree pass slowly across it, watched by seated prisoners.',
-    layers: ['cave-base.webp', ['cave-glow.svg', 'hero-screen'], 'cave.svg'],
+    alt: 'Firelight on a rough cave wall carries the shadows of a horse, an amphora, a bird and a small statue, drifting slowly past as the fire breathes. In the dark foreground, three seated prisoners watch with their backs to us.',
+    layers: ['cave-still.webp', 'cave.mp4'],
   },
   river: {
     title: 'Heraclitus’ river', source: 'c. 500 BC',

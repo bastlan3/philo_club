@@ -96,7 +96,8 @@ const state = (p) => p.evaluate(() => {
   for (const n of scenes) await one(n);
   // whole-page checks
   const c = await b.newContext({ javaScriptEnabled: false }); let p = await c.newPage(); await p.goto(base); await p.waitForTimeout(800);
-  const imgs = await p.evaluate(() => 0).catch(() => 0); const html = await p.content(); check('page', 'without JavaScript a picture shows', (await p.locator('#hero-stage img').count()) > 0); await c.close();
+  const bare = await p.locator('#hero-stage img').first().getAttribute('src'); const got = await p.request.get(new URL(bare, base).href);
+  check('page', 'without JavaScript a picture shows', got.ok(), bare); await c.close();
   p = await open(all[0] ?? 'cave', { wait: 300 }); const seen = new Set();
   for (let i = 0; i < 60; i++) { await p.goto(base, { waitUntil: 'domcontentloaded' }); seen.add(await p.evaluate(() => document.getElementById('hero').className)); }
   check('page', '60 fast reloads, all scenes turn up', !p.errs.length && seen.size >= 7, `${seen.size} different scenes ${p.errs[0] ?? ''}`);

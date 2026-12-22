@@ -2,7 +2,7 @@
 import glob, json, os, subprocess, sys
 import numpy as np
 from PIL import Image
-from scipy.ndimage import uniform_filter
+from scipy.ndimage import laplace, uniform_filter
 
 HERO = os.path.join(os.path.dirname(__file__), '../../../assets/hero')
 names = sys.argv[1:] or sorted(os.path.basename(p)[:-4] for p in glob.glob(f'{HERO}/*.mp4'))
@@ -31,9 +31,12 @@ for n in names:
     F = np.frombuffer(raw, 'u1').reshape(-1, H, W, 3).astype('f') / 255
     step = np.abs(np.diff(F, axis=0)).mean((1, 2, 3))
     seam = np.abs(F[0] - F[-1]).mean()
-    # overall: under about one grey level; in any one place: no more than the scene's own motion does
+    # overall: less than one grey level beyond the scene's own motion; in any one place: no more than that motion
     G = np.array([uniform_filter(f.mean(-1), 12) for f in F]); local = np.abs(np.diff(G, axis=0)).max((1, 2)); ls = np.abs(G[0] - G[-1]).max()
-    check(n, 'loop has no visible jump', seam < max(1.1 / 255, 1.5 * np.percentile(step, 95)) and ls <= 1.1 * local.max(), f'overall {seam * 255:.2f}, locally {ls * 255:.1f} against {local.max() * 255:.1f} in normal motion')
+    check(n, 'loop has no visible jump', seam < np.percentile(step, 95) + 1 / 255 and ls <= 1.1 * local.max(), f'overall {seam * 255:.2f}, locally {ls * 255:.1f} against {local.max() * 255:.1f} in normal motion')
+    fr = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', mp4, '-vf', f"select='lt(n,5)+gte(n,{len(F) - 5})'", '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], capture_output=True).stdout, 'u1').reshape(-1, 700, 1600).astype('f')
+    e = [np.abs(laplace(x)).mean() for x in fr]; jump = abs(np.mean(e[:5]) / np.mean(e[5:]) - 1)
+    check(n, 'no sharpness jump at the loop', len(fr) == 10 and jump < .05, f'{jump * 100:.1f}%')
     check(n, 'no jump cut anywhere', step.max() < 4 * np.median(step) + .004, f'worst {step.max() * 255:.2f}, median {np.median(step) * 255:.2f}')
     check(n, 'it moves', np.abs(F - F.mean(0)).mean((0, 3)).max() > .02)
     s = np.asarray(Image.open(webp).convert('RGB').resize((W, H), Image.BOX), 'f') / 255
