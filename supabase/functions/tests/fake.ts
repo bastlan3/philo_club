@@ -19,6 +19,7 @@ export function fakeWorld() {
   const calls: { url: string; method: string; body?: any; headers: Headers }[] = [];
   const ext = {
     openrouter: null as null | ((body: any) => Response | Promise<Response>),
+    models: [] as any[], // OpenRouter's public model list
     assembly: new Map<string, any>(),
     assemblyFail: null as null | ((req: Request) => Response | Promise<Response> | null),
     sbFail: null as null | ((url: URL, req: Request) => Response | null), // inject Supabase failures
@@ -93,6 +94,7 @@ export function fakeWorld() {
         return out(result);
       }
     }
+    if (url.hostname === 'openrouter.ai' && url.pathname.endsWith('/models')) return Response.json({ data: ext.models });
     if (url.hostname === 'openrouter.ai') return ext.openrouter!(body);
     if (url.hostname === 'api.assemblyai.com') {
       const injected = await ext.assemblyFail?.(req);

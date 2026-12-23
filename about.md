@@ -6,23 +6,13 @@ editable: true
 
 # About
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio.
-Praesent libero. Sed cursus ante dapibus diam. Sed nisi. Nulla quis sem at
-nibh elementum imperdiet.
+{{ site.description }}
 
-## Lorem ipsum
+## How it works
 
-- **Duis sagittis:** ipsum praesent mauris, fusce nec tellus sed augue
-  semper porta.
-- **Mauris massa:** vestibulum lacinia arcu eget nulla. Class aptent taciti
-  sociosqu ad litora torquent.
-- **Per conubia:** nostra, per inceptos himenaeos. Curabitur sodales ligula
-  in libero.
-
-## Dolor sit amet
-
-Sed dignissim lacinia nunc. Curabitur tortor. Pellentesque nibh. Aenean quam.
-In scelerisque sem at dolor. Maecenas mattis.
+- **Sessions:** the [Sessions]({{ '/sessions/' | relative_url }}) page lists what is coming up and what we have already discussed.
+- **Suggesting something:** members add texts, videos and podcasts to [Readings]({{ '/readings/' | relative_url }}). Any of them might become a session.
+- **Joining:** sign in with Google at the top of the page, then press *Request membership*. An organiser reviews the request. Members can also read the session notes.
 
 {% if site.data.organisers and site.data.organisers.size > 0 %}
 ## Organisers

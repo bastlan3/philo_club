@@ -694,6 +694,16 @@ span.notice-error, span.notice-info { display: inline-block; padding: 0.35rem 0.
 
 audio { width: 100%; margin-top: 0.5rem; }
 
+.flow { list-style: none; margin: 1.25rem 0; padding: 0; font-size: 0.9375rem; }
+.flow li { padding: 0.25rem 0; }
+.flow li::before { display: inline-block; width: 1.5rem; content: "○"; }
+.flow .flow-done::before { content: "✓"; }
+.flow .flow-active { font-weight: 600; }
+.flow .flow-active::before { content: "●"; }
+.flow .flow-failed { color: var(--warm); font-weight: 600; }
+.flow .flow-failed::before { content: "✗"; }
+.flow .flow-waiting { color: var(--muted); }
+
 details.upload { margin: 1.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: 0.9375rem; }
 details.upload > summary { cursor: pointer; color: var(--accent); font-weight: 500; padding: 0.5rem 0; }
 details.upload[open] > summary { margin-bottom: 0.75rem; }

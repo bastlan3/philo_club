@@ -16,9 +16,10 @@ sitemap: false
   <!-- ------------------------------------------------------------ record -->
   <section aria-labelledby="rec-heading" class="panel">
     <h2 id="rec-heading">Record the discussion</h2>
+    <p class="hint">One click at the end does the rest: the recording is transcribed, summarized, and added to the session summary below.</p>
     <p id="rec-unsupported" class="notice notice-error" hidden>This browser can't record audio. Record on another device and upload the file below.</p>
     <div id="rec-controls">
-      <p class="hint">Recording happens in this tab: keep it open and the device awake. Afterwards the audio is uploaded, transcribed with speaker labels, then deleted.</p>
+      <p class="hint">Recording happens in this tab: keep it open and the device awake. The audio is deleted once it is transcribed.</p>
       <div class="field field-narrow">
         <label for="speakers">People speaking</label>
         <select id="speakers" aria-describedby="speakers-hint">
@@ -33,17 +34,20 @@ sitemap: false
       <p class="actions">
         <button type="button" id="rec-start" class="button">Start recording</button>
         <button type="button" id="rec-pause" class="button-secondary" hidden>Pause</button>
-        <button type="button" id="rec-stop" class="button" hidden>Stop</button>
+        <button type="button" id="rec-stop" class="button" hidden>Stop and save</button>
+        <button type="button" id="rec-halt" class="button-secondary" hidden>Stop without saving</button>
         <span id="rec-time" class="rec-time" hidden aria-hidden="true">00:00:00</span>
       </p>
     </div>
     <p id="rec-status" role="status" class="small"></p>
+    <ol id="flow" class="flow" aria-label="Progress" hidden></ol>
+    <div id="flow-error"></div>
     <div id="rec-error"></div>
 
     <div id="rec-result" hidden>
       <audio id="rec-audio" controls preload="metadata"></audio>
       <p class="actions">
-        <button type="button" id="rec-transcribe" class="button">Transcribe recording</button>
+        <button type="button" id="rec-transcribe" class="button">Save and transcribe</button>
         <a id="rec-download" class="button-secondary" href="#" download>Download a copy</a>
         <button type="button" id="rec-discard" class="button-danger">Discard</button>
       </p>
@@ -56,11 +60,18 @@ sitemap: false
         <input id="upload-file" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm,.flac" aria-describedby="upload-hint">
         <p class="hint" id="upload-hint">WebM, Ogg, M4A, MP3, WAV or FLAC, up to 50 MB. Uses the "People speaking" setting above.</p>
       </div>
-      <button type="button" id="upload-go" class="button-secondary">Upload and transcribe</button>
+      <button type="button" id="upload-go" class="button-secondary">Upload and save</button>
     </details>
 
     <h3 id="jobs-heading" hidden>Transcriptions</h3>
     <ul id="jobs" class="jobs" aria-labelledby="jobs-heading"></ul>
+  </section>
+
+  <!-- ------------------------------------------------------------ session summary -->
+  <section aria-labelledby="notes-heading" class="panel">
+    <h2 id="notes-heading" tabindex="-1">Session summary</h2>
+    <div id="d-notes" class="note-body"></div>
+    <p class="actions"><a id="d-notes-link" class="button-secondary" href="#">Edit on the notes page</a></p>
   </section>
 
   <!-- ------------------------------------------------------------ transcript -->
@@ -101,7 +112,7 @@ sitemap: false
     <p class="actions" id="ai-actions" hidden>
       <button type="button" id="dl-md" class="button-secondary">Download Markdown (.md)</button>
       <button type="button" id="dl-canvas" class="button-secondary">Download canvas (.canvas)</button>
-      <button type="button" id="ai-to-notes" class="button-secondary">Use as session notes</button>
+      <button type="button" id="ai-to-notes" class="button-secondary">Add to the session summary</button>
     </p>
     <p class="hint" id="ai-files-hint" hidden>The .canvas file is a <a href="https://jsoncanvas.org/">JSON Canvas</a>: open it in Obsidian (or any JSON Canvas viewer) to see the argument map, with arrows for supports, objections, refinements and replies.</p>
   </section>

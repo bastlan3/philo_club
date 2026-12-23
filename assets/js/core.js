@@ -477,7 +477,7 @@ export function sessionMeta(s) {
   const row = (label, value) => h('div', null, h('dt', null, label), h('dd', null, value));
   return h('dl', { class: 'meta' },
     row('When', h('time', { datetime: new Date(s.starts_at).toISOString() }, longDate(s.starts_at))),
-    row('Where', s.location || config.defaultLocation),
+    s.location || config.defaultLocation ? row('Where', s.location || config.defaultLocation) : null,
     s.lead ? row('Led by', s.lead) : null,
   );
 }
@@ -509,28 +509,4 @@ export function sessionItem(s) {
         s.readings.length > 1 ? ` + ${s.readings.length - 1} more` : '') : null,
     ),
   );
-}
-
-// ------------------------------------------------------------------ calendar
-
-export function downloadIcs(s) {
-  const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const esc = (t) => String(t ?? '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
-  const readings = (s.readings ?? []).map((r) => `Reading: ${[r.author, r.title].filter(Boolean).join(', ')}${safeUrl(r.url) ? ` ${safeUrl(r.url)}` : ''}`);
-  const url = new URL(sessionUrl(s.id), location.origin).href;
-  const ics = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${esc(config.title)}//EN`, 'METHOD:PUBLISH',
-    'BEGIN:VEVENT',
-    `UID:${s.id}@${location.hostname}`,
-    `DTSTAMP:${stamp(new Date())}`,
-    `DTSTART:${stamp(new Date(s.starts_at))}`,
-    `DTEND:${stamp(new Date(endTime(s)))}`,
-    `SUMMARY:${esc(`${config.title}: ${s.title}`)}`,
-    `LOCATION:${esc(s.location || config.defaultLocation)}`,
-    `DESCRIPTION:${esc([...readings, url].join('\n'))}`,
-    `URL:${url}`,
-    s.cancelled ? 'STATUS:CANCELLED' : null,
-    'END:VEVENT', 'END:VCALENDAR', '',
-  ].filter((l) => l !== null).join('\r\n');
-  download('session.ics', ics, 'text/calendar');
 }

@@ -1,7 +1,7 @@
 import {
   $, h, config, configured, libraryLoaded, sb, authReady, renderAuth, message, describeError, membersGate, signIn,
   fetchSessions, fetchSession, isUpcoming, hasStarted, sessionMeta, readingList, sessionItem,
-  sessionUrl, link, paragraphs, dayDate, toLocalInput, downloadIcs, safeUrl, drafts, debounce, timeOf, siteNotice, withStatus,
+  sessionUrl, link, paragraphs, dayDate, toLocalInput, safeUrl, drafts, debounce, timeOf, siteNotice, withStatus,
 } from './core.js';
 
 window.clubStarted = true; // tells fallback.js that the scripts loaded
@@ -102,7 +102,7 @@ async function session(auth) {
     : isUpcoming(s) ? h('span', { class: 'tag' }, 'Upcoming')
     : h('span', { class: 'tag tag-past' }, 'Past session');
 
-  box.replaceChildren(
+  box.replaceChildren(...[
     h('p', { class: 'eyebrow' }, tag),
     h('h1', null, s.title),
     sessionMeta(s),
@@ -110,13 +110,12 @@ async function session(auth) {
       h('h2', { id: 'readings-heading' }, 'Reading'), readingList(s.readings)) : null,
     s.description ? h('section', { class: 'session-body' }, paragraphs(s.description)) : null,
     h('p', { class: 'actions' },
-      isUpcoming(s) && !s.cancelled ? h('button', { type: 'button', class: 'button-secondary', onclick: () => downloadIcs(s) }, 'Add to calendar') : null,
       auth.member ? h('a', { class: 'button-secondary', href: link(`/edit/?id=${encodeURIComponent(s.id)}`) }, 'Edit session') : null,
       auth.member && hasStarted(s) ? h('a', { class: 'button-secondary', href: link(`/notes/#s-${s.id}`) }, 'Session notes') : null,
-      auth.member && !s.cancelled ? h('a', { class: 'button-secondary', href: link(`/discussion/?id=${encodeURIComponent(s.id)}`) }, 'Record & transcribe') : null,
+      auth.member && !s.cancelled ? h('a', { class: 'button-secondary', href: link(`/discussion/?id=${encodeURIComponent(s.id)}`) }, 'Record & summarize') : null,
     ),
     h('p', { class: 'back' }, h('a', { href: link('/sessions/') }, '← All sessions')),
-  );
+  ].filter(Boolean)); // replaceChildren would print a null as text
 }
 
 // ------------------------------------------------------------------ edit / create
@@ -405,11 +404,11 @@ async function readings(auth) {
 
 async function discussed() {
   const box = $('#reading-index');
-  const all = (await fetchSessions()).filter((s) => !s.cancelled && s.readings?.length && hasStarted(s)).reverse();
+  const all = (await fetchSessions()).filter((s) => !s.cancelled && hasStarted(s)).reverse();
   box.removeAttribute('aria-busy');
   if (!all.length) { box.replaceChildren(h('p', null, 'Nothing yet.')); return; }
   box.replaceChildren(h('ul', { class: 'reading-index' }, all.map((s) => h('li', null,
-    readingList(s.readings),
+    s.readings?.length ? readingList(s.readings) : h('p', null, s.title),
     h('p', { class: 'small' }, 'Discussed ', h('a', { href: sessionUrl(s.id) }, dayDate(s.starts_at))),
   ))));
 }

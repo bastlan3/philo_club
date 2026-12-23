@@ -2,6 +2,7 @@
 //
 // POST { session_id, model? }  (Authorization: Bearer <member's access token>)
 //   model, if given, must be a free OpenRouter model (id ending in ":free").
+//   If the model is busy or fails, other free models are tried in turn.
 // POST { action: 'models' } → { default, models: [{ id, name }] }, the free models to pick from.
 // → { summary, model, at }  and stores the result in session_notes.ai_summary.
 //
@@ -21,6 +22,9 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.1
 export const DEFAULT_MODEL = 'anthropic/claude-sonnet-5';
 const MAX_TRANSCRIPT_CHARS = 400_000;
 const MAX_BODY_BYTES = 16 * 1024;
+const TOTAL_MS = 140_000;     // Supabase ends a request at 150 s
+const FIRST_TRY_MS = 95_000;  // leaves time for another model when the first one hangs
+const MAX_TRIES = 6;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type Deps = { env: (k: string) => string | undefined; fetch: typeof fetch };
@@ -260,20 +264,97 @@ export async function settingModel(sb: SupabaseClient): Promise<string> {
 // A model a member may pick on the page: free only, so the page can never spend credits.
 const isFreeModel = (id: string) => id.length <= 120 && MODEL_ID.test(id) && id.endsWith(':free');
 
-// OpenRouter's free models that support structured output (public list, no key needed).
-// Returns [] if OpenRouter can't be reached: the page then offers only the default.
-async function freeModels(deps: Deps): Promise<{ id: string; name: string }[]> {
+type Model = { id: string; name: string; structured: boolean; reasoning: boolean };
+
+// OpenRouter's free models that can answer in JSON (public list, no key needed), those that
+// follow a schema strictly first. Very small models are left out: their summaries are unusable.
+// Returns [] if OpenRouter can't be reached: then only the chosen model is tried.
+async function freeModels(deps: Deps): Promise<Model[]> {
   try {
     const res = await deps.fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(10_000) });
     if (!res.ok) return [];
     const { data } = await res.json();
+    const small = (id: string) => /toolcall/i.test(id) || Number(/(?:^|[-_])(\d+(?:\.\d+)?)b(?=[-:]|$)/i.exec(id.split('/')[1])?.[1] ?? 99) < 8;
     return (Array.isArray(data) ? data : [])
-      .filter((m: any) => typeof m?.id === 'string' && isFreeModel(m.id) && (m.supported_parameters ?? []).includes('structured_outputs'))
-      .map((m: any) => ({ id: m.id, name: s_(m.name, 100) || m.id }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .filter((m: any) => typeof m?.id === 'string' && isFreeModel(m.id) && !small(m.id))
+      .map((m: any) => {
+        const can = new Set(Array.isArray(m.supported_parameters) ? m.supported_parameters : []);
+        return { id: m.id, name: s_(m.name, 100) || m.id, structured: can.has('structured_outputs'), json: can.has('response_format'), reasoning: can.has('reasoning') };
+      })
+      .filter((m) => m.structured || m.json)
+      .sort((a, b) => Number(b.structured) - Number(a.structured) || a.name.localeCompare(b.name));
   } catch {
     return [];
   }
+}
+
+/** Ask one model for the summary. Throws an HttpError that says what went wrong. */
+async function askModel(deps: Deps, apiKey: string, m: Model, prompt: string, ms: number) {
+  const res = await deps.fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      'X-Title': 'Philosophy Club',
+    },
+    body: JSON.stringify({
+      model: m.id,
+      messages: [
+        { role: 'system', content: m.structured ? SYSTEM_PROMPT : `${SYSTEM_PROMPT}\n\nAnswer with one JSON object and nothing else, following this JSON Schema:\n${JSON.stringify(SUMMARY_SCHEMA)}` },
+        { role: 'user', content: prompt },
+      ],
+      response_format: m.structured
+        ? { type: 'json_schema', json_schema: { name: 'discussion_summary', strict: true, schema: SUMMARY_SCHEMA } }
+        : { type: 'json_object' },
+      ...(m.reasoning ? { reasoning: { effort: 'low' } } : {}), // long thinking would run into the time limit
+      provider: { require_parameters: true },
+      temperature: 0.2,
+      max_tokens: 16000,
+    }),
+    signal: AbortSignal.timeout(ms),
+  }).catch((e) => {
+    throw new HttpError(504, e?.name === 'TimeoutError' ? 'The model took too long. Try again.' : 'Could not reach OpenRouter.');
+  });
+  const out = await res.json().catch((e) => {
+    if (e?.name === 'TimeoutError') throw new HttpError(504, 'The model took too long. Try again.');
+    return {} as any;
+  });
+  if (!res.ok || out?.error) throw openRouterError(res.ok ? Number(out?.error?.code) || 502 : res.status, out);
+
+  const choice = out?.choices?.[0];
+  if (!choice) throw new HttpError(502, 'The model returned no answer. Try again.');
+  if (choice.finish_reason === 'length' || choice.native_finish_reason === 'max_tokens') {
+    throw new HttpError(502, 'The summary was cut off because it got too long. Try again, or shorten the transcript.');
+  }
+  const summary = normalizeSummary(parseModelJson(choice.message?.content));
+  if (!summary.overview && !summary.claims.length) throw new HttpError(502, 'The model returned an empty summary. Try again.');
+  return { summary, usedModel: s_(out?.model, 100) || m.id };
+}
+
+/** Try the chosen model, then other free ones, until one answers or time runs out. */
+async function summarizeWithFallback(deps: Deps, apiKey: string, model: string, prompt: string) {
+  const deadline = Date.now() + TOTAL_MS;
+  const free = await freeModels(deps);
+  const chosen = free.find((m) => m.id === model) ?? { id: model, name: model, structured: true, reasoning: false };
+  // "~provider/model-latest" names point at a model that is also listed by its own id: skip those.
+  const queue = [chosen, ...free.filter((m) => m.id !== model && !m.id.startsWith('~'))].slice(0, MAX_TRIES);
+  const failed: string[] = [];
+  let first: HttpError | null = null;
+  for (const [i, m] of queue.entries()) {
+    const left = deadline - Date.now();
+    if (i > 0 && left < 15_000) break;
+    try {
+      return await askModel(deps, apiKey, m, prompt, i === 0 && queue.length > 1 ? Math.min(left, FIRST_TRY_MS) : left);
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e;
+      console.error('summary failed with', m.id, e.message);
+      first ??= e;
+      failed.push(m.id);
+      if (/OPENROUTER_API_KEY/.test(e.message)) break; // a rejected key fails for every model
+    }
+  }
+  if (failed.length > 1) throw new HttpError(first!.status, `${failed.length} models were tried and none could answer. The first one said: ${first!.message}`);
+  throw first!;
 }
 
 // ------------------------------------------------------------ handler
@@ -288,7 +369,7 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
     const body = await readJson(req);
     if (body.action === 'models') {
       const fallback = (await settingModel(sb)) || deps.env('OPENROUTER_MODEL') || DEFAULT_MODEL;
-      return json(200, { default: fallback, models: await freeModels(deps) }, cors);
+      return json(200, { default: fallback, models: (await freeModels(deps)).map(({ id, name }) => ({ id, name })) }, cors);
     }
     const requested = typeof body.model === 'string' ? body.model.trim() : '';
     if (requested && !isFreeModel(requested)) {
@@ -313,41 +394,9 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
     if (transcript.length > MAX_TRANSCRIPT_CHARS) throw new HttpError(413, 'The transcript is too long to summarize in one go.');
 
     const model = requested || (await settingModel(sb)) || deps.env('OPENROUTER_MODEL') || DEFAULT_MODEL;
-    const res = await deps.fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'X-Title': 'Philosophy Club',
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: userPrompt(session as Session, transcript) },
-        ],
-        response_format: { type: 'json_schema', json_schema: { name: 'discussion_summary', strict: true, schema: SUMMARY_SCHEMA } },
-        provider: { require_parameters: true },
-        temperature: 0.2,
-        max_tokens: 8000,
-      }),
-      signal: AbortSignal.timeout(140_000),
-    }).catch((e) => {
-      throw new HttpError(504, e?.name === 'TimeoutError' ? 'The model took too long. Try again.' : 'Could not reach OpenRouter.');
-    });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok || out?.error) throw openRouterError(res.ok ? Number(out?.error?.code) || 502 : res.status, out);
-
-    const choice = out?.choices?.[0];
-    if (!choice) throw new HttpError(502, 'The model returned no answer. Try again.');
-    if (choice.finish_reason === 'length' || choice.native_finish_reason === 'max_tokens') {
-      throw new HttpError(502, 'The summary was cut off because it got too long. Try again, or shorten the transcript.');
-    }
-    const summary = normalizeSummary(parseModelJson(choice.message?.content));
-    if (!summary.overview && !summary.claims.length) throw new HttpError(502, 'The model returned an empty summary. Try again.');
+    const { summary, usedModel } = await summarizeWithFallback(deps, apiKey, model, userPrompt(session as Session, transcript));
 
     const at = new Date().toISOString();
-    const usedModel = s_(out?.model, 100) || model;
     const { data: saved, error: uErr } = await sb.from('session_notes')
       .update({ ai_summary: summary, ai_summary_model: usedModel, ai_summary_at: at })
       .eq('session_id', sessionId).select('session_id');

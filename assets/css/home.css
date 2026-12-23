@@ -53,6 +53,38 @@
 .hero-video { opacity: 0; transition: opacity .8s; }
 .hero-video.is-playing { opacity: 1; }
 
+.hero-pause {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(246, 239, 227, .45);
+  border-radius: 50%;
+  background: rgba(10, 7, 5, .55);
+  cursor: pointer;
+}
+.hero-pause:hover { background: rgba(10, 7, 5, .8); }
+.hero-pause:focus-visible { outline: 3px solid #F2B98C; outline-offset: 2px; }
+.hero-pause[hidden] { display: none; }
+.hero-pause::before {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 14px;
+  margin: auto;
+  border: solid #F6EFE3;
+  border-width: 0 4px;
+  box-sizing: border-box;
+}
+.hero-pause.is-paused::before {
+  border-color: transparent transparent transparent #F6EFE3;
+  border-width: 7px 0 7px 12px;
+  transform: translateX(2px);
+}
+
 .hero-shade {
   position: absolute;
   inset: 0;

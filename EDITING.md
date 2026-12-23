@@ -13,19 +13,26 @@ Sign in with Google (top right). If your address is on the member list you can:
 - **Write up what was discussed:** Notes → *Write summary* / *Edit summary*.
   Notes are visible to members only.
 - **Record and summarize a discussion:** open the session → *Record &
-  transcribe* (or Notes → *Recording, transcript & AI summary*).
+  summarize* (or Notes → *Recording, transcript & AI summary*).
   1. Pick how many people will speak (up to 6), tick the consent box, *Start
      recording*. Keep the tab open; the screen is kept awake. Or upload an
      audio file you recorded elsewhere (WebM, Ogg, M4A, MP3, WAV, FLAC; ≤ 50 MB).
-  2. *Transcribe*. A few minutes later the transcript appears as
-     `[00:12:03] Speaker A: …` lines; the audio is then deleted.
-  3. Put names on *Speaker A*, *Speaker B*… and save. Correct obvious
+  2. *Stop and save*. The rest runs by itself: the recording is transcribed
+     (the audio is then deleted), summarized, and added under whatever is
+     already written in the session summary. If you leave the page, it
+     continues when you open it again in the same browser.
+
+  The steps can also be done by hand, further down the page:
+
+  1. The transcript is made of `[00:12:03] Speaker A: …` lines.
+  2. Put names on *Speaker A*, *Speaker B*… and save. Correct obvious
      mishearings if you like.
-  4. *Summarize the transcript* → key points, the questions debated with each
+  3. *Summarize the transcript* → key points, the questions debated with each
      position and its objections, agreements, open questions, quotes. Download
      it as **Markdown** (`.md`) or as an **argument map** (`.canvas`, opens in
-     [Obsidian](https://obsidian.md/) or any JSON Canvas viewer), or copy it
-     into the session notes.
+     [Obsidian](https://obsidian.md/) or any JSON Canvas viewer), or *Add to
+     the session summary*: your own text stays, an earlier AI summary is replaced.
+     If the chosen model is busy, other free ones are tried in turn.
 
   Everyone in the room must agree to being recorded. The AI summary is a
   draft: check it against the transcript before sharing.

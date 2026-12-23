@@ -59,7 +59,7 @@ Deno.test('summarize: calls OpenRouter correctly and stores a normalized summary
   const r = await summarize.handler(post({ session_id: SID }, MEMBER), { env: w.env({ OPENROUTER_API_KEY: 'or-key' }), fetch: w.fetchImpl });
   const out = await r.json();
   assertEquals(r.status, 200, JSON.stringify(out));
-  const call = w.calls.find((c) => c.url.includes('openrouter'))!;
+  const call = w.calls.find((c) => c.url.includes('chat/completions'))!;
   assertEquals(call.headers.get('authorization'), 'Bearer or-key');
   assertEquals(sent.model, summarize.DEFAULT_MODEL);
   assertEquals(sent.response_format.type, 'json_schema');
@@ -86,6 +86,39 @@ Deno.test('summarize: honours OPENROUTER_MODEL and maps provider errors', async 
   const bad = await summarize.handler(post({ session_id: SID }, MEMBER), { env: w.env({ OPENROUTER_API_KEY: 'k' }), fetch: w.fetchImpl });
   assertEquals(bad.status, 502);
   assertEquals(w.db.session_notes[0].ai_summary, undefined, 'nothing stored on failure');
+});
+
+Deno.test('summarize: a busy model hands over to the next free one', async () => {
+  const w = fakeWorld();
+  const p = ['response_format', 'structured_outputs', 'reasoning'];
+  w.ext.models = [
+    { id: '~a/busy-latest:free', name: 'Alias', supported_parameters: p }, { id: 'a/busy:free', name: 'A', supported_parameters: p },
+    { id: 'b/down:free', name: 'B', supported_parameters: p }, { id: 'l/tiny-1.7b:free', name: 'Tiny', supported_parameters: p },
+    { id: 'g/plain-31b-it:free', name: 'G', supported_parameters: ['response_format'] }, { id: 'c/paid', name: 'Paid', supported_parameters: p }, { id: 'n/none:free', name: 'None' },
+  ];
+  w.db.settings.push({ key: 'summary_model', value: '~a/busy-latest:free' });
+  const sent: any[] = [];
+  w.ext.openrouter = (b) => {
+    sent.push(b);
+    if (b.model === 'g/plain-31b-it:free') return Response.json({ model: b.model, choices: [{ message: { content: JSON.stringify(MODEL_OUTPUT) } }] });
+    return b.model === 'b/down:free' ? Response.json({ choices: [{ message: { content: 'no' } }] }) : Response.json({ error: { message: 'Provider returned error' } }, { status: 429 });
+  };
+  const deps = { env: w.env({ OPENROUTER_API_KEY: 'k' }), fetch: w.fetchImpl };
+  const r = await summarize.handler(post({ session_id: SID }, MEMBER), deps);
+  assertEquals(r.status, 200);
+  assertEquals(sent.map((b) => b.model), ['~a/busy-latest:free', 'a/busy:free', 'b/down:free', 'g/plain-31b-it:free'], 'free models only, no tiny one');
+  assertEquals([sent[0].response_format.type, sent[3].response_format.type], ['json_schema', 'json_object']);
+  assertStringIncludes(sent[3].messages[0].content, 'open_questions');
+  assertEquals(w.db.session_notes[0].ai_summary_model, 'g/plain-31b-it:free');
+
+  w.ext.openrouter = () => Response.json({ error: { message: 'busy' } }, { status: 429 });
+  const all = await summarize.handler(post({ session_id: SID }, MEMBER), deps);
+  assertEquals(all.status, 503);
+  assertStringIncludes((await all.json()).error, '4 models were tried');
+  let tries = 0;
+  w.ext.openrouter = () => { tries++; return Response.json({ error: { message: 'bad key' } }, { status: 401 }); };
+  await summarize.handler(post({ session_id: SID }, MEMBER), deps);
+  assertEquals(tries, 1, 'a rejected key is not retried');
 });
 
 // ------------------------------------------------------------ transcribe

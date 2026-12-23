@@ -1,4 +1,5 @@
-// Members-only discussion page: record → transcribe → edit transcript → AI summary.
+// Members-only discussion page: record → transcribe → AI summary → session summary.
+// "Stop and save" runs all of it (see "one-page flow"); each step can also be done by hand.
 //
 // Nothing the member made should be lost when something fails:
 //  - transcript edits are kept in localStorage until saved (restored on reload);
@@ -8,7 +9,7 @@
 
 import {
   $, h, sb, config, message, describeError, membersGate, callFunction, download,
-  fetchSession, sessionUrl, dayDate, link, drafts, debounce, timeOf, withStatus,
+  fetchSession, sessionUrl, dayDate, link, paragraphs, drafts, debounce, timeOf, withStatus,
 } from './core.js';
 import { normalizeSummary, argumentTree, toMarkdown, toCanvas, fileBase, RELATIONS } from './summary-format.js';
 
@@ -88,7 +89,11 @@ export default async function discussion(auth) {
     pollFailed: false,
     pollErrors: 0,
     polling: false,
+    flowing: false,
+    addedText: '', // the AI summary as it stands in the session summary, so a newer one can take its place
   };
+  $('#d-notes-link').href = link(`/notes/#s-${session.id}`);
+  renderNotes(state);
   setupTranscript(state);
   setupRecorder(state);
   setupSummary(state);
@@ -322,6 +327,7 @@ function setupRecorder(state) {
   let blob = null;
   let url = null;
   let starting = false;
+  let saveOnStop = false;
   const timeEl = $('#rec-time');
   const running = () => rec && rec.state !== 'inactive';
   const now = () => elapsed + (rec?.state === 'recording' ? Date.now() - lastStart : 0);
@@ -335,6 +341,7 @@ function setupRecorder(state) {
     $('#rec-start').hidden = on;
     $('#rec-pause').hidden = !on;
     $('#rec-stop').hidden = !on;
+    $('#rec-halt').hidden = !on;
     timeEl.hidden = !on;
     $('#consent').disabled = on;
     $('#speakers').disabled = on;
@@ -453,13 +460,18 @@ function setupRecorder(state) {
     }
   });
 
-  $('#rec-stop').addEventListener('click', () => {
+  const stop = (save) => {
     if (!running()) return;
+    saveOnStop = save;
     if (rec.state === 'recording') elapsed += Date.now() - lastStart;
     rec.stop();
-  });
+  };
+  $('#rec-stop').addEventListener('click', () => stop(true));
+  $('#rec-halt').addEventListener('click', () => stop(false));
 
   function finish() {
+    const save = saveOnStop;
+    saveOnStop = false;
     clearInterval(tick);
     stream?.getTracks().forEach((t) => t.stop());
     wake?.release?.().catch(() => {});
@@ -475,9 +487,10 @@ function setupRecorder(state) {
       return;
     }
     showRecording(done, type);
-    say(`Recording stopped after ${clock(elapsed)} (${mb(done.size)} MB). Transcribe it, or download a copy first.`);
+    say(`Recording stopped after ${clock(elapsed)} (${mb(done.size)} MB). Save it, download a copy, or discard it.`);
     if (done.size > MAX_BYTES) showError('#rec-error', `This recording is ${mb(done.size)} MB, over the 50 MB upload limit. Download it and split it, or upload a compressed copy.`);
     $('#rec-transcribe').focus();
+    if (save && done.size <= MAX_BYTES) $('#rec-transcribe').click();
   }
 
   $('#rec-discard').addEventListener('click', () => {
@@ -540,7 +553,9 @@ async function uploadAndTranscribe(state, file, say) {
   if (upErr) { say('Upload failed.'); showError('#rec-error', uploadError(upErr), keep); return false; }
   say('Starting transcription…');
   try {
-    await callFunction('transcribe', { action: 'start', session_id: state.session.id, audio_path: path, max_speakers: Number($('#speakers').value) });
+    const out = await callFunction('transcribe', { action: 'start', session_id: state.session.id, audio_path: path, max_speakers: Number($('#speakers').value) });
+    drafts.save(flowKey(state), { job: out?.job?.id });
+    clearError('#flow-error');
   } catch (err) {
     try { await sb.storage.from('recordings').remove([path]); } catch { /* the file stays; harmless */ }
     say('Transcription did not start.');
@@ -596,6 +611,7 @@ async function refreshJobs(state) {
   if (state.jobs.some(isPending) && !state.pollTimer && !state.pollFailed) {
     state.pollTimer = setTimeout(() => poll(state), POLL_MS * 2 ** state.pollErrors);
   }
+  continueFlow(state); // not awaited: the summary takes a minute or two
 }
 
 async function poll(state) {
@@ -640,7 +656,8 @@ async function poll(state) {
 async function retry(state, job) {
   clearError('#rec-error');
   try {
-    await callFunction('transcribe', { action: 'start', session_id: job.session_id, audio_path: job.audio_path, max_speakers: job.max_speakers });
+    const out = await callFunction('transcribe', { action: 'start', session_id: job.session_id, audio_path: job.audio_path, max_speakers: job.max_speakers });
+    drafts.save(flowKey(state), { job: out?.job?.id });
     await sb.from('transcription_jobs').delete().eq('id', job.id);
     state.pollFailed = false;
     state.pollErrors = 0;
@@ -663,11 +680,144 @@ async function removeJob(state, job) {
   await refreshJobs(state);
 }
 
+// ======================================================================= one-page flow
+
+const FLOW = ['Recording saved', 'Transcribed', 'Summarized', 'Added to the session summary'];
+const flowKey = (state) => `flow:${state.session.id}`;
+
+/** Show the steps, `at` being the one under way (or failed); FLOW.length = all done. */
+function showFlow(at, failed = false) {
+  const el = $('#flow');
+  el.hidden = false;
+  el.replaceChildren(...FLOW.map((text, i) => {
+    const now = i < at ? 'done' : i > at ? 'waiting' : failed ? 'failed' : 'active';
+    const word = { done: 'done', active: 'in progress…', failed: 'failed', waiting: '' }[now];
+    return h('li', { class: `flow-${now}`, 'aria-current': now === 'active' ? 'step' : null }, text, word ? h('span', { class: 'small' }, ` ${word}`) : null);
+  }));
+}
+
+/**
+ * Carry a recording saved in this browser through to the session summary. Which
+ * recording is remembered in localStorage, so leaving the page only pauses it,
+ * and another member who has the page open doesn't add the same summary twice.
+ */
+async function continueFlow(state) {
+  const flow = drafts.load(flowKey(state));
+  if (!flow || state.flowing) return;
+  const job = state.jobs.find((j) => j.id === flow.job);
+  if (!job) { drafts.clear(flowKey(state)); return; }
+  if (isPending(job)) { showFlow(1); return; }
+  if (job.status === 'error') { showFlow(1, true); return; } // "Try again" in the list restarts it
+  state.flowing = true;
+  try {
+    clearError('#flow-error');
+    showFlow(2);
+    if (!(await generateSummary(state))) {
+      showFlow(2, true);
+      showInfo('#flow-error', 'The transcript is saved, but it could not be summarized: ', $('#ai-error').textContent || 'the transcript has to be saved first.', ' ',
+        h('button', { type: 'button', class: 'link-button', onclick: () => continueFlow(state) }, 'Try again'));
+      return;
+    }
+    showFlow(3);
+    if (!(await addToNotes(state))) {
+      showFlow(3, true);
+      showInfo('#flow-error', 'The AI summary is saved, but it could not be added to the session summary: ', $('#ai-error').textContent, ' Use “Add to the session summary” at the bottom of the page.');
+      drafts.clear(flowKey(state));
+      return;
+    }
+    drafts.clear(flowKey(state));
+    showFlow(FLOW.length);
+    $('#rec-status').textContent = 'Done. The session summary is up to date.';
+    $('#notes-heading').focus();
+  } finally {
+    state.flowing = false;
+  }
+}
+
+// ======================================================================= session summary
+
+function renderNotes(state) {
+  $('#d-notes').replaceChildren(...(state.note.summary?.trim() ? paragraphs(state.note.summary) : [h('p', { class: 'small' }, 'No summary yet.')]));
+}
+
+const summaryMeta = (state) => ({
+  url: new URL(sessionUrl(state.session.id), location.origin).href,
+  model: state.note.ai_summary_model,
+  generatedAt: state.note.ai_summary_at,
+});
+
+/** The AI summary as plain text, the way the session summary is shown. */
+function summaryText(state) {
+  return toMarkdown(normalizeSummary(state.note.ai_summary), state.session, summaryMeta(state), { plain: true })
+    .replace(/^---\n[\s\S]*?\n---\n\n/, '')
+    .replace(/^# .*$/m, 'From the recording (AI summary)')
+    .replace(/^#+ /gm, '')
+    .replace(/^> ?/gm, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/(^\s*- )\*([^*\n]+:)\*/gm, '$1$2')
+    .trim();
+}
+
+/** Add the AI summary to the session summary: what people wrote stays, an earlier AI summary is replaced. */
+async function addToNotes(state) {
+  clearError('#ai-error');
+  try {
+    const text = summaryText(state);
+    const { data, error: readErr } = await withStatus(sb.from('session_notes').select('summary').eq('session_id', state.session.id).maybeSingle());
+    if (readErr) throw readErr;
+    const now = (data?.summary ?? '').trim();
+    const next = now.includes(text) ? now
+      : state.addedText && now.includes(state.addedText) ? now.replace(state.addedText, () => text)
+      : [now, text].filter(Boolean).join('\n\n');
+    if (next.length > MAX_NOTES) {
+      showError('#ai-error', `With this summary added, the session summary would be ${num(next.length)} characters long; the limit is ${num(MAX_NOTES)}. Download it as Markdown instead.`);
+      return false;
+    }
+    const { error } = await withStatus(sb.from('session_notes')
+      .upsert({ session_id: state.session.id, summary: next }, { onConflict: 'session_id' }));
+    if (error) throw error;
+    state.note.summary = next;
+    state.addedText = text;
+    renderNotes(state);
+    return true;
+  } catch (err) {
+    showError('#ai-error', err, 'The session summary was not changed.');
+    return false;
+  }
+}
+
 // ======================================================================= AI summary
+
+/** Summarize the saved transcript. Shows what went wrong and returns false on failure. */
+async function generateSummary(state) {
+  const status = $('#ai-status');
+  clearError('#ai-error');
+  if (state.dirty && !(await saveTranscript(state))) {
+    showError('#ai-error', 'The transcript has to be saved before it can be summarized; see the message under the transcript.');
+    return false;
+  }
+  status.textContent = 'Summarizing… this can take a minute or two.';
+  const picked = $('#ai-model').value;
+  try {
+    const out = await callFunction('summarize', { session_id: state.session.id, ...(picked ? { model: picked } : {}) });
+    Object.assign(state.note, { ai_summary: out.summary, ai_summary_model: out.model, ai_summary_at: out.at });
+    renderSummary(state);
+    status.textContent = 'Summary ready.';
+    return true;
+  } catch (err) {
+    status.textContent = '';
+    showError('#ai-error', err, state.note.ai_summary ? 'The previous summary is unchanged.' : '');
+    return false;
+  }
+}
 
 function setupSummary(state) {
   const status = $('#ai-status');
-  if (state.note.ai_summary) renderSummary(state);
+  if (state.note.ai_summary) {
+    renderSummary(state);
+    const text = summaryText(state);
+    if (state.note.summary?.includes(text)) state.addedText = text;
+  }
 
   // Free models to pick from; "Default" leaves the choice to the summary_model setting.
   const pick = $('#ai-model');
@@ -685,29 +835,11 @@ function setupSummary(state) {
       $('#transcript').focus();
       return;
     }
-    if (state.dirty && !(await saveTranscript(state))) {
-      showError('#ai-error', 'The transcript has to be saved before it can be summarized; see the message above the AI summary.');
-      return;
-    }
     if (state.note.ai_summary && !confirm('Replace the current AI summary with a new one?')) return;
-    status.textContent = 'Summarizing… this can take a minute or two.';
-    try {
-      const out = await callFunction('summarize', { session_id: state.session.id, ...(pick.value ? { model: pick.value } : {}) });
-      Object.assign(state.note, { ai_summary: out.summary, ai_summary_model: out.model, ai_summary_at: out.at });
-      renderSummary(state);
-      status.textContent = 'Summary ready.';
-      $('#ai-heading').focus();
-    } catch (err) {
-      status.textContent = '';
-      showError('#ai-error', err, state.note.ai_summary ? 'The previous summary is unchanged.' : '');
-    }
+    if (await generateSummary(state)) $('#ai-heading').focus();
   }));
 
-  const meta = () => ({
-    url: new URL(sessionUrl(state.session.id), location.origin).href,
-    model: state.note.ai_summary_model,
-    generatedAt: state.note.ai_summary_at,
-  });
+  const meta = () => summaryMeta(state);
   const summary = () => normalizeSummary(state.note.ai_summary);
   const safely = (fn) => () => { try { fn(); } catch (err) { showError('#ai-error', err); } };
 
@@ -718,21 +850,7 @@ function setupSummary(state) {
     download(`${fileBase(state.session)}.canvas`, JSON.stringify(toCanvas(summary(), state.session, meta()), null, 2), 'application/json');
   }));
   $('#ai-to-notes').addEventListener('click', () => busy($('#ai-to-notes'), async () => {
-    clearError('#ai-error');
-    const md = toMarkdown(summary(), state.session, meta(), { plain: true }).replace(/^---\n[\s\S]*?\n---\n\n/, '');
-    if (md.length > MAX_NOTES) {
-      showError('#ai-error', `This summary is ${num(md.length)} characters long, over the ${num(MAX_NOTES)}-character limit for session notes. Download it as Markdown instead.`);
-      return;
-    }
-    if (state.note.summary?.trim() && !confirm('Replace the written session notes with this summary?')) return;
-    let error;
-    try {
-      ({ error } = await withStatus(sb.from('session_notes')
-        .upsert({ session_id: state.session.id, summary: md }, { onConflict: 'session_id' })));
-    } catch (err) { error = err; }
-    if (error) { showError('#ai-error', error, 'The session notes were not changed.'); return; }
-    state.note.summary = md;
-    status.textContent = 'Copied into the session notes.';
+    if (await addToNotes(state)) status.textContent = 'Added to the session summary.';
   }));
 }
 

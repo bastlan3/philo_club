@@ -112,15 +112,34 @@ if (hero && stage) {
   // The video starts on the frame the still shows, so it can fade in whenever it is ready.
   if (video && !navigator.connection?.saveData) {
     let clip = null;
+    let paused = false;
+    // Motion that lasts must be possible to stop (WCAG 2.2.2).
+    const pause = document.createElement('button');
+    pause.type = 'button';
+    pause.className = 'hero-pause';
+    const label = () => {
+      pause.setAttribute('aria-label', paused ? 'Play the animation' : 'Pause the animation');
+      pause.classList.toggle('is-paused', paused);
+    };
+    pause.addEventListener('click', () => {
+      paused = !paused;
+      if (paused) clip?.pause(); else clip?.play().catch(() => {});
+      label();
+    });
+    label();
+    pause.hidden = true;
+    hero.append(pause);
     const setVideo = () => {
-      if (still.matches) { clip?.remove(); clip = null; return; }
+      if (still.matches) { clip?.remove(); clip = null; pause.hidden = true; return; }
       if (clip) return;
       clip = document.createElement('video');
+      paused = false;
+      label();
       clip.className = 'hero-layer hero-video';
       Object.assign(clip, { muted: true, loop: true, playsInline: true, autoplay: true, src: new URL(video, dir).href });
       clip.setAttribute('aria-hidden', 'true');
-      clip.addEventListener('error', () => { clip?.remove(); clip = null; }, { once: true });
-      clip.addEventListener('playing', () => clip?.classList.add('is-playing'), { once: true });
+      clip.addEventListener('error', () => { clip?.remove(); clip = null; pause.hidden = true; }, { once: true });
+      clip.addEventListener('playing', () => { clip?.classList.add('is-playing'); pause.hidden = false; }, { once: true });
       stage.append(clip);
       clip.play().catch(() => { /* autoplay refused: the still stays */ });
     };

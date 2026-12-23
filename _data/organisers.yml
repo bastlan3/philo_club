@@ -1,5 +1,5 @@
-# People listed on the About page. `url` and `role` are optional.
-- name: Lorem Ipsum
-  role: organiser
-- name: Dolor Sit
-  role: organiser
+# People listed on the About page. `url` and `role` are optional. Example:
+# - name: Ada Lovelace
+#   role: organiser
+#   url: https://example.org
+[]
